@@ -18,6 +18,7 @@ The app is free and open source under GPLv3. Author: Sebastian Orrego / Sebappz 
     - `BottomScreenPresentation` is a real `Presentation`, used in activity mode.
     - `BottomOverlayWindow` is a `TYPE_APPLICATION_OVERLAY` window added via `createWindowContext`, used in service mode. A Presentation can't change its window type ("Window type mismatch").
   - `BottomScreenService` is the foreground service that hosts the overlay window, so the bottom screen survives the activity stopping.
+- **DEV tools** (bottom screen, DEV mode): Hex / Search / Pinned tabs. `RamSearch` (`lib/core/memory/ram_search.dart`) is pure, tested logic. `RamToolsController` does the snapshots, live values and pins (get_storage container `dsnes_dev`). The bottom window has no keyboard, so use buttons, not text fields. Copying goes through the native `copyText` call on `com.sebappz.dsnes/bottom`.
 - **Profiles**: addresses go in `assets/profiles/<game>.json` and the widget in `lib/profiles/<game>/`; they are registered in `ProfileRegistry`. Detection uses crc32 and/or file name. Nearby addresses are merged into block reads (`BlockPlanner`). Polling runs at about 10 Hz.
 
 ## Rules
