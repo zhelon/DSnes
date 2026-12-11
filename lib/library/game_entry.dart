@@ -8,6 +8,8 @@ class GameEntry {
     required this.size,
     this.innerName,
     this.localCoverUri,
+    this.patches = const [],
+    this.msu1 = false,
     this.profileId,
     this.profileTitle,
   });
@@ -28,6 +30,17 @@ class GameEntry {
 
   /// Image next to the ROM with the same base name, if any.
   final String? localCoverUri;
+
+  /// Soft patches next to the ROM with the same name (ips/bps/ups), which
+  /// RetroArch applies at load time.
+  final List<String> patches;
+
+  /// `<name>.msu` next to the ROM: an MSU-1 pack (CD-quality audio).
+  final bool msu1;
+
+  /// MSU-1 needs the ROM unzipped next to its .msu/.pcm files.
+  bool get msu1NeedsUnzip => msu1 && isZip;
+  bool get hasMods => patches.isNotEmpty || msu1;
 
   /// Matching DSnes profile (bottom-screen support).
   final String? profileId;
@@ -54,6 +67,8 @@ class GameEntry {
         size: size,
         innerName: innerName,
         localCoverUri: localCoverUri,
+        patches: patches,
+        msu1: msu1,
         profileId: id,
         profileTitle: title,
       );
@@ -66,6 +81,8 @@ class GameEntry {
         size: (m['size'] as num?)?.toInt() ?? 0,
         innerName: m['innerName'] as String?,
         localCoverUri: m['localCoverUri'] as String?,
+        patches: ((m['patches'] as List?) ?? const []).map((e) => '$e').toList(),
+        msu1: m['msu1'] as bool? ?? false,
       );
 
   static String stripExtension(String name) {

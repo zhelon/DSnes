@@ -44,6 +44,8 @@ class LibraryBridge(private val activity: Activity) {
         private val ROM_EXTENSIONS = setOf("sfc", "smc", "zip")
         private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp")
         private val ROM_IN_ZIP = setOf("sfc", "smc", "swc", "fig")
+        /** Soft patches RetroArch applies when named like the content. */
+        private val PATCH_EXTENSIONS = setOf("ips", "bps", "ups")
         private const val MAX_DEPTH = 3
         val RETROARCH_PACKAGES = listOf("com.retroarch", "com.retroarch.aarch64", "com.retroarch.ra32")
         private const val RETRO_ACTIVITY = "com.retroarch.browser.retroactivity.RetroActivityFuture"
@@ -122,6 +124,8 @@ class LibraryBridge(private val activity: Activity) {
         val rootDoc = DocumentsContract.getTreeDocumentId(tree)
         val roms = mutableListOf<Map<String, Any?>>()
         val images = mutableMapOf<String, String>() // "<dir>/<basename lower>" -> uri
+        val patches = mutableMapOf<String, MutableSet<String>>() // same key -> extensions
+        val msu = mutableSetOf<String>() // same key, for "<base>.msu" (MSU-1 data file)
         walk(tree, rootDoc, 0) { docId, name, size ->
             val ext = name.substringAfterLast('.', "").lowercase()
             val base = name.substringBeforeLast('.')
@@ -129,6 +133,8 @@ class LibraryBridge(private val activity: Activity) {
             val uri = DocumentsContract.buildDocumentUriUsingTree(tree, docId)
             when (ext) {
                 in IMAGE_EXTENSIONS -> images["$dir/${base.lowercase()}"] = uri.toString()
+                in PATCH_EXTENSIONS -> patches.getOrPut("$dir/${base.lowercase()}") { mutableSetOf() } += ext
+                "msu" -> msu += "$dir/${base.lowercase()}"
                 in ROM_EXTENSIONS -> roms += mutableMapOf(
                     "name" to name,
                     "ext" to ext,
@@ -140,11 +146,14 @@ class LibraryBridge(private val activity: Activity) {
                 )
             }
         }
-        // A cover next to the ROM with the same base name ("Game.sfc" + "Game.png").
+        // Files next to the ROM with the same base name: cover ("Game.png"),
+        // soft patches ("Game.bps"), MSU-1 data ("Game.msu").
         return roms.map { r ->
-            val base = (r["name"] as String).substringBeforeLast('.').lowercase()
+            val key = "${r["dir"]}/${(r["name"] as String).substringBeforeLast('.').lowercase()}"
             (r as MutableMap).apply {
-                put("localCoverUri", images["${r["dir"]}/$base"])
+                put("localCoverUri", images[key])
+                put("patches", patches[key]?.sorted() ?: emptyList<String>())
+                put("msu1", key in msu)
                 remove("dir")
             }
         }

@@ -160,4 +160,63 @@ const Map<String, String> enUS = {
   'launch_no_path': 'This game has no file path RetroArch can open.',
   'launch_failed': 'Android did not allow opening RetroArch.',
   'launch_error_title': 'Could not start the game',
+  // RetroAchievements, graphics and mods
+  'retroachievements': 'RetroAchievements',
+  'graphics': 'Graphics and mods',
+  'tab_panel': 'Panel',
+  'tab_achievements': 'Achievements',
+  'retry': 'Retry',
+  'ra_explain':
+      'RetroArch earns the achievements while you play: log in there too (steps below). DSnes uses your username and web API key to show your progress on the bottom screen. Your password is never stored here.',
+  'ra_username': 'RetroAchievements username',
+  'ra_api_key': 'Web API key',
+  'ra_api_key_help':
+      'retroachievements.org → Settings → Keys. Treat it like a password: it is stored only on this device.',
+  'ra_show_key': 'Show or hide the key',
+  'ra_save_verify': 'Save and verify',
+  'ra_remove': 'Remove account',
+  'ra_checking': 'Checking…',
+  'ra_connected': 'Connected as @user · @points points',
+  'ra_error_unauthorized':
+      'RetroAchievements rejected the username or web API key.',
+  'ra_error_network':
+      'Could not reach RetroAchievements. Check the internet connection.',
+  'ra_error_server':
+      'RetroAchievements did not answer as expected. Try again later.',
+  'ra_retroarch_steps':
+      'To earn achievements, in RetroArch: Settings → Achievements → turn on Achievements, and enter your username and password there. Hardcore mode turns off save states and rewind, and counts double on your profile.',
+  'ra_loading': 'Loading achievements…',
+  'ra_waiting_game': 'Start a game in RetroArch to see its achievements.',
+  'ra_no_game':
+      'This game has no RetroAchievements set, or its name was not recognised.',
+  'ra_no_achievements': 'This game has no achievements yet.',
+  'ra_progress': '@earned / @total achievements · @points / @max points',
+  'ra_missable': 'Missable',
+  'not_compatible': 'No bottom-screen panel for this game yet.',
+  'mod_patch':
+      'Patch next to the ROM (@files): RetroArch applies it when the game loads, without changing the ROM.',
+  'mod_msu1': 'MSU-1 pack (CD-quality audio): needs the bsnes or snes9x core.',
+  'mod_msu1_zip':
+      'This ROM is in a .zip: MSU-1 only works with the ROM unzipped next to its .msu and .pcm files.',
+  'game_core': 'Core for this game',
+  'core_default': 'Default (@core)',
+  'game_core_help':
+      'For example bsnes_hd_beta for HD Mode 7 and widescreen in Mode 7 games. The core must be installed in RetroArch (Online Updater → Core Downloader).',
+  'gfx_intro':
+      'RetroArch draws the game on the top screen, so these options live in RetroArch. SNES games run at 256×224; there are no HD texture packs, but these help:',
+  'gfx_shaders_title': 'Shaders (CRT, xBRZ, ScaleFX)',
+  'gfx_shaders_body':
+      'In RetroArch: Quick Menu → Shaders → Load Preset. CRT presets imitate a TV with scanlines; xBRZ and ScaleFX redraw the pixels as smooth shapes. Save with "Save Preset" for the game or the core.',
+  'gfx_integer_title': 'Integer scaling',
+  'gfx_integer_body':
+      'Settings → Video → Scaling → Integer Scale: every SNES pixel becomes the same number of screen pixels, so the image stays sharp (4× = 1024×896 on the 1080p screen).',
+  'gfx_hd_title': 'HD Mode 7 and widescreen (bsnes_hd_beta)',
+  'gfx_hd_body':
+      'The bsnes_hd_beta core redraws Mode 7 (the rotating floor in F-Zero, Mario Kart, Pilotwings) at higher resolution and can widen it to 16:9. Change it in Quick Menu → Core Options. The Donkey Kong Country games and ISS Deluxe barely use Mode 7. Choose the core per game with a long press in the library.',
+  'gfx_patches_title': 'ROM hacks and translations (patches)',
+  'gfx_patches_body':
+      'Put the .ips, .bps or .ups file next to the ROM with the same name (Game.sfc + Game.bps). RetroArch applies it at load time and the ROM stays untouched. The library marks these games with PATCH.',
+  'gfx_msu_title': 'MSU-1 (CD-quality music)',
+  'gfx_msu_body':
+      'MSU-1 packs replace the music with CD-quality audio (there are packs for the Donkey Kong Country games). Unzip the ROM and put Game.msu and the Game-N.pcm files next to it, then use the bsnes or snes9x core. The library marks these games with MSU-1.',
 };

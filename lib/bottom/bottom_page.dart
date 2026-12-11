@@ -4,6 +4,8 @@ import 'package:get/get.dart';
 import '../core/status_text.dart';
 import '../profiles/profile_engine.dart';
 import '../profiles/profile_registry.dart';
+import 'achievements_controller.dart';
+import 'achievements_view.dart';
 import 'dev_page.dart';
 
 /// Bottom screen root: DEV RAM viewer, or the detected game's profile panel.
@@ -16,13 +18,37 @@ class BottomPage extends GetView<ProfileEngine> {
       body: SafeArea(
         child: Obx(() {
           final p = controller.profile.value;
-          if (controller.config.value.devMode || p == null) {
+          final ra = Get.find<AchievementsController>();
+          if (controller.config.value.devMode || (p == null && !ra.enabled)) {
             return const DevPage();
           }
-          final panel = ProfileRegistry.buildWidget(p, Map.of(controller.values));
+          // Without a DSnes profile, achievements are all there is to show.
+          final tab = p == null ? BottomTab.achievements : ra.tab.value;
+          final Widget body = tab == BottomTab.achievements
+              ? const AchievementsView()
+              : ProfileRegistry.buildWidget(p!, Map.of(controller.values)) ??
+                  Center(child: Text('no_profile'.tr));
           return Column(children: [
             _StatusStrip(),
-            Expanded(child: panel ?? Center(child: Text('no_profile'.tr))),
+            if (ra.enabled && p != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: SegmentedButton<BottomTab>(
+                  segments: [
+                    ButtonSegment(
+                        value: BottomTab.panel,
+                        icon: const Icon(Icons.dashboard),
+                        label: Text('tab_panel'.tr)),
+                    ButtonSegment(
+                        value: BottomTab.achievements,
+                        icon: const Icon(Icons.emoji_events),
+                        label: Text('tab_achievements'.tr)),
+                  ],
+                  selected: {tab},
+                  onSelectionChanged: (v) => ra.tab.value = v.first,
+                ),
+              ),
+            Expanded(child: body),
           ]);
         }),
       ),

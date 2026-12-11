@@ -24,6 +24,8 @@ class SettingsPage extends GetView<SettingsController> {
               children: const [
                 _Section(titleKey: 'library', child: _LibrarySettings()),
                 _Section(titleKey: 'retroarch', child: _RetroArchSettings()),
+                _Section(titleKey: 'retroachievements', child: _RetroAchievementsSettings()),
+                _Section(titleKey: 'graphics', child: _GraphicsGuide()),
                 _Section(titleKey: 'connection', child: _ConnectionStatus()),
                 _Section(titleKey: 'bottom_screen', child: _BottomScreenCard()),
                 _Section(titleKey: 'general', child: _SettingsForm()),
@@ -384,5 +386,107 @@ class _RetroArchSettings extends GetView<SettingsController> {
         ],
       );
     });
+  }
+}
+
+class _RetroAchievementsSettings extends GetView<SettingsController> {
+  const _RetroAchievementsSettings();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('ra_explain'.tr),
+        const SizedBox(height: 12),
+        TextField(
+          controller: controller.raUserCtrl,
+          autocorrect: false,
+          decoration: InputDecoration(labelText: 'ra_username'.tr),
+        ),
+        Obx(() => TextField(
+              controller: controller.raKeyCtrl,
+              autocorrect: false,
+              enableSuggestions: false,
+              obscureText: !controller.raKeyVisible.value,
+              decoration: InputDecoration(
+                labelText: 'ra_api_key'.tr,
+                helperText: 'ra_api_key_help'.tr,
+                helperMaxLines: 3,
+                suffixIcon: IconButton(
+                  tooltip: 'ra_show_key'.tr,
+                  onPressed: () => controller.raKeyVisible.toggle(),
+                  icon: Icon(controller.raKeyVisible.value
+                      ? Icons.visibility_off
+                      : Icons.visibility),
+                ),
+              ),
+            )),
+        const SizedBox(height: 12),
+        Obx(() => Wrap(spacing: 12, runSpacing: 8, children: [
+              FilledButton.tonalIcon(
+                onPressed: controller.raChecking.value
+                    ? null
+                    : controller.saveRetroAchievements,
+                icon: const Icon(Icons.verified_user),
+                label: Text('ra_save_verify'.tr),
+              ),
+              if (controller.settings.config.value.hasRetroAchievements)
+                TextButton(
+                  onPressed: controller.clearRetroAchievements,
+                  child: Text('ra_remove'.tr),
+                ),
+            ])),
+        const SizedBox(height: 8),
+        Obx(() {
+          if (controller.raChecking.value) return Text('ra_checking'.tr);
+          final p = controller.raProfile.value;
+          if (p != null) {
+            return Text(
+              'ra_connected'.trParams({'user': p.user, 'points': '${p.totalPoints}'}),
+              style: const TextStyle(color: Colors.greenAccent),
+            );
+          }
+          final e = controller.raError.value;
+          if (e != null) {
+            return Text(e.tr, style: const TextStyle(color: Colors.orangeAccent));
+          }
+          return const SizedBox.shrink();
+        }),
+        const SizedBox(height: 12),
+        Text('ra_retroarch_steps'.tr, style: theme.textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
+class _GraphicsGuide extends StatelessWidget {
+  const _GraphicsGuide();
+
+  static const _tips = [
+    ('gfx_shaders_title', 'gfx_shaders_body'),
+    ('gfx_integer_title', 'gfx_integer_body'),
+    ('gfx_hd_title', 'gfx_hd_body'),
+    ('gfx_patches_title', 'gfx_patches_body'),
+    ('gfx_msu_title', 'gfx_msu_body'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('gfx_intro'.tr),
+        for (final (title, body) in _tips)
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(bottom: 12),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            title: Text(title.tr),
+            children: [Text(body.tr)],
+          ),
+      ],
+    );
   }
 }
