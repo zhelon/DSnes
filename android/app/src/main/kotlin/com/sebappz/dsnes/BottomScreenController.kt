@@ -6,6 +6,7 @@ import android.content.Context
 import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.util.Log
 import android.view.Display
 import io.flutter.FlutterInjector
@@ -48,14 +49,37 @@ object BottomScreenController {
     val isShowing: Boolean get() = presentation?.visible() == true
 
     /**
-     * The bottom display: one in the presentation category if Android
-     * reports it, otherwise any display that is not the default one.
+     * Panel on the default display and the game on the other one, for devices
+     * whose main (default) display is the lower one, such as the AYANEO
+     * Pocket DS. Set from the Dart settings.
      */
-    fun findBottomDisplay(context: Context): Display? {
+    @Volatile var swapScreens = false
+
+    /**
+     * The display that is not the main one: one in the presentation category
+     * if Android reports it, otherwise any display that is not the default.
+     */
+    fun findSecondaryDisplay(context: Context): Display? {
         val dm = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
         return dm.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).firstOrNull()
             ?: dm.displays.firstOrNull { it.displayId != Display.DEFAULT_DISPLAY }
     }
+
+    /**
+     * The display for the panel: the secondary one, or with [swapScreens] the
+     * default one. Null without a second display (nowhere to put the game).
+     */
+    fun findBottomDisplay(context: Context): Display? {
+        val secondary = findSecondaryDisplay(context) ?: return null
+        if (!swapScreens) return secondary
+        val dm = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        return dm.getDisplay(Display.DEFAULT_DISPLAY)
+    }
+
+    /** The display games are launched on: the other one from the panel. */
+    fun gameDisplayId(context: Context): Int =
+        if (swapScreens) findSecondaryDisplay(context)?.displayId ?: Display.DEFAULT_DISPLAY
+        else Display.DEFAULT_DISPLAY
 
     fun describeDisplays(context: Context): List<Map<String, Any>> {
         val dm = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
@@ -121,6 +145,17 @@ object BottomScreenController {
         if (p is BottomOverlayWindow && p.visible()) return
         if (p != null && host === activity) return
         if (p != null) hide()
+        // With swapped screens the panel goes on the main display while the
+        // emulator is on the other one: a Presentation owned by the emulator
+        // cannot be added there (InvalidDisplayException), an overlay window can.
+        if (swapScreens) {
+            if (!Settings.canDrawOverlays(activity)) {
+                notifyState("overlay_permission_needed")
+                return
+            }
+            show(activity, overlay = true)
+            return
+        }
         show(activity, overlay = false)
     }
 

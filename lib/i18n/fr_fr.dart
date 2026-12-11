@@ -218,6 +218,8 @@ const Map<String, String> frFR = {
   'core_path_help':
       'Laissez vide pour utiliser <RetroArch>/cores/<cœur>_libretro_android.so',
   'auto_show_bottom': 'Afficher l\'écran du bas au lancement d\'un jeu',
+  'swap_screens': 'Inverser les écrans',
+  'swap_screens_help': 'Le panneau sur l\'écran principal et le jeu sur l\'autre. À activer si l\'écran principal de votre appareil est celui du bas (ex. AYANEO Pocket DS).',
   'retroarch_not_installed': 'RetroArch n\'est pas installé.',
   'launch_no_path':
       'Ce jeu n\'a pas de chemin de fichier que RetroArch puisse ouvrir.',

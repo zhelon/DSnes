@@ -249,6 +249,13 @@ class _BottomScreenCard extends GetView<SettingsController> {
                 'height': '${x.height}',
                 'rate': x.refreshRate.toStringAsFixed(0),
               })),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: controller.settings.config.value.swapScreens,
+            onChanged: controller.setSwapScreens,
+            title: Text('swap_screens'.tr),
+            subtitle: Text('swap_screens_help'.tr),
+          ),
           const SizedBox(height: 12),
           Text('display_mode'.tr, style: Theme.of(context).textTheme.labelLarge),
           RadioGroup<DisplayMode>(

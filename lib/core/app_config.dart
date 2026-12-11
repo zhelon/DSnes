@@ -24,6 +24,7 @@ class AppConfig {
     this.corePath,
     this.downloadCovers = true,
     this.autoShowBottom = true,
+    this.swapScreens = false,
     this.raUser,
     this.raApiKey,
   });
@@ -78,6 +79,10 @@ class AppConfig {
   /// Show the bottom screen when a game is launched from the library.
   final bool autoShowBottom;
 
+  /// Panel on the default (main) display and the game on the other one, for
+  /// devices whose main display is the lower one (e.g. AYANEO Pocket DS).
+  final bool swapScreens;
+
   /// RetroAchievements username and web API key (read-only progress). The
   /// password is never stored: achievements are awarded by RetroArch.
   final String? raUser;
@@ -118,6 +123,7 @@ class AppConfig {
     String? corePath,
     bool? downloadCovers,
     bool? autoShowBottom,
+    bool? swapScreens,
   }) =>
       AppConfig(
         host: host ?? this.host,
@@ -139,6 +145,7 @@ class AppConfig {
         corePath: corePath ?? this.corePath,
         downloadCovers: downloadCovers ?? this.downloadCovers,
         autoShowBottom: autoShowBottom ?? this.autoShowBottom,
+        swapScreens: swapScreens ?? this.swapScreens,
         raUser: raUser,
         raApiKey: raApiKey,
       );
@@ -188,6 +195,7 @@ class AppConfig {
         'corePath': corePath,
         'downloadCovers': downloadCovers,
         'autoShowBottom': autoShowBottom,
+        'swapScreens': swapScreens,
         'raUser': raUser,
         'raApiKey': raApiKey,
       };
@@ -220,6 +228,7 @@ class AppConfig {
       corePath: j['corePath'] as String?,
       downloadCovers: j['downloadCovers'] as bool? ?? d.downloadCovers,
       autoShowBottom: j['autoShowBottom'] as bool? ?? d.autoShowBottom,
+      swapScreens: j['swapScreens'] as bool? ?? d.swapScreens,
       raUser: j['raUser'] as String?,
       raApiKey: j['raApiKey'] as String?,
     );

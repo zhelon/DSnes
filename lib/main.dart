@@ -27,6 +27,7 @@ Future<void> main() async {
   Get.put(DisplayBridge(), permanent: true);
   final settings = Get.put(SettingsService(), permanent: true);
   await settings.loadSecrets();
+  await Get.find<DisplayBridge>().setSwapScreens(settings.config.value.swapScreens);
   Snes.light = settings.config.value.lightTheme;
   // The library marks compatible games with the same profiles the bottom
   // screen uses.
