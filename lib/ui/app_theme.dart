@@ -192,8 +192,11 @@ class ButtonDots extends StatelessWidget {
 
 /// App bar title: the brand mark and the name.
 class AppTitle extends StatelessWidget {
-  const AppTitle({super.key, this.subtitle});
+  const AppTitle({super.key, this.subtitle, this.compact = false});
   final String? subtitle;
+
+  /// Smaller, for the library's slim app bar.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -201,9 +204,10 @@ class AppTitle extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const ButtonDots(size: 9),
-        const SizedBox(width: 12),
-        Text('DSnes', style: t.titleLarge?.copyWith(letterSpacing: 0.5)),
+        ButtonDots(size: compact ? 7 : 9),
+        SizedBox(width: compact ? 10 : 12),
+        Text('DSnes',
+            style: (compact ? t.titleMedium : t.titleLarge)?.copyWith(letterSpacing: 0.5)),
         if (subtitle != null) ...[
           const SizedBox(width: 12),
           Flexible(
@@ -221,7 +225,10 @@ class AppTitle extends StatelessWidget {
 
 /// Ko-fi donation button for app bars.
 class KofiButton extends StatelessWidget {
-  const KofiButton({super.key});
+  const KofiButton({super.key, this.compact = false});
+
+  /// Smaller, for the library's slim app bar.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -230,10 +237,14 @@ class KofiButton extends StatelessWidget {
           message: 'kofi_tooltip'.tr,
           child: FilledButton.tonalIcon(
             style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: compact
+                  ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4)
+                  : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              visualDensity: compact ? VisualDensity.compact : null,
+              textStyle: compact ? Theme.of(context).textTheme.labelMedium : null,
             ),
             onPressed: Snes.openKofi,
-            icon: const Icon(Icons.coffee_rounded, size: 18),
+            icon: Icon(Icons.coffee_rounded, size: compact ? 16 : 18),
             label: Text('kofi'.tr),
           ),
         ),

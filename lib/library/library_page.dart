@@ -18,10 +18,10 @@ class LibraryPage extends GetView<LibraryController> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 52,
-        title: const AppTitle(),
+        toolbarHeight: 44,
+        title: const AppTitle(compact: true),
         actions: [
-          const KofiButton(),
+          const KofiButton(compact: true),
           Obx(
             () => controller.hasFolder
                 ? IconButton(
@@ -29,15 +29,20 @@ class LibraryPage extends GetView<LibraryController> {
                     onPressed: controller.loading.value
                         ? null
                         : controller.rescan,
+                    iconSize: 22,
+                    visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.refresh),
                   )
                 : const SizedBox.shrink(),
           ),
           IconButton(
             tooltip: 'settings'.tr,
+            iconSize: 22,
+            visualDensity: VisualDensity.compact,
             onPressed: () => Get.toNamed('/settings'),
             icon: const Icon(Icons.settings),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: Actions(
@@ -112,16 +117,18 @@ class _Library extends GetView<LibraryController> {
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: SizedBox(
                     width: 420,
-                    height: 40,
+                    height: 34,
                     child: TextField(
                       controller: controller.searchCtrl,
                       textInputAction: TextInputAction.search,
                       textAlignVertical: TextAlignVertical.center,
-                      style: theme.textTheme.bodyMedium,
+                      style: theme.textTheme.bodySmall?.copyWith(color: Snes.text),
                       decoration: InputDecoration(
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                        prefixIcon: const Icon(Icons.search, size: 20),
+                        prefixIcon: const Icon(Icons.search, size: 18),
+                        prefixIconConstraints: const BoxConstraints(minWidth: 36),
+                        hintStyle: theme.textTheme.bodySmall?.copyWith(color: Snes.muted),
                         hintText: 'search_games'.tr,
                         filled: true,
                         fillColor: Snes.surface,
@@ -143,8 +150,10 @@ class _Library extends GetView<LibraryController> {
                 ),
                 const SizedBox(width: 12),
                 FilterChip(
-                  visualDensity: VisualDensity.compact,
-                  avatar: const Icon(Icons.star, color: Snes.green, size: 18),
+                  visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  labelStyle: theme.textTheme.bodySmall,
+                  avatar: const Icon(Icons.star, color: Snes.green, size: 16),
                   label: Text('only_compatible'.tr),
                   selected: controller.onlyCompatible.value,
                   onSelected: (v) => controller.onlyCompatible.value = v,
@@ -220,12 +229,13 @@ class _Grid extends GetView<LibraryController> {
       return RefreshIndicator(
         onRefresh: controller.rescan,
         child: GridView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 4, 20, 20),
+          padding: const EdgeInsets.fromLTRB(16, 4, 20, 16),
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 220,
-            childAspectRatio: 0.9,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
+            // 5-6 columns on the Thor's top screen.
+            maxCrossAxisExtent: 150,
+            childAspectRatio: 0.82,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
           ),
           itemCount: games.length,
           itemBuilder: (_, i) => _GameTile(
@@ -345,12 +355,12 @@ class _GameTile extends GetView<LibraryController> {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
                   child: Text(
                     game.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.2, fontWeight: FontWeight.w500),
+                    style: theme.textTheme.bodySmall?.copyWith(height: 1.2, fontWeight: FontWeight.w500, color: Snes.text),
                   ),
                 ),
               ],
