@@ -1,0 +1,50 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:get/get.dart';
+
+import '../core/app_config.dart';
+import '../i18n/app_translations.dart';
+import '../profiles/profile_engine.dart';
+import '../profiles/profile_registry.dart';
+import 'bottom_page.dart';
+
+/// Second FlutterEngine, shown on the bottom display by the native
+/// `BottomScreenController`. It has its own isolate, so GetX, translations
+/// and services are initialised again here; settings arrive as the first
+/// entry-point argument and later as `config` calls on [channel].
+Future<void> runBottomScreen(List<String> args) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final config = AppConfig.decode(args.isEmpty ? null : args.first);
+  final registry = await ProfileRegistry.load();
+  final engine = Get.put(ProfileEngine(registry, config), permanent: true);
+
+  const channel = MethodChannel('com.sebappz.dsnes/bottom');
+  channel.setMethodCallHandler((call) async {
+    if (call.method == 'config') {
+      final next = AppConfig.decode(call.arguments as String?);
+      final localeChanged = next.localeTag != engine.config.value.localeTag;
+      engine.applyConfig(next);
+      if (localeChanged) {
+        await Get.updateLocale(AppLocales.fromTag(next.localeTag));
+      }
+    }
+    return null;
+  });
+
+  runApp(GetMaterialApp(
+    debugShowCheckedModeBanner: false,
+    translations: AppTranslations(),
+    locale: AppLocales.fromTag(config.localeTag),
+    fallbackLocale: AppLocales.fallback,
+    supportedLocales: AppLocales.supported,
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    theme: ThemeData(
+      brightness: Brightness.dark,
+      colorSchemeSeed: Colors.amber,
+      // AMOLED: true black background.
+      scaffoldBackgroundColor: Colors.black,
+    ),
+    home: const BottomPage(),
+  ));
+}
