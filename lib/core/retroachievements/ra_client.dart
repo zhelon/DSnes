@@ -73,9 +73,9 @@ class RaClient {
     return findSnesConsoleId(j.whereType<Map>().map((m) => m.cast<String, dynamic>()));
   }
 
-  /// Games of [consoleId] that have achievements.
+  /// Games of [consoleId] that have achievements, with their ROM hashes.
   Future<List<RaGameListEntry>> gameList(int consoleId) async {
-    final j = await _call('API_GetGameList.php', {'i': '$consoleId', 'f': '1'});
+    final j = await _call('API_GetGameList.php', {'i': '$consoleId', 'f': '1', 'h': '1'});
     if (j is! List) return const [];
     return j
         .whereType<Map>()
@@ -100,6 +100,16 @@ class RaClient {
         final id = c['ID'];
         if (id is num) return id.toInt();
       }
+    }
+    return null;
+  }
+
+  /// Game whose supported hashes include [md5] (exact ROM match).
+  static RaGameListEntry? matchHash(String? md5, List<RaGameListEntry> games) {
+    if (md5 == null || md5.isEmpty) return null;
+    final h = md5.toLowerCase();
+    for (final g in games) {
+      if (g.hashes.contains(h)) return g;
     }
     return null;
   }

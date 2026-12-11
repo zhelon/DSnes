@@ -4,6 +4,7 @@ import 'package:dsnes/core/app_config.dart';
 import 'package:dsnes/core/retroachievements/ra_client.dart';
 import 'package:dsnes/core/retroachievements/ra_models.dart';
 import 'package:dsnes/library/game_entry.dart';
+import 'package:dsnes/library/rom_hash_index.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Shaped like the HTTP examples in api-docs.retroachievements.org
@@ -133,6 +134,47 @@ void main() {
     test('hacks and subsets are not picked for retail ROMs', () {
       expect(m('Donkey Kong Country (USA)'), 1);
       expect(m('Some Homebrew (PD)'), isNull);
+    });
+  });
+
+  group('hash matching', () {
+    test('game list hashes are parsed lower case and matched exactly', () {
+      final g = RaGameListEntry.fromJson({
+        'ID': 228,
+        'Title': "Donkey Kong Country 2: Diddy's Kong Quest",
+        'NumAchievements': 50,
+        'Hashes': ['ABCDEF0123456789ABCDEF0123456789'],
+      });
+      final list = [const RaGameListEntry(1, 'Other', 5, ['ffff']), g];
+      expect(RaClient.matchHash('abcdef0123456789abcdef0123456789', list)?.id, 228);
+      expect(RaClient.matchHash('ABCDEF0123456789ABCDEF0123456789', list)?.id, 228);
+      expect(RaClient.matchHash('0000', list), isNull);
+      expect(RaClient.matchHash(null, list), isNull);
+      // Survives the on-disk cache.
+      expect(RaGameListEntry.fromJson(g.toJson()).hashes, g.hashes);
+    });
+
+    test('game list asks for hashes', () async {
+      late Uri seen;
+      final c = RaClient(user: 'p', apiKey: 'k', get: (u) async => (seen = u, (200, '[]')).$2);
+      await c.gameList(3);
+      expect(seen.queryParameters, {'i': '3', 'f': '1', 'h': '1', 'y': 'k'});
+    });
+
+    test('hash index keys cover the zip name and the ROM inside', () {
+      final g = GameEntry.fromMap({
+        'name': 'DKC2.zip',
+        'ext': 'zip',
+        'uri': 'content://a',
+        'size': 1,
+        'innerName': "Donkey Kong Country 2 - Diddy's Kong Quest (USA) (En,Fr).sfc",
+      });
+      final index = {for (final k in RomHashIndex.keysFor(g)) k: 'abc'};
+      expect(RomHashIndex.lookup(index, 'DKC2'), 'abc');
+      expect(RomHashIndex.lookup(index, "Donkey Kong Country 2 - Diddy's Kong Quest (USA) (En,Fr)"), 'abc');
+      expect(RomHashIndex.lookup(index, 'dkc2.zip'), 'abc');
+      expect(RomHashIndex.lookup(index, 'Other'), isNull);
+      expect(RomHashIndex.lookup(index, null), isNull);
     });
   });
 

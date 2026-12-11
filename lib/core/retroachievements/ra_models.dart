@@ -41,16 +41,24 @@ class RaProfile {
 
 /// One entry of API_GetGameList.
 class RaGameListEntry {
-  const RaGameListEntry(this.id, this.title, this.numAchievements);
+  const RaGameListEntry(this.id, this.title, this.numAchievements,
+      [this.hashes = const []]);
   final int id;
   final String title;
   final int numAchievements;
 
-  factory RaGameListEntry.fromJson(Map<String, dynamic> j) =>
-      RaGameListEntry(_int(j['ID']), _str(j['Title']) ?? '', _int(j['NumAchievements']));
+  /// Supported ROM hashes (MD5, lower case); present with `h=1`.
+  final List<String> hashes;
+
+  factory RaGameListEntry.fromJson(Map<String, dynamic> j) => RaGameListEntry(
+        _int(j['ID']),
+        _str(j['Title']) ?? '',
+        _int(j['NumAchievements']),
+        ((j['Hashes'] as List?) ?? const []).map((h) => '$h'.toLowerCase()).toList(),
+      );
 
   Map<String, dynamic> toJson() =>
-      {'ID': id, 'Title': title, 'NumAchievements': numAchievements};
+      {'ID': id, 'Title': title, 'NumAchievements': numAchievements, 'Hashes': hashes};
 }
 
 class RaAchievement {

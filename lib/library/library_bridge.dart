@@ -41,6 +41,10 @@ class LibraryBridge {
   Future<Uint8List?> readBytes(String uri) =>
       _channel.invokeMethod<Uint8List>('readBytes', {'uri': uri});
 
+  /// RetroAchievements MD5 of the ROM (inside the zip for .zip files).
+  Future<String?> hashRom(GameEntry g) =>
+      _channel.invokeMethod<String>('hashRom', {'uri': g.uri, 'zip': g.isZip});
+
   Future<List<RetroArchInstall>> retroArchPackages() async {
     try {
       final list = await _channel.invokeListMethod<Map>('retroArchPackages') ?? [];

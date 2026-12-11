@@ -10,6 +10,7 @@ import '../profiles/profile_registry.dart';
 import 'cover_service.dart';
 import 'game_entry.dart';
 import 'library_bridge.dart';
+import 'rom_hash_index.dart';
 
 /// Main screen: games in the chosen ROM folder, search, compatibility
 /// badges, and launching a game in RetroArch.
@@ -107,11 +108,51 @@ class LibraryController extends GetxController {
     try {
       final found = await bridge.scan(uri);
       games.assignAll(found.map(_withProfile));
+      hashLibrary();
     } catch (e) {
       // Permission revoked or folder gone.
       error.value = 'library_scan_failed';
     } finally {
       loading.value = false;
+    }
+  }
+
+  bool _hashing = false;
+  static const _hashesKey = 'romHashes';
+
+  /// Computes the RetroAchievements hash of every ROM (cached by URI and
+  /// size) and publishes name -> hash for the bottom screen, which finds
+  /// the running game's achievement set by hash before falling back to the
+  /// name. Only with a RetroAchievements account.
+  Future<void> hashLibrary() async {
+    if (_hashing || !config.hasRetroAchievements || games.isEmpty) return;
+    _hashing = true;
+    try {
+      final cache = <String, dynamic>{...?_box.read<Map>(_hashesKey)?.cast<String, dynamic>()};
+      final index = <String, String>{};
+      for (final g in List.of(games)) {
+        final hit = cache[g.uri];
+        String? md5 = hit is Map && hit['size'] == g.size ? hit['md5'] as String? : null;
+        if (md5 == null) {
+          try {
+            md5 = await bridge.hashRom(g);
+          } catch (_) {
+            md5 = null;
+          }
+          if (md5 != null) cache[g.uri] = {'size': g.size, 'md5': md5};
+        }
+        if (md5 != null) {
+          for (final k in RomHashIndex.keysFor(g)) {
+            index[k] = md5;
+          }
+        }
+      }
+      final live = games.map((g) => g.uri).toSet();
+      cache.removeWhere((uri, _) => !live.contains(uri));
+      await _box.write(_hashesKey, cache);
+      await RomHashIndex.write(index);
+    } finally {
+      _hashing = false;
     }
   }
 
