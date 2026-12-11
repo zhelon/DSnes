@@ -9,7 +9,8 @@ import '../profiles/profile_engine.dart';
 
 /// Copies the current profile's [ScreenRegion]s out of the in-app emulator's
 /// picture (`readFrame` on `com.sebappz.dsnes/emu`), for widgets such as
-/// ISS Deluxe's team flags. RetroArch gives no frames, so with it nothing is
+/// ISS Deluxe's team flags or Super Mario Kart's item box. The picture is the
+/// game's own, with any HUD the advanced view hides on the top screen. RetroArch gives no frames, so with it nothing is
 /// captured and widgets fall back to their own drawing.
 class ScreenCaptureController extends GetxService {
   ScreenCaptureController(this.engine, {MethodChannel? channel})

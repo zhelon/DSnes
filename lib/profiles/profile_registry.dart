@@ -9,6 +9,7 @@ import 'dkc2/dkc2_panel.dart';
 import 'dkc3/dkc3_panel.dart';
 import 'game_profile.dart';
 import 'issd/issd_panel.dart';
+import 'super_mario_kart/smk_panel.dart';
 import 'super_metroid/sm_panel.dart';
 
 /// Builds the bottom-screen widget of a profile from its decoded values.
@@ -26,6 +27,7 @@ class ProfileRegistry {
     'assets/profiles/dkc1.json',
     'assets/profiles/issd.json',
     'assets/profiles/super_metroid.json',
+    'assets/profiles/super_mario_kart.json',
   ];
 
   static final Map<String, ProfileWidgetBuilder> _widgets = {
@@ -34,6 +36,7 @@ class ProfileRegistry {
     'dkc3': (p, v) => Dkc3Panel(profile: p, values: v),
     'issd': (p, v) => IssdPanel(profile: p, values: v),
     'super_metroid': (p, v) => SmPanel(profile: p, values: v),
+    'super_mario_kart': (p, v) => SmkPanel(profile: p, values: v),
   };
 
   final List<GameProfile> profiles;

@@ -157,6 +157,46 @@ class ProfileDetection {
 }
 
 /// Data half of a game profile (loaded from `assets/profiles/<id>.json`).
+/// Top-screen crop for the advanced view, and the game's HUD hidden in it
+/// (see android/app/src/main/cpp/top_clean.cpp). Lines are base lines of 224.
+class TopCrop {
+  const TopCrop({
+    required this.y,
+    required this.h,
+    this.hideBg = 0,
+    this.objPalette = -1,
+    this.objNameselect = 0,
+    this.keepColorMath = true,
+  });
+
+  final int y;
+  final int h;
+
+  /// Background layer (1-4) hidden on mode 0 lines; 0 for none.
+  final int hideBg;
+
+  /// Sprites with this palette and name table are hidden; -1 for none.
+  final int objPalette;
+  final int objNameselect;
+
+  /// False turns color math off on mode 7 lines.
+  final bool keepColorMath;
+
+  bool get cleans => hideBg != 0 || objPalette >= 0 || !keepColorMath;
+
+  factory TopCrop.fromJson(Map<String, dynamic> j) {
+    final hide = (j['hide'] as Map?)?.cast<String, dynamic>() ?? const {};
+    return TopCrop(
+      y: (j['y'] as num).toInt(),
+      h: (j['h'] as num).toInt(),
+      hideBg: (hide['bgMode0'] as num?)?.toInt() ?? 0,
+      objPalette: (hide['objPalette'] as num?)?.toInt() ?? -1,
+      objNameselect: (hide['objNameselect'] as num?)?.toInt() ?? 0,
+      keepColorMath: hide['colorMathMode7'] != true,
+    );
+  }
+}
+
 /// The widget half lives in `lib/profiles/<id>/` and is looked up by [id].
 class GameProfile {
   const GameProfile({
@@ -167,9 +207,15 @@ class GameProfile {
     this.constants = const {},
     this.scene,
     this.screen = const {},
+    this.topCrop,
   });
 
   final String id;
+
+  /// Base lines (of 224) to show on the top screen while in a level, for a
+  /// split-screen game whose other half DSnes replaces on the bottom screen
+  /// (in-app emulator only). Null: the whole picture.
+  final TopCrop? topCrop;
 
   /// Parts of the game picture shown on the bottom screen (in-app emulator
   /// only), by id.
@@ -239,6 +285,9 @@ class GameProfile {
         },
         scene: j['scene'] is Map
             ? SceneRule.fromJson((j['scene'] as Map).cast<String, dynamic>())
+            : null,
+        topCrop: j['topCrop'] is Map
+            ? TopCrop.fromJson((j['topCrop'] as Map).cast<String, dynamic>())
             : null,
         screen: {
           for (final e in ((j['screen'] as Map?) ?? const {}).entries)

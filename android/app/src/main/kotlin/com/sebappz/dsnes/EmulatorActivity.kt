@@ -174,16 +174,20 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             visibility = if (intent.getBooleanExtra(EXTRA_SHOW_STATS, false)) View.VISIBLE else View.GONE
         }
         val root = object : FrameLayout(this) {
-            // Keep the picture 4:3 and centered.
+            // Keep the picture 4:3 (or the cropped part of it) and centered.
             override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
                 val w = r - l
                 val h = b - t
+                val lines = EmuNative.cropLines.takeIf { it in 1..223 } ?: 224
                 var sw = w
-                var sh = w * 3 / 4
+                var sh = w * 3 * lines / (4 * 224)
                 if (sh > h) {
                     sh = h
-                    sw = h * 4 / 3
+                    sw = h * 4 * 224 / (3 * lines)
                 }
+                // Cropped (advanced view): narrower than 4:3, between it and
+                // square pixels, so the wide strip does not look stretched.
+                if (lines < 224) sw = sw * 6 / 7
                 val x = (w - sw) / 2
                 val y = (h - sh) / 2
                 surface.layout(x, y, x + sw, y + sh)
@@ -192,6 +196,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             }
         }
         root.setBackgroundColor(Color.BLACK)
+        EmuNative.cropLines = 0
+        EmuNative.onCropChanged = { root.requestLayout() }
         root.addView(surface, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(stats, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
         menu = EmulatorMenu(
@@ -263,6 +269,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     override fun onDestroy() {
         main.removeCallbacks(statsTick)
+        EmuNative.onCropChanged = null
+        EmuNative.cropLines = 0
         nativeStop()  // unloads the game, which writes the battery save
         nativeSetSurface(null)
         BottomScreenController.hideIfHostedBy(this)
