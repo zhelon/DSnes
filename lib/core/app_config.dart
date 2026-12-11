@@ -12,6 +12,7 @@ class AppConfig {
     this.hexStart = 0x7E0000,
     this.hexLength = 256,
     this.devMode = false,
+    this.showEmuStats = false,
     this.displayMode = DisplayMode.service,
     this.emulator = Emulator.dsnes,
     this.romTreeUri,
@@ -39,6 +40,10 @@ class AppConfig {
 
   /// Bottom screen shows the DEV RAM viewer instead of the game profile.
   final bool devMode;
+
+  /// In-app emulator shows fps, frame time, resolution and audio state in
+  /// the top corner (DEV).
+  final bool showEmuStats;
 
   final DisplayMode displayMode;
 
@@ -97,6 +102,7 @@ class AppConfig {
     int? hexStart,
     int? hexLength,
     bool? devMode,
+    bool? showEmuStats,
     DisplayMode? displayMode,
     Emulator? emulator,
     String? romTreeUri,
@@ -116,6 +122,7 @@ class AppConfig {
         hexStart: hexStart ?? this.hexStart,
         hexLength: hexLength ?? this.hexLength,
         devMode: devMode ?? this.devMode,
+        showEmuStats: showEmuStats ?? this.showEmuStats,
         displayMode: displayMode ?? this.displayMode,
         emulator: emulator ?? this.emulator,
         romTreeUri: romTreeUri ?? this.romTreeUri,
@@ -163,6 +170,7 @@ class AppConfig {
         'hexStart': hexStart,
         'hexLength': hexLength,
         'devMode': devMode,
+        'showEmuStats': showEmuStats,
         'displayMode': displayMode.name,
         'emulator': emulator.name,
         'romTreeUri': romTreeUri,
@@ -189,6 +197,7 @@ class AppConfig {
       hexLength: ((j['hexLength'] as num?)?.toInt() ?? d.hexLength)
           .clamp(16, maxHexLength),
       devMode: j['devMode'] as bool? ?? d.devMode,
+      showEmuStats: j['showEmuStats'] as bool? ?? d.showEmuStats,
       displayMode: DisplayMode.values.firstWhere(
           (m) => m.name == j['displayMode'],
           orElse: () => d.displayMode),

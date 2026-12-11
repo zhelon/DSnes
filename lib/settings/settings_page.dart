@@ -28,7 +28,7 @@ const _sections = <_SectionDef>[
   _SectionDef('connection', Icons.wifi_tethering_rounded, _ConnectionStatus()),
   _SectionDef('graphics', Icons.auto_awesome_rounded, _GraphicsGuide()),
   _SectionDef('general', Icons.tune_rounded, _SettingsForm()),
-  _SectionDef('dev_viewer', Icons.memory_rounded, _DevSettings()),
+  _SectionDef('dev_viewer', Icons.code_rounded, _DevSettings()),
 ];
 
 /// Settings: section menu on the left, the chosen section on the right.
@@ -375,6 +375,13 @@ class _DevSettings extends GetView<SettingsController> {
             onChanged: controller.setDevMode,
             title: Text('dev_mode'.tr),
             subtitle: Text('dev_mode_desc'.tr),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: c.showEmuStats,
+            onChanged: controller.setShowEmuStats,
+            title: Text('emu_stats'.tr),
+            subtitle: Text('emu_stats_desc'.tr),
           ),
           Row(children: [
             Expanded(

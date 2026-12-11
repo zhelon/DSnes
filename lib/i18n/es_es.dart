@@ -9,7 +9,7 @@ const Map<String, String> esES = {
   'connection': 'Conexión',
   'bottom_screen': 'Pantalla de abajo',
   'settings': 'Ajustes',
-  'dev_viewer': 'Visor de RAM (DEV)',
+  'dev_viewer': 'Desarrollador',
   // Conexión
   'status_disconnected': 'RetroArch no responde',
   'status_connected': 'Conectado a RetroArch',
@@ -59,6 +59,8 @@ const Map<String, String> esES = {
   'dev_mode': 'Modo DEV',
   'dev_mode_desc':
       'La pantalla de abajo muestra el visor de RAM en vez del panel del juego',
+  'emu_stats': "Información de rendimiento del emulador",
+  'emu_stats_desc': "Muestra fps, tiempo por cuadro, resolución y audio en la esquina del juego.",
   'hex_start': 'Dirección inicial',
   'hex_length': 'Largo (bytes)',
   'dev_title': 'DEV · Visor de RAM',

@@ -83,6 +83,7 @@ class LibraryBridge(private val activity: Activity) {
                     .putExtra(EmulatorActivity.EXTRA_ERROR_TEXT, call.argument<String>("errorText") ?: "")
                     .putExtra(EmulatorActivity.EXTRA_CONFIG, call.argument<String>("config"))
                     .putExtra(EmulatorActivity.EXTRA_SHOW_BOTTOM, call.argument<Boolean>("showBottom") ?: false)
+                    .putExtra(EmulatorActivity.EXTRA_SHOW_STATS, call.argument<Boolean>("showStats") ?: false)
                     .putExtra(EmulatorActivity.EXTRA_TEXTS, android.os.Bundle().apply {
                         call.argument<Map<String, String>>("texts")?.forEach { (k, v) -> putString(k, v) }
                     })

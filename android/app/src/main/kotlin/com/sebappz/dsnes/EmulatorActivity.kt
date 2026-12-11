@@ -46,6 +46,9 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         /** Bundle of translated `emu_*` strings for the pause menu. */
         const val EXTRA_TEXTS = "texts"
 
+        /** Show fps / frame time / resolution / audio (Settings, DEV). */
+        const val EXTRA_SHOW_STATS = "showStats"
+
         // libretro RETRO_DEVICE_ID_JOYPAD_* bits.
         private const val B = 0
         private const val Y = 1
@@ -142,6 +145,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             setShadowLayer(4f, 0f, 0f, Color.BLACK)
             textSize = 14f
             setPadding(24, 16, 24, 16)
+            visibility = if (intent.getBooleanExtra(EXTRA_SHOW_STATS, false)) View.VISIBLE else View.GONE
         }
         val root = object : FrameLayout(this) {
             // Keep the picture 4:3 and centered.

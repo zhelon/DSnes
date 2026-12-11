@@ -83,6 +83,7 @@ class LibraryBridge {
     required bool showBottom,
     required String config,
     required Map<String, String> texts,
+    bool showStats = false,
   }) =>
       _channel.invokeMethod<String>('playInternal', {
         'uri': g.uri,
@@ -91,5 +92,6 @@ class LibraryBridge {
         'showBottom': showBottom,
         'config': config,
         'texts': texts,
+        'showStats': showStats,
       });
 }

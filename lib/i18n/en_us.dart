@@ -9,7 +9,7 @@ const Map<String, String> enUS = {
   'connection': 'Connection',
   'bottom_screen': 'Bottom screen',
   'settings': 'Settings',
-  'dev_viewer': 'RAM viewer (DEV)',
+  'dev_viewer': 'Developer',
   // Connection
   'status_disconnected': 'RetroArch not responding',
   'status_connected': 'Connected to RetroArch',
@@ -60,6 +60,8 @@ const Map<String, String> enUS = {
   'dev_mode': 'DEV mode',
   'dev_mode_desc':
       'Bottom screen shows the RAM viewer instead of the game panel',
+  'emu_stats': "Emulator performance info",
+  'emu_stats_desc': "Shows fps, frame time, resolution and audio in the corner of the game.",
   'hex_start': 'Start address',
   'hex_length': 'Length (bytes)',
   'dev_title': 'DEV · RAM viewer',

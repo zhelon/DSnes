@@ -226,6 +226,7 @@ class LibraryController extends GetxController {
         showBottom: config.autoShowBottom && display.hasSecondaryDisplay,
         config: config.encode(),
         texts: {for (final k in emuMenuKeys) k: k.tr},
+        showStats: config.showEmuStats,
       );
     } on PlatformException {
       return 'emu_copy_failed';

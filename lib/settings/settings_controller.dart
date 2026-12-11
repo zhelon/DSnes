@@ -187,6 +187,8 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
 
   void setDevMode(bool v) => settings.update(config.copyWith(devMode: v));
 
+  void setShowEmuStats(bool v) => settings.update(config.copyWith(showEmuStats: v));
+
   void setEmulator(Emulator e) => settings.update(config.copyWith(emulator: e));
 
   void setDisplayMode(DisplayMode m) =>

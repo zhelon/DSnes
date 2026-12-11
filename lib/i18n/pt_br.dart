@@ -9,7 +9,7 @@ const Map<String, String> ptBR = {
   'connection': 'Conexão',
   'bottom_screen': 'Tela de baixo',
   'settings': 'Configurações',
-  'dev_viewer': 'Visualizador de RAM (DEV)',
+  'dev_viewer': 'Desenvolvedor',
   // Conexão
   'status_disconnected': 'O RetroArch não responde',
   'status_connected': 'Conectado ao RetroArch',
@@ -60,6 +60,8 @@ const Map<String, String> ptBR = {
   'dev_mode': 'Modo DEV',
   'dev_mode_desc':
       'A tela de baixo mostra o visualizador de RAM em vez do painel do jogo',
+  'emu_stats': "Informações de desempenho do emulador",
+  'emu_stats_desc': "Mostra fps, tempo por quadro, resolução e áudio no canto do jogo.",
   'hex_start': 'Endereço inicial',
   'hex_length': 'Tamanho (bytes)',
   'dev_title': 'DEV · Visualizador de RAM',

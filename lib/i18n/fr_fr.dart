@@ -9,7 +9,7 @@ const Map<String, String> frFR = {
   'connection': 'Connexion',
   'bottom_screen': 'Écran du bas',
   'settings': 'Réglages',
-  'dev_viewer': 'Visionneuse de RAM (DEV)',
+  'dev_viewer': 'Développeur',
   // Connexion
   'status_disconnected': 'RetroArch ne répond pas',
   'status_connected': 'Connecté à RetroArch',
@@ -60,6 +60,8 @@ const Map<String, String> frFR = {
   'dev_mode': 'Mode DEV',
   'dev_mode_desc':
       "L'écran du bas affiche la visionneuse de RAM au lieu du panneau du jeu",
+  'emu_stats': "Infos de performance de l'émulateur",
+  'emu_stats_desc': "Affiche les fps, le temps par image, la résolution et l'audio dans le coin du jeu.",
   'hex_start': 'Adresse de début',
   'hex_length': 'Longueur (octets)',
   'dev_title': 'DEV · Visionneuse de RAM',
