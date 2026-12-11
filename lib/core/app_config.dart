@@ -200,6 +200,11 @@ class AppConfig {
 
   String encode() => jsonEncode(toJson());
 
+  /// For get_storage: everything except secrets. The RetroAchievements key
+  /// lives in the Android Keystore-backed [SecretStore]; [encode] (with the
+  /// key) is only sent in memory to the bottom engine.
+  String encodeForStorage() => jsonEncode(toJson()..remove('raApiKey'));
+
   static AppConfig decode(String? s) {
     if (s == null || s.isEmpty) return const AppConfig();
     try {

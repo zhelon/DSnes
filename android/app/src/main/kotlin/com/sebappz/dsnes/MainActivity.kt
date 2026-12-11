@@ -17,6 +17,9 @@ class MainActivity : FlutterActivity() {
         library = LibraryBridge(this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/library")
             .setMethodCallHandler(library::handle)
+        val secrets = SecretStore(applicationContext)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/secrets")
+            .setMethodCallHandler(secrets::handle)
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/display")
         BottomScreenController.mainChannel = channel
         channel.setMethodCallHandler { call, result ->

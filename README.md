@@ -50,7 +50,7 @@ DSnes opens on a grid of the games in a folder you choose (`.sfc`, `.smc` and `.
 
 ## RetroAchievements
 
-RetroArch awards the achievements, so log in there: **Settings → Achievements**. DSnes cannot pass your password to RetroArch, and it never stores one. In DSnes **Settings → RetroAchievements**, enter your username and your **web API key** (retroachievements.org → Settings → Keys). The bottom screen then gets an **Achievements** tab with the running game's set and your progress, refreshed every minute. Without a DSnes profile for the game, achievements are the whole bottom screen. The key is stored only on the device, like the other settings.
+RetroArch awards the achievements, so log in there: **Settings → Achievements**. DSnes cannot pass your password to RetroArch, and it never stores one. In DSnes **Settings → RetroAchievements**, enter your username and your **web API key** (retroachievements.org → Settings → Keys). The bottom screen then gets an **Achievements** tab with the running game's set and your progress, refreshed every minute. Without a DSnes profile for the game, achievements are the whole bottom screen. The key is stored only on the device, encrypted with a key that never leaves the Android Keystore (AES-256-GCM).
 
 ## Graphics and mods
 
