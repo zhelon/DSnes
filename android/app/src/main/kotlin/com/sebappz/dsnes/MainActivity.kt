@@ -10,8 +10,13 @@ import io.flutter.plugin.common.MethodChannel
 /** Top screen. Bridges Dart's DisplayBridge to [BottomScreenController]. */
 class MainActivity : FlutterActivity() {
 
+    private lateinit var library: LibraryBridge
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        library = LibraryBridge(this)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/library")
+            .setMethodCallHandler(library::handle)
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/display")
         BottomScreenController.mainChannel = channel
         channel.setMethodCallHandler { call, result ->
@@ -58,6 +63,15 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    @Deprecated("Activity result API is not used to keep FlutterActivity as is")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == LibraryBridge.REQUEST_PICK_FOLDER) {
+            library.onPickResult(resultCode, data)
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onDestroy() {
