@@ -119,6 +119,8 @@ class ControlsPage extends GetView<ControlsController> {
             ),
             const SizedBox(height: 14),
             Text('controls_scope'.tr, style: t.bodySmall?.copyWith(color: Snes.muted)),
+            const SizedBox(height: 4),
+            Text('controls_reserved'.tr, style: t.bodySmall?.copyWith(color: Snes.muted)),
           ],
         );
         if (box.maxWidth < 700) {

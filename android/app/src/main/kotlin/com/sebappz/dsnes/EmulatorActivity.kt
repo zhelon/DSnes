@@ -92,6 +92,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         @JvmStatic private external fun nativePause(paused: Boolean)
         @JvmStatic private external fun nativeSetSurface(surface: android.view.Surface?)
         @JvmStatic private external fun nativeSetButtons(mask: Int)
+        @JvmStatic private external fun nativeSetFastForward(on: Boolean)
         /** Blocks until the emulation thread has written / read [path]. */
         @JvmStatic private external fun nativeSaveState(path: String): Boolean
         @JvmStatic private external fun nativeLoadState(path: String): Boolean
@@ -117,6 +118,19 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     }
     private var axisBits = 0
     private var l2Down = false
+
+    /** R2 held (key or analog trigger): fast-forward x2. */
+    private var r2Key = false
+    private var r2Axis = false
+    private var fast = false
+
+    private fun updateFast() {
+        val on = (r2Key || r2Axis) && !menu.isOpen
+        if (on != fast) {
+            fast = on
+            nativeSetFastForward(on)
+        }
+    }
     private var menuHat = 0
     private var stateBusy = false
     private var lastMenuToggle = 0L
@@ -355,6 +369,11 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     // ---- input ----
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_R2) {
+            r2Key = event.action != KeyEvent.ACTION_UP
+            updateFast()
+            return true
+        }
         if (menu.isOpen) return menuKey(event)
         if (event.keyCode == KeyEvent.KEYCODE_BUTTON_L2) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) toggleMenuFromL2()
@@ -384,6 +403,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         val l2 = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)) > 0.5f
         if (l2 && !l2Down) toggleMenuFromL2()
         l2Down = l2
+        r2Axis = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)) > 0.5f
+        updateFast()
         var x = event.getAxisValue(MotionEvent.AXIS_HAT_X)
         var y = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
         if (x == 0f && y == 0f) {

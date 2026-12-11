@@ -88,6 +88,8 @@ class ControlsService extends GetxService {
       lastKey.value = id;
       final b = capturing.value;
       if (b != null) {
+        // L2 / R2 belong to the emulator: keep waiting for another key.
+        if (ControlsMapping.isReserved(id)) return true;
         capturing.value = null;
         _save(mapping.value.assign(b, id));
         return true;
