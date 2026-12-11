@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/memory/memory_source.dart';
+import 'dkc1/dkc1_panel.dart';
 import 'dkc2/dkc2_panel.dart';
 import 'game_profile.dart';
 
@@ -15,11 +16,14 @@ typedef ProfileWidgetBuilder = Widget Function(
 class ProfileRegistry {
   ProfileRegistry._(this.profiles);
 
+  /// Order matters: the first profile whose detection matches wins.
   static const _assets = <String>[
     'assets/profiles/dkc2.json',
+    'assets/profiles/dkc1.json',
   ];
 
   static final Map<String, ProfileWidgetBuilder> _widgets = {
+    'dkc1': (p, v) => Dkc1Panel(profile: p, values: v),
     'dkc2': (p, v) => Dkc2Panel(profile: p, values: v),
   };
 
