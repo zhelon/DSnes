@@ -1,6 +1,8 @@
 import 'package:dsnes/core/memory/retroarch_protocol.dart';
 import 'package:dsnes/i18n/app_translations.dart';
+import 'package:dsnes/profiles/dkc2/dkc2_levels.dart';
 import 'package:dsnes/profiles/profile_registry.dart';
+import 'package:dsnes/ui/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -19,14 +21,65 @@ void main() {
     for (final p in registry.profiles) {
       expect(ProfileRegistry.buildWidget(p, const {}), isNotNull, reason: p.id);
       for (final w in p.watches) {
-        expect(w.isConfirmed, isFalse,
-            reason: '${p.id}.${w.id}: addresses stay TODO until confirmed');
         expect(w.source, isNotNull, reason: '${p.id}.${w.id} needs a source');
+        // An address is only filled in with a source that can be checked.
+        if (w.isConfirmed) {
+          expect(w.source, contains('https://'),
+              reason: '${p.id}.${w.id}: a filled-in address needs a source URL');
+        }
       }
       for (final e in p.constants.entries) {
         expect(e.value, isNull, reason: '${p.id}.${e.key}: constants stay TODO until confirmed');
       }
     }
+  });
+
+  group('DKC2 progress', () {
+    test('flag bits follow the Archipelago formula', () {
+      // Level 0x03 (Pirate Panic): word 0, bit 3. Level 0x6C: word 6, bit 12.
+      final v = {'stage_flags.0': 1 << 3, 'stage_flags.6': 1 << 12};
+      expect(dkc2Flag(v, 'stage_flags', 0x03), isTrue);
+      expect(dkc2Flag(v, 'stage_flags', 0x04), isFalse);
+      expect(dkc2Flag(v, 'stage_flags', 0x6C), isTrue);
+      expect(dkc2Flag(v, 'stage_flags', 0x99), isNull); // word 9 unknown
+    });
+
+    test('level table: unique ids, bonus counts', () {
+      final ids = [for (final w in dkc2Worlds) for (final l in w.levels) l.id];
+      expect(ids.toSet().length, ids.length);
+      expect(dkc2LevelById(0x0C)?.$2.bonusRooms.length, 3); // Mainbrace Mayhem
+      expect(dkc2LevelById(0x09)?.$2.boss, isTrue); // Krow's Nest
+    });
+
+    testWidgets('level and map views render in all languages', (tester) async {
+      tester.view.physicalSize = const Size(1080, 1240);
+      tester.view.devicePixelRatio = 1.5;
+      addTearDown(tester.view.reset);
+      final profile = registry.profiles.firstWhere((x) => x.id == 'dkc2');
+      for (final locale in AppLocales.supported) {
+        for (final nmi in [0x8CE9, 0x1234]) {
+          final values = {
+            ...profile.emptyValues,
+            'nmi_pointer': nmi,
+            'level_id': 0x0C,
+            'kong_letters': 0x05,
+            'stage_flags.0': 0xFFFF,
+            'dk_coin_flags.0': 1 << 0x0C,
+            'bonus_flags.7': 1 << 0x08,
+            'lives': 12,
+            'kremkoins': 3,
+          };
+          await tester.pumpWidget(GetMaterialApp(
+            translations: AppTranslations(),
+            locale: locale,
+            theme: Snes.theme(),
+            home: Scaffold(body: ProfileRegistry.buildWidget(profile, values)),
+          ));
+          expect(tester.takeException(), isNull, reason: '$locale nmi=$nmi');
+          expect(find.text('Mainbrace Mayhem'), findsOneWidget);
+        }
+      }
+    });
   });
 
   test('DKC1 has no DK Coin', () {
@@ -41,7 +94,16 @@ void main() {
     expect(px.keys.first, 'player_x.0');
     expect(px.keys.last, 'player_x.21');
     expect(p.emptyValues.keys, containsAll(['player_y.21', 'ball_x', 'home_score']));
-    expect(p.constants.keys, containsAll(['pitch_min_x', 'pitch_max_y']));
+    expect(p.emptyValues.keys, containsAll(['pitch_length', 'pitch_width', 'player_active.21']));
+  });
+
+  test('ISS Deluxe is in a match only in game mode 6 with live play', () {
+    final p = registry.profiles.firstWhere((x) => x.id == 'issd');
+    expect(p.inLevel({'game_mode1': 6, 'game_mode2': 0x08}), isTrue);
+    expect(p.inLevel({'game_mode1': 6, 'game_mode2': 0x13}), isTrue); // replay
+    expect(p.inLevel({'game_mode1': 6, 'game_mode2': 0x0C}), isFalse); // main menu
+    expect(p.inLevel({'game_mode1': 3, 'game_mode2': 0x08}), isFalse); // attract demo
+    expect(p.inLevel({'game_mode1': null, 'game_mode2': 0x08}), isNull);
   });
 
   group('detection by file name', () {
@@ -81,7 +143,7 @@ void main() {
             home: Scaffold(body: ProfileRegistry.buildWidget(profile, const {})),
           ));
           expect(tester.takeException(), isNull);
-          expect(find.text('?'), findsWidgets);
+          expect(find.textContaining('?'), findsWidgets);
         });
       }
     }

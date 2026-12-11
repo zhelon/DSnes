@@ -40,16 +40,33 @@ class CoverService extends GetxService {
     });
   }
 
-  Future<Uint8List?> _load(GameEntry g, bool download) async {
-    if (g.localCoverUri != null) {
-      try {
-        final b = await bridge.readBytes(g.localCoverUri!);
-        if (b != null && b.isNotEmpty) return b;
-      } catch (_) {}
+  /// Cached box art for a game [title] (ROM name without extension), as
+  /// the library stored it. For the bottom engine, which has no library: it
+  /// matches the running game by the name the emulator reports.
+  static Future<Uint8List?> cachedFor(String title) async {
+    try {
+      final dir = '${(await getApplicationCacheDirectory()).path}/covers';
+      final f = File('$dir/${_fnv(title)}.png');
+      return await f.exists() ? await f.readAsBytes() : null;
+    } catch (_) {
+      return null;
     }
+  }
+
+  Future<Uint8List?> _load(GameEntry g, bool download) async {
     final dir = await _cacheDir();
     final base = '${dir.path}/${_fnv(g.title)}';
     final hit = File('$base.png');
+    if (g.localCoverUri != null) {
+      try {
+        final b = await bridge.readBytes(g.localCoverUri!);
+        if (b != null && b.isNotEmpty) {
+          // Also cached, so the bottom screen finds it by title.
+          await hit.writeAsBytes(b, flush: true);
+          return b;
+        }
+      } catch (_) {}
+    }
     if (await hit.exists()) return hit.readAsBytes();
     if (!download) return null;
     final miss = File('$base.none');

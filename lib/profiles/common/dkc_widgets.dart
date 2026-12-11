@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../game_profile.dart';
+import 'dkc_icons.dart';
 
 /// Building blocks shared by the Donkey Kong Country panels.
 /// Unknown values (address not confirmed yet, or read failed) show as "?".
@@ -37,41 +38,38 @@ class DkcHeader extends StatelessWidget {
   }
 }
 
-/// K-O-N-G tiles. [bits]: bit 0 = K ... bit 3 = G (bit order still to
-/// confirm in RAM for each game).
+/// K-O-N-G letters. [masks] are the bits of K, O, N, G in [bits] (default
+/// bit 0 = K ... bit 3 = G). If [allMask] is set in [bits], all four are lit
+/// (DKC1 clears the letter bits and sets 0x10 once KONG is complete).
 class KongLetters extends StatelessWidget {
-  const KongLetters({super.key, required this.bits});
+  const KongLetters({
+    super.key,
+    required this.bits,
+    this.masks = const [0x01, 0x02, 0x04, 0x08],
+    this.allMask,
+  });
 
   final int? bits;
+  final List<int> masks;
+  final int? allMask;
 
   @override
   Widget build(BuildContext context) {
     const letters = ['K', 'O', 'N', 'G'];
+    const tilts = [-0.12, 0.08, -0.06, 0.12];
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         for (var i = 0; i < 4; i++)
-          Builder(builder: (_) {
-            final lit = bits != null && (bits! >> i) & 1 == 1;
-            return Container(
-              width: 72,
-              height: 72,
-              margin: const EdgeInsets.symmetric(horizontal: 8),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                color: lit ? DkcColors.gold : Colors.white10,
-              ),
-              child: Text(
-                bits == null ? '?' : letters[i],
-                style: TextStyle(
-                  fontSize: 40,
-                  fontWeight: FontWeight.w900,
-                  color: lit ? Colors.brown.shade900 : Colors.white38,
-                ),
-              ),
-            );
-          }),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: DkcLetter(
+              bits == null ? '?' : letters[i],
+              lit: bits != null &&
+                  (bits! & masks[i] != 0 || (allMask != null && bits! & allMask! != 0)),
+              tilt: tilts[i],
+            ),
+          ),
       ],
     );
   }

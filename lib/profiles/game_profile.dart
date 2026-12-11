@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../core/memory/block_planner.dart';
 import '../core/memory/memory_source.dart';
+import '../core/screen/screen_region.dart';
 
 /// How a watched value is turned from raw bytes into an int.
 enum Decoder {
@@ -164,9 +165,23 @@ class GameProfile {
     required this.detection,
     required this.watches,
     this.constants = const {},
+    this.scene,
+    this.screen = const {},
   });
 
   final String id;
+
+  /// Parts of the game picture shown on the bottom screen (in-app emulator
+  /// only), by id.
+  final Map<String, ScreenRegion> screen;
+
+  /// Tells a level apart from menus and maps; null when the profile has no
+  /// such rule.
+  final SceneRule? scene;
+
+  /// True inside a level, false in a menu or map, null when unknown (no rule,
+  /// or its address is not confirmed or not read yet).
+  bool? inLevel(Map<String, int?> values) => scene?.inLevel(values);
 
   /// Game title as in the original; not translated.
   final String title;
@@ -222,7 +237,72 @@ class GameProfile {
             if (!e.key.toString().startsWith('_'))
               e.key.toString(): _parseInt(e.value is Map ? (e.value as Map)['value'] : e.value),
         },
+        scene: j['scene'] is Map
+            ? SceneRule.fromJson((j['scene'] as Map).cast<String, dynamic>())
+            : null,
+        screen: {
+          for (final e in ((j['screen'] as Map?) ?? const {}).entries)
+            if (!e.key.toString().startsWith('_') && e.value is Map)
+              e.key.toString(): ScreenRegion.fromJson(
+                  e.key.toString(), (e.value as Map).cast<String, dynamic>()),
+        },
       );
+}
+
+/// "In a level" test on one watched value: the value is in [levelValues], or
+/// (when only [menuValues] is given) not in [menuValues]. Values are hex like
+/// addresses.
+///
+/// [all] adds more rules that must hold too: false if any is false, else
+/// null if any is unknown.
+
+class SceneRule {
+  const SceneRule({
+    this.watch,
+    this.levelValues = const [],
+    this.menuValues = const [],
+    this.all = const [],
+  });
+
+  final String? watch;
+  final List<int> levelValues;
+  final List<int> menuValues;
+  final List<SceneRule> all;
+
+  bool? inLevel(Map<String, int?> values) {
+    if (watch == null && all.isEmpty) return null;
+    final results = [
+      if (watch != null) _own(values),
+      for (final r in all) r.inLevel(values),
+    ];
+    if (results.contains(false)) return false;
+    if (results.contains(null)) return null;
+    return true;
+  }
+
+  bool? _own(Map<String, int?> values) {
+    final watch = this.watch!;
+    final v = values[watch];
+    if (v == null) return null;
+    if (levelValues.isNotEmpty) return levelValues.contains(v);
+    if (menuValues.isNotEmpty) return !menuValues.contains(v);
+    return null;
+  }
+
+  factory SceneRule.fromJson(Map<String, dynamic> j) => SceneRule(
+        watch: j['watch'] as String?,
+        levelValues: _ints(j['levelValues']),
+        menuValues: _ints(j['menuValues']),
+        all: j['all'] is List
+            ? [
+                for (final e in j['all'] as List)
+                  if (e is Map) SceneRule.fromJson(e.cast<String, dynamic>()),
+              ]
+            : const [],
+      );
+
+  static List<int> _ints(Object? v) =>
+      v is List ? v.map(_parseInt).whereType<int>().toList() : const [];
 }
 
 int? _parseInt(Object? v) {

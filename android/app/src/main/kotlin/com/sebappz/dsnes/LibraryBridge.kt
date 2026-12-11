@@ -17,6 +17,7 @@ import android.util.Log
 import android.view.Display
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.util.concurrent.Executors
 import java.util.zip.ZipInputStream
 
@@ -75,6 +76,19 @@ class LibraryBridge(private val activity: Activity) {
             }
             "retroArchPackages" -> result.success(installedRetroArch())
             "launch" -> result.success(launch(call))
+            "playInternal" -> {
+                val uri = call.argument<String>("uri") ?: return result.error("bad_args", null, null)
+                val zip = call.argument<Boolean>("zip") ?: false
+                val extras = Intent()
+                    .putExtra(EmulatorActivity.EXTRA_ERROR_TEXT, call.argument<String>("errorText") ?: "")
+                    .putExtra(EmulatorActivity.EXTRA_CONFIG, call.argument<String>("config"))
+                    .putExtra(EmulatorActivity.EXTRA_SHOW_BOTTOM, call.argument<Boolean>("showBottom") ?: false)
+                    .putExtra(EmulatorActivity.EXTRA_SHOW_STATS, call.argument<Boolean>("showStats") ?: false)
+                    .putExtra(EmulatorActivity.EXTRA_TEXTS, android.os.Bundle().apply {
+                        call.argument<Map<String, String>>("texts")?.forEach { (k, v) -> putString(k, v) }
+                    })
+                background(result) { playInternal(Uri.parse(uri), zip, extras) }
+            }
             else -> result.notImplemented()
         }
     }
@@ -279,6 +293,54 @@ class LibraryBridge(private val activity: Activity) {
             Log.e(TAG, "Launch refused", e)
             "launch_failed"
         }
+    }
+
+    // ---- In-app emulator (phase 5.0) ----
+
+    /**
+     * Copies the ROM (or the SNES ROM inside a zip) to the cache, since bsnes
+     * opens content by file path, then starts [EmulatorActivity] on the top
+     * display. Returns null on success, or an error code (a translation key).
+     */
+    private fun playInternal(uri: Uri, zip: Boolean, extras: Intent): String? {
+        val dir = File(activity.cacheDir, "emu").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val cr = activity.contentResolver
+        val rom: File = try {
+            if (zip) {
+                cr.openInputStream(uri)?.use { input ->
+                    ZipInputStream(input.buffered()).use { z ->
+                        var out: File? = null
+                        while (out == null) {
+                            val e = z.nextEntry ?: break
+                            val ext = e.name.substringAfterLast('.', "").lowercase()
+                            if (e.isDirectory || ext !in ROM_IN_ZIP) continue
+                            out = File(dir, e.name.substringAfterLast('/'))
+                            out.outputStream().use { z.copyTo(it) }
+                        }
+                        out
+                    }
+                }
+            } else {
+                val name = DocumentsContract.getDocumentId(uri).substringAfterLast('/')
+                    .substringAfterLast(':').ifBlank { "game.sfc" }
+                File(dir, name).also { f ->
+                    cr.openInputStream(uri)?.use { input -> f.outputStream().use { input.copyTo(it) } }
+                        ?: return "emu_copy_failed"
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not copy $uri", e)
+            null
+        } ?: return "emu_copy_failed"
+        if (rom.length() == 0L) return "emu_copy_failed"
+
+        val intent = Intent(activity, EmulatorActivity::class.java)
+            .putExtras(extras)
+            .putExtra(EmulatorActivity.EXTRA_ROM, rom.absolutePath)
+        val options = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle()
+        main.post { activity.startActivity(intent, options) }
+        return null
     }
 
     private fun background(result: MethodChannel.Result, work: () -> Any?) {
