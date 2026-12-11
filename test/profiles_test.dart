@@ -122,6 +122,7 @@ void main() {
       'International Superstar Soccer (USA)': null,
       'Super Metroid (Japan, USA) (En,Ja)': 'super_metroid',
       'Super Metroid (Europe) (En,Fr,De)': 'super_metroid',
+      'Super Mario Kart (USA)': 'super_mario_kart',
     };
     cases.forEach((name, id) {
       test(name, () => expect(registry.match(playing(name))?.id, id));
@@ -135,7 +136,7 @@ void main() {
   });
 
   group('panels render without overflow (bottom screen, all languages)', () {
-    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid']) {
+    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid', 'super_mario_kart']) {
       for (final locale in AppLocales.supported) {
         testWidgets('$p ${AppLocales.tagOf(locale)}', (tester) async {
           // 1080x1240 px at 1.5x (the emulator's overlay display density).
