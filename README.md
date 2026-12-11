@@ -8,7 +8,7 @@ Main target: **AYN Thor**, which has a 1920×1080 120 Hz AMOLED on top, a 1080×
 
 Inspired by [gba-ds](https://github.com/kyannon/gba-ds). DSnes does not capture the game's picture. It reads memory and draws its own Flutter widgets.
 
-> Status: **phase 1 spike**. What works: connecting to RetroArch, detecting the game, a DEV hex viewer of WRAM on the bottom screen, and a profile engine skeleton. Game panels are not usable yet because their RAM addresses still have to be confirmed. See [docs/PLAN.md](docs/PLAN.md).
+> Status: **phase 1 spike**. What works: connecting to RetroArch, detecting the game, a profile engine skeleton, and DEV tools on the bottom screen: a live hex viewer, a RAM search (changed / unchanged / increased / decreased / = value) and pinned addresses that copy as profile JSON. Game panels are not usable yet because their RAM addresses still have to be confirmed. See [docs/PLAN.md](docs/PLAN.md).
 
 ## Planned game profiles
 

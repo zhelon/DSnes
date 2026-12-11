@@ -30,7 +30,7 @@ The Presentation window sets `FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCH_MODAL | FLAG_K
 
 * `NOT_FOCUSABLE`: Android 10+ keeps a single global focused window unless the device turns on per-display focus. A focusable window on the bottom screen would take focus, and with it the gamepad, as soon as it was touched. A non-focusable window still gets touches.
 * `NOT_TOUCH_MODAL`: touches outside the window go to whatever is behind it.
-* Emulator (Android 17 image, simulated 1080×1240 overlay display, 2026-12-10): with the bottom screen showing in either mode, `dumpsys window` shows `mCurrentFocus` on the top-display app (the launcher), never on the DSnes window. There was no gamepad or RetroArch in this test.
+* Emulator (Android 17 image, simulated 1080×1240 overlay display, 2026-12-10): touching the bottom screen (service mode) left `mCurrentFocus` on the top app. With the bottom screen showing in either mode, `dumpsys window` shows `mCurrentFocus` on the top-display app (the launcher), never on the DSnes window. There was no gamepad or RetroArch in this test.
 * Results on the Thor: **TODO**. Record here whether RetroArch keeps the gamepad (1) while the bottom screen is shown, (2) after touching the bottom screen, and (3) in both window modes.
 
 ### Window modes
@@ -45,7 +45,14 @@ The Presentation window sets `FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCH_MODAL | FLAG_K
 ## Phase 2: Profile engine + RAM viewer
 
 - [x] Skeleton: `GameProfile` (detection by crc32 or name, watched addresses, decoders), JSON assets, a per-game widget registry, block planner (nearby addresses become one read), ~10 Hz polling.
-- [ ] RAM search tools on the DEV screen: snapshot/compare (changed, unchanged, increased, decreased), a list of pinned addresses, and copy-as-JSON.
+- [x] RAM search tools on the DEV screen (Search and Pinned tabs):
+  - Snapshot 8 KB / 64 KB / 128 KB of WRAM. Search 8-bit or 16-bit (LE) values.
+  - Filters: changed, unchanged, increased, decreased, = value, ≠ value.
+  - Candidates are listed when there are ≤500, with live values when there are ≤64. You can pin or discard each one.
+  - Pinned addresses are saved in their own get_storage file (`dsnes_dev`) and show live values. "Copy as JSON" gives a profile `watch` entry with `id`/`todo` left for you to fill in. It is copied through a native `copyText` call, because Flutter's `Clipboard` needs an activity's PlatformPlugin.
+  - The bottom window is not focusable, so there is no keyboard: values are set with ±1/±16 buttons.
+  - Emulator, fake server, two changing bytes: a 128 KB snapshot plus one "changed" step went from 131072 candidates to 2 in under 3 s. Touches on the bottom screen did not move focus away from the top-display app.
+  - TODO: measure snapshot time against real RetroArch on the Thor.
 - [ ] Tune the poll rate and measure latency on the Thor (round-trip ms is shown on the DEV screen).
 - [ ] Change detection, so values that did not change do not rebuild widgets.
 
