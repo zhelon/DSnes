@@ -57,7 +57,9 @@ int g_windowW = 0, g_windowH = 0;
 
 // Stats, read from Kotlin.
 std::atomic<float> g_fps{0};          // frames presented per second
-std::atomic<float> g_coreMs{0};       // average retro_run time, ms
+std::atomic<float> g_coreMs{0};
+std::atomic<bool> g_fast{false};      // R2 held: run two frames per paced frame
+bool g_skipOutput = false;            // emulation thread only: extra fast-forward frame       // average retro_run time, ms
 std::atomic<int> g_frameW{0}, g_frameH{0};
 std::atomic<int> g_state{0};          // 0 idle, 1 running, -1 load failed
 
@@ -290,7 +292,7 @@ std::vector<uint32_t> g_frame;
 int g_frameBufW = 0, g_frameBufH = 0;
 
 void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitch) {
-  if (!data) return;  // duplicate frame: keep the last one on screen
+  if (!data || g_skipOutput) return;  // duplicate or fast-forward frame: keep the last one
   g_frameW = (int)width;
   g_frameH = (int)height;
 
@@ -338,7 +340,7 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
 void audioSample(int16_t, int16_t) {}
 
 size_t audioSampleBatch(const int16_t* data, size_t frames) {
-  if (!g_audioOk) return frames;
+  if (!g_audioOk || g_skipOutput) return frames;
   uint32_t w = g_ringWrite.load(std::memory_order_relaxed);
   uint32_t space = kRingFrames - ringFill();
   uint32_t n = std::min<uint32_t>(space, (uint32_t)frames);  // drop on overflow
@@ -416,6 +418,14 @@ void emuThread(std::string romPath) {
       }
     }
     auto t0 = clock::now();
+    if (g_fast) {
+      // Fast-forward x2: an extra frame whose picture and sound are dropped,
+      // so the audio clock still paces one shown frame.
+      g_skipOutput = true;
+      retro_run();
+      g_skipOutput = false;
+      ++frames;
+    }
     retro_run();
     coreTotal += std::chrono::duration<double, std::milli>(clock::now() - t0).count();
     ++frames;
@@ -502,6 +512,11 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetSurface(JNIEnv* env, jclass, jo
   }
   g_windowW = g_windowH = 0;
   if (surface) g_window = ANativeWindow_fromSurface(env, surface);
+}
+
+JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmulatorActivity_nativeSetFastForward(JNIEnv*, jclass, jboolean on) {
+  g_fast = on == JNI_TRUE;
 }
 
 JNIEXPORT void JNICALL

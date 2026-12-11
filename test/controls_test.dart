@@ -24,6 +24,14 @@ void main() {
       expect(m[22], 7); // DPAD_RIGHT
     });
 
+    test('L2 and R2 are reserved for the emulator', () {
+      final r2 = LogicalKeyboardKey.gameButtonRight2.keyId;
+      expect(ControlsMapping.isReserved(r2), isTrue);
+      final m = ControlsMapping.fromJson({'a': r2});
+      expect(m.keys[SnesButton.a], ControlsMapping.defaults.keys[SnesButton.a]);
+      expect(ControlsMapping.defaults.assign(SnesButton.a, r2).androidKeyBits()[105], isNull);
+    });
+
     test('in-app emulator keys follow a reassignment', () {
       final m = ControlsMapping.defaults
           .assign(SnesButton.a, LogicalKeyboardKey.gameButtonA.keyId)

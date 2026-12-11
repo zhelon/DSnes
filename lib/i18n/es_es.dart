@@ -332,6 +332,7 @@ const Map<String, String> esES = {
   'controls_reset': 'Deshacer todos los cambios',
   'controls_reset_confirm':
       '¿Volver a los botones predeterminados? Se perderán tus cambios.',
+  'controls_reserved': "L2 abre el menú de pausa del emulador y mantener R2 acelera el juego al doble, así que no se pueden asignar.",
   'controls_scope':
       'Esta asignación es para DSnes y su emulador integrado. No cambia los botones dentro de RetroArch.',
   'controls_no_gamepad': 'No se detectó ningún control',

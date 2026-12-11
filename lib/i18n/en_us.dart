@@ -330,6 +330,7 @@ const Map<String, String> enUS = {
   'controls_reset': 'Undo all changes',
   'controls_reset_confirm':
       'Go back to the default buttons? Your changes will be lost.',
+  'controls_reserved': "L2 opens the emulator's pause menu and holding R2 plays at double speed, so they can't be assigned.",
   'controls_scope':
       'This mapping is for DSnes and its built-in emulator. It does not change the buttons inside RetroArch.',
   'controls_no_gamepad': 'No controller detected',

@@ -333,6 +333,7 @@ const Map<String, String> ptBR = {
   'controls_reset': 'Desfazer todas as mudanças',
   'controls_reset_confirm':
       'Voltar aos botões padrão? Suas mudanças serão perdidas.',
+  'controls_reserved': "L2 abre o menu de pausa do emulador e segurar R2 acelera o jogo em 2x, então eles não podem ser atribuídos.",
   'controls_scope':
       'Este mapeamento é para o DSnes e o seu emulador integrado. Ele não muda os botões dentro do RetroArch.',
   'controls_no_gamepad': 'Nenhum controle detectado',

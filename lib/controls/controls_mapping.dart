@@ -69,6 +69,15 @@ class ControlsMapping {
     return ControlsMapping(next);
   }
 
+  /// Keys the in-app emulator keeps for itself (L2: pause menu, R2: hold to
+  /// fast-forward x2). They cannot be assigned to a SNES button.
+  static final reserved = {
+    LogicalKeyboardKey.gameButtonLeft2.keyId,
+    LogicalKeyboardKey.gameButtonRight2.keyId,
+  };
+
+  static bool isReserved(int keyId) => reserved.contains(keyId);
+
   /// libretro RETRO_DEVICE_ID_JOYPAD_* bit of each button, as the in-app
   /// emulator expects it.
   static const libretroBits = <SnesButton, int>{
@@ -91,6 +100,7 @@ class ControlsMapping {
   Map<int, int> androidKeyBits() {
     final out = <int, int>{};
     for (final e in kAndroidToLogicalKey.entries) {
+      if (isReserved(e.value.keyId)) continue;
       final button = buttonFor(e.value.keyId);
       if (button != null) out[e.key] = libretroBits[button]!;
     }
@@ -109,7 +119,7 @@ class ControlsMapping {
     if (j != null) {
       for (final b in SnesButton.values) {
         final v = j[b.name];
-        if (v is num) keys[b] = v.toInt();
+        if (v is num && !isReserved(v.toInt())) keys[b] = v.toInt();
       }
     }
     return ControlsMapping(keys);

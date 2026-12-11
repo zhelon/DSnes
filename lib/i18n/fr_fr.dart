@@ -334,6 +334,7 @@ const Map<String, String> frFR = {
   'controls_reset': 'Annuler toutes les modifications',
   'controls_reset_confirm':
       'Revenir aux boutons par défaut ? Vos modifications seront perdues.',
+  'controls_reserved': "L2 ouvre le menu pause de l'émulateur et maintenir R2 accélère le jeu (x2) : ils ne peuvent pas être assignés.",
   'controls_scope':
       'Cette configuration est pour DSnes et son émulateur intégré. Elle ne change pas les boutons dans RetroArch.',
   'controls_no_gamepad': 'Aucune manette détectée',
