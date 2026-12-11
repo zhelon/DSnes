@@ -89,6 +89,9 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
     await settings.update(
         config.withRetroAchievements(raUserCtrl.text, raKeyCtrl.text));
     await verifyRetroAchievements();
+    if (Get.isRegistered<LibraryController>()) {
+      Get.find<LibraryController>().hashLibrary();
+    }
   }
 
   Future<void> verifyRetroAchievements() async {

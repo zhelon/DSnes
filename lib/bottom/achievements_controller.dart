@@ -6,14 +6,16 @@ import 'package:get_storage/get_storage.dart';
 import '../core/app_config.dart';
 import '../core/retroachievements/ra_client.dart';
 import '../core/retroachievements/ra_models.dart';
+import '../library/rom_hash_index.dart';
 import '../profiles/profile_engine.dart';
 
 enum BottomTab { panel, achievements }
 
 /// Bottom screen: RetroAchievements progress for the running game.
 ///
-/// The game is found by matching the ROM name from GET_STATUS against the
-/// SNES game list (cached 7 days), then progress is refreshed every minute
+/// The game is found by ROM hash (computed by the library and looked up by
+/// the name from GET_STATUS), else by name, in the SNES game list (cached 7
+/// days), then progress is refreshed every minute
 /// while the achievements tab is open. Read-only: RetroArch, logged in to
 /// the same account, is what awards achievements.
 class AchievementsController extends GetxService {
@@ -23,6 +25,7 @@ class AchievementsController extends GetxService {
 
   static const storageName = 'dsnes_ra';
   static const _listTtl = Duration(days: 7);
+  static const _listKey = 'snesGamesV2';
   static const _refresh = Duration(seconds: 60);
 
   final ProfileEngine engine;
@@ -75,6 +78,7 @@ class AchievementsController extends GetxService {
     if (name == _gameName) return;
     _gameName = name;
     _gameId = null;
+    matchedBy.value = null;
     progress.value = null;
     error.value = null;
     if (name != null && enabled) refresh();
@@ -109,13 +113,26 @@ class AchievementsController extends GetxService {
     }
   }
 
+  /// How the current game was found: 'hash' (exact ROM) or 'name'.
+  final matchedBy = RxnString();
+
+  /// By ROM hash first (from the library's hash index), then by name.
   Future<int?> _findGame(RaClient client, String romName) async {
     final games = await _snesGames(client);
-    return RaClient.matchGame(romName, games)?.id;
+    final md5 = RomHashIndex.lookup(await RomHashIndex.read(), romName);
+    final byHash = RaClient.matchHash(md5, games);
+    if (byHash != null) {
+      matchedBy.value = 'hash';
+      return byHash.id;
+    }
+    final byName = RaClient.matchGame(romName, games);
+    matchedBy.value = byName == null ? null : 'name';
+    return byName?.id;
   }
 
   Future<List<RaGameListEntry>> _snesGames(RaClient client) async {
-    final saved = _box.read<Map>('snesGames');
+    // v2: includes ROM hashes.
+    final saved = _box.read<Map>(_listKey);
     final at = DateTime.tryParse('${saved?['at']}');
     if (saved != null && at != null && DateTime.now().difference(at) < _listTtl) {
       return (saved['games'] as List)
@@ -127,7 +144,7 @@ class AchievementsController extends GetxService {
     if (consoleId == null) throw const RaException(RaError.server);
     await _box.write('snesConsoleId', consoleId);
     final games = await client.gameList(consoleId);
-    await _box.write('snesGames', {
+    await _box.write(_listKey, {
       'at': DateTime.now().toIso8601String(),
       'games': [for (final g in games) g.toJson()],
     });
