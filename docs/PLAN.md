@@ -70,7 +70,10 @@ For each game:
 
 ## Phase 4: International Superstar Soccer Deluxe
 
-- [ ] Find the X/Y positions of the 22 players and the ball in RAM, plus team, formation and score.
+Profile scaffold and panel exist (`assets/profiles/issd.json`, `lib/profiles/issd/`): scoreboard, pitch minimap, shots/corners/fouls. Every address and constant is still TODO. Detection uses file names (USA/EUR "International Superstar Soccer Deluxe", JPN "Jikkyou World Soccer 2"); plain "International Superstar Soccer" does not match.
+
+- [ ] Find the X/Y positions of the 22 players and the ball in RAM, plus team, formation and score. Profiles support arrays (`count` + `stride`, read as `<id>.<i>`), so the 22 positions are two watches.
+- [ ] Measure the pitch bounds in game units (`constants` in the JSON); the minimap draws players only once they are known.
 - [ ] Pitch minimap (scaled pitch, players coloured by team, ball, active player).
 - [ ] Formation view and match stats.
 - [ ] Likely needs a higher poll rate (15–30 Hz) and multi-range reads.

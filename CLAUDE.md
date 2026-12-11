@@ -1,7 +1,7 @@
 # DSnes: project context for Claude
 
 ## What this is
-DSnes is a Flutter app for dual-screen Android handhelds. The main target is the AYN Thor: a 1920×1080 120 Hz AMOLED on top, a 1080×1240 60 Hz AMOLED below, and Android 13. A SNES game runs in RetroArch on the top screen. DSnes reads the game's RAM live and draws game-specific widgets on the bottom screen: DKC1/2/3 now, ISS Deluxe later.
+DSnes is a Flutter app for dual-screen Android handhelds. The main target is the AYN Thor: a 1920×1080 120 Hz AMOLED on top, a 1080×1240 60 Hz AMOLED below, and Android 13. A SNES game runs in RetroArch on the top screen. DSnes reads the game's RAM live and draws game-specific widgets on the bottom screen: DKC1/2/3 and ISS Deluxe (profiles scaffolded, addresses TODO).
 
 The app is free and open source under GPLv3. Author: Sebastian Orrego / Sebappz (github.com/zhelon, ko-fi.com/sebappz). Package: `com.sebappz.dsnes`.
 
@@ -20,7 +20,7 @@ The app is free and open source under GPLv3. Author: Sebastian Orrego / Sebappz 
   - `BottomScreenService` is the foreground service that hosts the overlay window, so the bottom screen survives the activity stopping.
 - **Library** (`lib/library/`, native `LibraryBridge.kt` on `com.sebappz.dsnes/library`): SAF folder picker (persisted grant, doc id mapped to a filesystem path), scan of .sfc/.smc/.zip (zip inner ROM name read natively), RetroArch launch by explicit intent. `CoverMatcher` is pure, tested logic (No-Intro names, region scoring); `CoverService` caches covers under the app cache dir.
 - **DEV tools** (bottom screen, DEV mode): Hex / Search / Pinned tabs. `RamSearch` (`lib/core/memory/ram_search.dart`) is pure, tested logic. `RamToolsController` does the snapshots, live values and pins (get_storage container `dsnes_dev`). The bottom window has no keyboard, so use buttons, not text fields. Copying goes through the native `copyText` call on `com.sebappz.dsnes/bottom`.
-- **Profiles**: addresses go in `assets/profiles/<game>.json` and the widget in `lib/profiles/<game>/`; they are registered in `ProfileRegistry`. Registry order matters (first match wins). DKC panels share widgets in `lib/profiles/common/dkc_widgets.dart`. `test/profiles_test.dart` checks detection by name, that no address is confirmed without a source, and that every panel renders without overflow in all 4 languages. Detection uses crc32 and/or file name. Nearby addresses are merged into block reads (`BlockPlanner`). Polling runs at about 10 Hz.
+- **Profiles**: addresses go in `assets/profiles/<game>.json` and the widget in `lib/profiles/<game>/`; they are registered in `ProfileRegistry`. Registry order matters (first match wins). DKC panels share widgets in `lib/profiles/common/dkc_widgets.dart`. `test/profiles_test.dart` checks detection by name, that no address is confirmed without a source, and that every panel renders without overflow in all 4 languages. Detection uses crc32 and/or file name. A watch can be an array (`count`, `stride`; values `<id>.<i>`), and a profile can have `constants` (e.g. pitch bounds) that follow the same TODO rule as addresses. Nearby addresses are merged into block reads (`BlockPlanner`). Polling runs at about 10 Hz.
 
 ## Rules
 - **State management**: GetX only (`GetxController`, `.obs`/`Obx`, a binding per screen, `GetxService` for global services). No `setState` except in trivial widgets.

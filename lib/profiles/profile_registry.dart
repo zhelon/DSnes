@@ -8,6 +8,7 @@ import 'dkc1/dkc1_panel.dart';
 import 'dkc2/dkc2_panel.dart';
 import 'dkc3/dkc3_panel.dart';
 import 'game_profile.dart';
+import 'issd/issd_panel.dart';
 
 /// Builds the bottom-screen widget of a profile from its decoded values.
 typedef ProfileWidgetBuilder = Widget Function(
@@ -22,12 +23,14 @@ class ProfileRegistry {
     'assets/profiles/dkc2.json',
     'assets/profiles/dkc3.json',
     'assets/profiles/dkc1.json',
+    'assets/profiles/issd.json',
   ];
 
   static final Map<String, ProfileWidgetBuilder> _widgets = {
     'dkc1': (p, v) => Dkc1Panel(profile: p, values: v),
     'dkc2': (p, v) => Dkc2Panel(profile: p, values: v),
     'dkc3': (p, v) => Dkc3Panel(profile: p, values: v),
+    'issd': (p, v) => IssdPanel(profile: p, values: v),
   };
 
   final List<GameProfile> profiles;
