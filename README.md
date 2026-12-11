@@ -44,7 +44,22 @@ DSnes opens on a grid of the games in a folder you choose (`.sfc`, `.smc` and `.
 * A green check on a cover means DSnes has a bottom-screen profile for that game. For zips, DSnes also checks the name of the ROM inside the zip.
 * Box art comes first from an image next to the ROM with the same name (`Game.sfc` + `Game.png`). Otherwise it is downloaded from [libretro-thumbnails](https://github.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System) and cached. Box-art downloads can be turned off in Settings; they send game names to GitHub/libretro.
 * Search matches every word, in any order. A filter shows only compatible games.
+* A long press on a game shows its details and lets you pick a **core for that game** (for example `bsnes_hd_beta` only for Mode 7 games).
+* **Mods** next to the ROM are marked: `PATCH` for a same-name `.ips`/`.bps`/`.ups` (RetroArch soft-patches it at load time) and `MSU-1` for a same-name `.msu` pack. MSU-1 needs the ROM unzipped.
 * Tapping a game shows the bottom screen (optional) and starts RetroArch with the chosen core (default `snes9x`). RetroArch needs a real file path, so choose a folder on internal storage or an SD card, not a cloud folder.
+
+## RetroAchievements
+
+RetroArch awards the achievements, so log in there: **Settings → Achievements**. DSnes cannot pass your password to RetroArch, and it never stores one. In DSnes **Settings → RetroAchievements**, enter your username and your **web API key** (retroachievements.org → Settings → Keys). The bottom screen then gets an **Achievements** tab with the running game's set and your progress, refreshed every minute. Without a DSnes profile for the game, achievements are the whole bottom screen. The key is stored only on the device, like the other settings.
+
+## Graphics and mods
+
+RetroArch draws the game, so resolution is set there. SNES games run at 256×224 and have no HD texture packs. DSnes Settings has a short guide to:
+* shaders (CRT, xBRZ, ScaleFX);
+* integer scaling;
+* `bsnes_hd_beta` (HD Mode 7 and widescreen);
+* soft patches;
+* MSU-1.
 
 ## Setup
 
@@ -108,6 +123,7 @@ DSnes is an independent project, not affiliated with any console maker or game p
 
 1. En RetroArch activa **Ajustes → Red → Comandos de red** (puerto 55355).
 2. Instala con `flutter run` por adb inalámbrico (pasos arriba).
-3. Abre DSnes, da el permiso **Mostrar sobre otras apps**, elige tu carpeta de ROMs (.sfc, .smc, .zip) y toca un juego. Los juegos con un check verde tienen pantalla de abajo. Las portadas se descargan de libretro-thumbnails; puedes desactivarlo en Ajustes.
+3. Abre DSnes, da el permiso **Mostrar sobre otras apps**, elige tu carpeta de ROMs (.sfc, .smc, .zip) y toca un juego. Los juegos con un check verde tienen pantalla de abajo. Las portadas se descargan de libretro-thumbnails; puedes desactivarlo en Ajustes. Con una pulsación larga eliges el núcleo de cada juego; la biblioteca marca los parches (PATCH) y los packs MSU-1.
+4. Logros: inicia sesión en RetroArch (Ajustes → Logros). En DSnes → Ajustes → RetroAchievements pon tu usuario y tu Web API key, y la pantalla de abajo mostrará tus logros del juego.
 
 Idiomas: inglés, español, francés y portugués. No incluye ROMs. Hecho por Sebastian Orrego / Sebappz ([github.com/zhelon](https://github.com/zhelon), [ko-fi.com/sebappz](https://ko-fi.com/sebappz)).
