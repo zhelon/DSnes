@@ -1,0 +1,143 @@
+import 'package:flutter/widgets.dart';
+import 'package:get/get.dart';
+
+import '../core/app_config.dart';
+import '../core/display_bridge.dart';
+import '../core/memory/memory_source.dart';
+import '../core/settings_service.dart';
+import '../profiles/profile_registry.dart';
+import 'cover_service.dart';
+import 'game_entry.dart';
+import 'library_bridge.dart';
+
+/// Main screen: games in the chosen ROM folder, search, compatibility
+/// badges, and launching a game in RetroArch.
+class LibraryController extends GetxController {
+  LibraryController({this.bridge = const LibraryBridge()});
+
+  final LibraryBridge bridge;
+  final settings = Get.find<SettingsService>();
+  final display = Get.find<DisplayBridge>();
+  final registry = Get.find<ProfileRegistry>();
+
+  final searchCtrl = TextEditingController();
+  final games = <GameEntry>[].obs;
+  final query = ''.obs;
+  final onlyCompatible = false.obs;
+  final loading = false.obs;
+  final error = RxnString();
+  final launching = RxnString(); // uri of the game being launched
+
+  AppConfig get config => settings.config.value;
+  bool get hasFolder => config.romTreeUri != null;
+
+  /// Games after search and the "compatible only" filter; compatible first,
+  /// then by title.
+  List<GameEntry> get visible {
+    final list = games.where((g) {
+      if (onlyCompatible.value && !g.isCompatible) return false;
+      return matchesQuery(g, query.value);
+    }).toList();
+    list.sort((a, b) {
+      if (a.isCompatible != b.isCompatible) return a.isCompatible ? -1 : 1;
+      return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+    });
+    return list;
+  }
+
+  /// Every word of [query] must appear in the title, file name or profile
+  /// name ("kong 3" finds "Donkey Kong Country 3").
+  static bool matchesQuery(GameEntry g, String query) {
+    final words = query.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    if (words.isEmpty) return true;
+    final hay = [g.title, g.fileName, g.profileTitle ?? ''].join(' ').toLowerCase();
+    return words.every(hay.contains);
+  }
+
+  int get compatibleCount => games.where((g) => g.isCompatible).length;
+
+  @override
+  void onInit() {
+    super.onInit();
+    searchCtrl.addListener(() => query.value = searchCtrl.text);
+    if (hasFolder) scan();
+  }
+
+  Future<void> pickFolder() async {
+    final picked = await bridge.pickFolder();
+    if (picked == null) return;
+    await settings.update(config.withRomFolder(
+        uri: picked.uri, path: picked.path, label: picked.label));
+    await scan();
+  }
+
+  /// Manual refresh: also retries covers that were not found before.
+  Future<void> rescan() async {
+    await Get.find<CoverService>().clearMisses();
+    await scan();
+  }
+
+  Future<void> scan() async {
+    final uri = config.romTreeUri;
+    if (uri == null) return;
+    loading.value = true;
+    error.value = null;
+    try {
+      final found = await bridge.scan(uri);
+      games.assignAll(found.map(_withProfile));
+    } catch (e) {
+      // Permission revoked or folder gone.
+      error.value = 'library_scan_failed';
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  /// Marks a game compatible when any of its names (zip name, ROM inside)
+  /// matches a profile, the same way the bottom screen detects it from
+  /// RetroArch's GET_STATUS.
+  GameEntry _withProfile(GameEntry g) {
+    for (final name in g.names) {
+      final p = registry.match(CoreStatus(state: CoreState.playing, gameName: name));
+      if (p != null) return g.withProfile(p.id, p.title);
+    }
+    return g;
+  }
+
+  /// Returns an error key, or null when RetroArch was started.
+  Future<String?> launch(GameEntry g) async {
+    if (launching.value != null) return null;
+    final path = g.path;
+    if (path == null) return 'launch_no_path';
+    final installs = await bridge.retroArchPackages();
+    if (installs.isEmpty) return 'retroarch_not_installed';
+    final pkg = installs.any((i) => i.package == config.retroarchPackage)
+        ? config.retroarchPackage!
+        : installs.first.package;
+
+    launching.value = g.uri;
+    try {
+      if (config.autoShowBottom &&
+          !display.bottomShowing.value &&
+          display.hasSecondaryDisplay) {
+        final canShow =
+            config.displayMode == DisplayMode.activity || display.canDrawOverlays.value;
+        if (canShow) await display.show(config);
+      }
+      return await bridge.launch(
+        path: path,
+        package: pkg,
+        core: config.core,
+        corePath: config.corePath,
+      );
+    } finally {
+      launching.value = null;
+    }
+  }
+
+  @override
+  void onClose() {
+    searchCtrl.dispose();
+    super.onClose();
+  }
+}

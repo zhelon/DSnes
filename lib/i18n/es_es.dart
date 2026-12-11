@@ -116,4 +116,41 @@ const Map<String, String> esES = {
   'copy_json': 'Copiar como JSON',
   'copy_all_json': 'Copiar todas como JSON',
   'copied': 'Copiado al portapapeles',
+  // Library
+  'library': 'Biblioteca',
+  'retroarch': 'RetroArch',
+  'general': 'General',
+  'library_empty_title': 'Elige tu carpeta de ROMs',
+  'library_empty_desc':
+      'DSnes muestra los juegos de SNES (.sfc, .smc y .zip) de la carpeta que elijas y los abre en RetroArch. DSnes no incluye juegos.',
+  'choose_folder': 'Elegir carpeta',
+  'change_folder': 'Cambiar carpeta',
+  'no_folder': 'No has elegido una carpeta de ROMs',
+  'rom_folder': 'Carpeta de ROMs: @path',
+  'folder_no_path':
+      'Esta carpeta no tiene una ruta de archivo, así que RetroArch no puede abrir sus juegos. Elige una carpeta del almacenamiento interno o de la tarjeta SD.',
+  'library_scan_failed':
+      'No se pudo leer la carpeta de ROMs. Vuelve a elegirla.',
+  'search_games': 'Buscar juegos',
+  'clear': 'Borrar',
+  'rescan': 'Volver a escanear',
+  'only_compatible': 'Solo compatibles',
+  'games_count': '@shown de @total juegos · @compatible compatibles',
+  'compatible_with': 'Pantalla de abajo disponible: @name',
+  'no_games_found': 'No hay archivos .sfc, .smc ni .zip en esta carpeta.',
+  'no_search_results': 'Ningún juego coincide con tu búsqueda.',
+  'download_covers': 'Descargar portadas',
+  'download_covers_desc':
+      'Del proyecto libretro-thumbnails (envía los nombres de los juegos a GitHub / libretro). Si hay una imagen junto a la ROM con el mismo nombre, se usa esa primero.',
+  'retroarch_build': 'Versión de RetroArch',
+  'core': 'Núcleo',
+  'core_path': 'Ruta del núcleo personalizada (opcional)',
+  'core_path_help':
+      'Déjala vacía para usar <RetroArch>/cores/<núcleo>_libretro_android.so',
+  'auto_show_bottom': 'Mostrar la pantalla de abajo al iniciar un juego',
+  'retroarch_not_installed': 'RetroArch no está instalado.',
+  'launch_no_path':
+      'Este juego no tiene una ruta de archivo que RetroArch pueda abrir.',
+  'launch_failed': 'Android no permitió abrir RetroArch.',
+  'launch_error_title': 'No se pudo iniciar el juego',
 };

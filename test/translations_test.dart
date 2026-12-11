@@ -49,7 +49,7 @@ void main() {
 
   test('every key used in lib/ exists', () {
     final used = <String>{};
-    final pattern = RegExp(r"'([a-z0-9_]+)'\.tr");
+    final pattern = RegExp(r"'([a-z0-9_]+)'\s*\.tr");
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
       if (!f.path.endsWith('.dart')) continue;
       used.addAll(pattern.allMatches(f.readAsStringSync()).map((m) => m[1]!));
