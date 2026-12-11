@@ -10,7 +10,9 @@ import 'dart:typed_data';
 /// With [key] one picture is kept per value of that watch (e.g. one flag per
 /// team id) and captured once, when two captures in a row are identical (no
 /// sprite moving over it). [whenWatch] / [whenValues] limit capturing to
-/// moments when that watch has one of those values.
+/// moments when that watch has one of those values. When [swapWatch] has any
+/// [swapMask] bit set, [swapKey] is used instead of [key] (e.g. ISS Deluxe's
+/// side-1 team kicking off on the right, so the left flag is side 2's).
 class ScreenRegion {
   const ScreenRegion({
     required this.id,
@@ -22,6 +24,9 @@ class ScreenRegion {
     this.key,
     this.whenWatch,
     this.whenValues = const [],
+    this.swapWatch,
+    this.swapMask = 0,
+    this.swapKey,
     this.source,
   });
 
@@ -34,6 +39,9 @@ class ScreenRegion {
   final String? key;
   final String? whenWatch;
   final List<int> whenValues;
+  final String? swapWatch;
+  final int swapMask;
+  final String? swapKey;
   final String? source;
 
   /// Whether to capture now, given the profile's current values.
@@ -46,12 +54,19 @@ class ScreenRegion {
   /// Cache key for the picture, or null when [key]'s value is unknown.
   String? cacheKey(Map<String, int?> values) {
     if (key == null) return id;
-    final v = values[key];
+    final s = swapWatch == null ? null : values[swapWatch];
+    if (swapWatch != null && s == null) return null; // side unknown yet
+    final k = s != null && s & swapMask != 0 ? swapKey ?? key : key;
+    final v = values[k];
     return v == null ? null : '$id:$v';
   }
 
   factory ScreenRegion.fromJson(String id, Map<String, dynamic> j) {
     final when = j['when'] is Map ? (j['when'] as Map).cast<String, dynamic>() : null;
+    final swap = j['swap'] is Map ? (j['swap'] as Map).cast<String, dynamic>() : null;
+    int? hex(Object? v) => v == null
+        ? null
+        : int.tryParse(v.toString().replaceFirst(RegExp(r'^(0x|\$)'), ''), radix: 16);
     return ScreenRegion(
       id: id,
       x: (j['x'] as num).toInt(),
@@ -67,6 +82,9 @@ class ScreenRegion {
               case final int n)
             n,
       ],
+      swapWatch: swap?['watch'] as String?,
+      swapMask: hex(swap?['mask']) ?? 0,
+      swapKey: swap?['key'] as String?,
       source: j['source'] as String?,
     );
   }

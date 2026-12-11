@@ -42,6 +42,10 @@ class IssdPanel extends StatelessWidget {
   }
 }
 
+/// Whether side 1 ($0DA0, the first team picked) is on the right of the
+/// game's scoreboard (bit 7 of $0DA5).
+bool issdHomeOnRight(Map<String, int?> values) => (values['home_side'] ?? 0) & 0x80 != 0;
+
 String _n(int? v) => v == null ? '?' : '$v';
 
 class _Scoreboard extends StatelessWidget {
@@ -76,14 +80,19 @@ class _Scoreboard extends StatelessWidget {
             ),
           ]),
         );
+    // Shown as on the game's scoreboard: the coin toss can put side 1 (the
+    // first team picked) on the right.
+    final swapped = issdHomeOnRight(values);
+    final (left, right) = swapped ? ('away', 'home') : ('home', 'away');
+    Color color(String side) => side == 'home' ? IssdPanel.homeColor : IssdPanel.awayColor;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
       decoration: Snes.panel(color: Snes.surface),
       child: Row(
         children: [
-          team('flag_home', values['home_team'], IssdPanel.homeColor),
+          team('flag_home', values['${left}_team'], color(left)),
           Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('${_n(values['home_score'])} - ${_n(values['away_score'])}',
+            Text('${_n(values['${left}_score'])} - ${_n(values['${right}_score'])}',
                 style: t.displaySmall?.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
             Text(clock,
@@ -91,7 +100,7 @@ class _Scoreboard extends StatelessWidget {
                     color: Snes.yellow, fontFeatures: const [ui.FontFeature.tabularFigures()])),
             Text(_period(values['half']), style: t.labelMedium?.copyWith(color: Snes.muted)),
           ]),
-          team('flag_away', values['away_team'], IssdPanel.awayColor),
+          team('flag_away', values['${right}_team'], color(right)),
         ],
       ),
     );

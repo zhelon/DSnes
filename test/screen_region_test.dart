@@ -59,4 +59,15 @@ void main() {
         'radar', {'x': 76, 'y': 156, 'w': 96, 'h': 66, 'fitWhite': true});
     expect((r.x, r.y, r.w, r.h, r.fitWhite), (76, 156, 96, 66, true));
   });
+
+  test('keyed region follows the side swap', () {
+    final r = ScreenRegion.fromJson('flag_home', {
+      'x': 12, 'y': 8, 'w': 24, 'h': 16,
+      'key': 'home_team',
+      'swap': {'watch': 'home_side', 'mask': '80', 'key': 'away_team'},
+    });
+    expect(r.cacheKey({'home_team': 4, 'away_team': 9, 'home_side': 0}), 'flag_home:4');
+    expect(r.cacheKey({'home_team': 4, 'away_team': 9, 'home_side': 0x80}), 'flag_home:9');
+    expect(r.cacheKey({'home_team': 4, 'away_team': 9}), isNull); // side unknown
+  });
 }

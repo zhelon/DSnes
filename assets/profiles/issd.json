@@ -44,6 +44,11 @@
       "w": 24,
       "h": 16,
       "key": "home_team",
+      "swap": {
+        "watch": "home_side",
+        "mask": "80",
+        "key": "away_team"
+      },
       "when": {
         "watch": "game_mode2",
         "values": [
@@ -58,6 +63,11 @@
       "w": 24,
       "h": 16,
       "key": "away_team",
+      "swap": {
+        "watch": "home_side",
+        "mask": "80",
+        "key": "home_team"
+      },
       "when": {
         "watch": "game_mode2",
         "values": [
@@ -95,6 +105,13 @@
       "decoder": "u16le",
       "todo": "Side 2 team ID",
       "source": "https://github.com/Yoshifanatic1/International-Superstar-Soccer-Deluxe-SNES-Disassembly@d5b0e975c25c266d1a92692a62cb18462807c679 RAM_Map_ISSD.asm L38 (Player2Team)"
+    },
+    {
+      "id": "home_side",
+      "address": "0x7E0DA5",
+      "decoder": "u8",
+      "todo": "Bit 7 set when the side-1 team ($0DA0, first picked) is on the right of the scoreboard; the coin toss decides. $0EA5 holds the opposite for side 2. Half-time not checked yet.",
+      "source": "Confirmed with the DSnes DEV RAM search on the USA ROM, 3 matches Italy v Germany with coin-toss sides (changed between sides, unchanged in play): https://github.com/zhelon/DSnes/pull/1"
     },
     {
       "id": "home_score",
