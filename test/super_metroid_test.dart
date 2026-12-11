@@ -17,9 +17,15 @@ void main() {
 
   test('new game: 0%, no tanks', () {
     final s = SmState(const {
-      'area': 0, 'energy': 99, 'energy_max': 99, 'reserve_max': 0,
-      'missiles_max': 0, 'supers_max': 0, 'power_bombs_max': 0,
-      'items_collected': 0, 'beams_collected': 0,
+      'area': 0,
+      'energy': 99,
+      'energy_max': 99,
+      'reserve_max': 0,
+      'missiles_max': 0,
+      'supers_max': 0,
+      'power_bombs_max': 0,
+      'items_collected': 0,
+      'beams_collected': 0,
     });
     expect(s.area, 'Crateria');
     expect(s.tanks, 0);
@@ -31,9 +37,13 @@ void main() {
     final items = smItems.fold<int>(0, (a, i) => a | i.bit);
     final beams = smBeams.fold<int>(0, (a, i) => a | i.bit);
     final s = SmState({
-      'energy_max': 1499, 'reserve_max': 400, 'missiles_max': 230,
-      'supers_max': 50, 'power_bombs_max': 50,
-      'items_collected': items, 'beams_collected': beams,
+      'energy_max': 1499,
+      'reserve_max': 400,
+      'missiles_max': 230,
+      'supers_max': 50,
+      'power_bombs_max': 50,
+      'items_collected': items,
+      'beams_collected': beams,
     });
     expect(s.tanks, 14);
     expect(s.itemCount, 100);
@@ -79,42 +89,71 @@ void main() {
   group('panel pages fit the bottom screen without scrolling', () {
     final items = smItems.fold<int>(0, (a, i) => a | i.bit);
     final full = <String, int?>{
-      'area': 3, 'energy': 1234, 'energy_max': 1499, 'reserve': 300, 'reserve_max': 400,
-      'missiles': 200, 'missiles_max': 230, 'supers': 50, 'supers_max': 50,
-      'power_bombs': 45, 'power_bombs_max': 50, 'items_collected': items,
-      'items_equipped': items & ~0x2000, 'beams_collected': 0x100F, 'beams_equipped': 0x100B,
-      'time_hours': 12, 'time_min': 34, 'time_sec': 56, 'reserve_mode': 1,
+      'area': 3,
+      'energy': 1234,
+      'energy_max': 1499,
+      'reserve': 300,
+      'reserve_max': 400,
+      'missiles': 200,
+      'missiles_max': 230,
+      'supers': 50,
+      'supers_max': 50,
+      'power_bombs': 45,
+      'power_bombs_max': 50,
+      'items_collected': items,
+      'items_equipped': items & ~0x2000,
+      'beams_collected': 0x100F,
+      'beams_equipped': 0x100B,
+      'time_hours': 12,
+      'time_min': 34,
+      'time_sec': 56,
+      'reserve_mode': 1,
       for (var a = 0; a < 8; a++) 'boss_bits.$a': 0x7,
       for (var i = 0; i < 256; i++) 'map_explored.$i': i.isEven ? 0xF0 : 0x0F,
-      'room_x': 10, 'room_y': 5, 'samus_x': 0x100, 'samus_y': 0x80,
+      'room_x': 10,
+      'room_y': 5,
+      'samus_x': 0x100,
+      'samus_y': 0x80,
     };
     for (final locale in AppLocales.supported) {
-      for (final values in [const <String, int?>{}, full]) {
-        testWidgets('${AppLocales.tagOf(locale)} ${values.isEmpty ? 'unknown' : 'full'}', (tester) async {
-          tester.view.physicalSize = const Size(1080, 1240);
-          tester.view.devicePixelRatio = 1.5;
-          addTearDown(tester.view.reset);
-          addTearDown(Get.reset);
-          final profile = GameProfile.fromJson(const {'id': 'super_metroid', 'title': 'Super Metroid'});
-          await tester.pumpWidget(GetMaterialApp(
-            translations: AppTranslations(),
-            locale: locale,
-            fallbackLocale: AppLocales.fallback,
-            theme: ThemeData(brightness: Brightness.dark),
-            // Room for the status strip and the RetroAchievements tabs.
-            home: Scaffold(
-              body: Padding(
-                padding: const EdgeInsets.only(top: 110),
-                child: SmPanel(profile: profile, values: values),
+      for (final (size, ratio) in [(const Size(1240, 1080), 2.30625), (const Size(1080, 1240), 1.5)]) {
+        for (final values in [const <String, int?>{}, full]) {
+          testWidgets('${AppLocales.tagOf(locale)} ${size.width.toInt()} ${values.isEmpty ? 'unknown' : 'full'}', (
+            tester,
+          ) async {
+            // The Thor's bottom screen as the panel sees it: 1240x1080 px at
+            // density 2.30625 (538x468 dp), and the emulator's 1080x1240 at 1.5.
+            tester.view.physicalSize = size;
+            tester.view.devicePixelRatio = ratio;
+            addTearDown(tester.view.reset);
+            addTearDown(Get.reset);
+            final profile = GameProfile.fromJson(const {'id': 'super_metroid', 'title': 'Super Metroid'});
+            await tester.pumpWidget(
+              GetMaterialApp(
+                translations: AppTranslations(),
+                locale: locale,
+                fallbackLocale: AppLocales.fallback,
+                theme: ThemeData(brightness: Brightness.dark),
+                // Room for the status strip and the RetroAchievements tabs.
+                home: Scaffold(
+                  body: Padding(
+                    padding: const EdgeInsets.only(top: 34),
+                    child: SmPanel(profile: profile, values: values),
+                  ),
+                ),
               ),
-            ),
-          ));
-          expect(tester.takeException(), isNull);
-          await tester.tap(find.byIcon(Icons.chevron_right_rounded));
-          await tester.pump();
-          expect(tester.takeException(), isNull);
-          expect(find.textContaining('Kraid'), findsOneWidget);
-        });
+            );
+            expect(tester.takeException(), isNull);
+            await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+            await tester.pump();
+            expect(tester.takeException(), isNull);
+            expect(find.textContaining('Morph Ball'), findsOneWidget);
+            await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+            await tester.pump();
+            expect(tester.takeException(), isNull);
+            expect(find.textContaining('Kraid'), findsOneWidget);
+          });
+        }
       }
     }
   });

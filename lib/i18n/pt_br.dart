@@ -57,7 +57,6 @@ const Map<String, String> ptBR = {
   'sm_reserve_auto': "automática",
   'sm_reserve_manual': "manual",
   'sm_map': "Mapa",
-  'sm_items_bosses': "Itens e chefes",
   'sm_items': "Itens",
   'sm_equipment': "Equipamento",
   'sm_beams': "Raios",

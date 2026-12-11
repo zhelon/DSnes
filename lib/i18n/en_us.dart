@@ -57,7 +57,6 @@ const Map<String, String> enUS = {
   'sm_reserve_auto': "auto",
   'sm_reserve_manual': "manual",
   'sm_map': "Map",
-  'sm_items_bosses': "Items & bosses",
   'sm_items': "Items",
   'sm_equipment': "Equipment",
   'sm_beams': "Beams",

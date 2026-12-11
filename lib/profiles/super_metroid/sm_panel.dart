@@ -10,7 +10,7 @@ import 'sm_game.dart';
 class SmPanelController extends GetxController {
   final page = 0.obs;
 
-  static const pages = 2;
+  static const pages = 3;
 
   void next() => page.value = (page.value + 1) % pages;
   void previous() => page.value = (page.value + pages - 1) % pages;
@@ -18,7 +18,8 @@ class SmPanelController extends GetxController {
 
 /// Bottom-screen panel for Super Metroid, in two pages without scrolling:
 /// 1. HUD (area, time, energy, ammo) and the explored map.
-/// 2. Items and beams, item %, and bosses.
+/// 2. Items and beams, with the item %.
+/// 3. Bosses and mini-bosses.
 /// Arrows or a horizontal swipe switch pages.
 class SmPanel extends StatelessWidget {
   const SmPanel({super.key, required this.profile, required this.values});
@@ -46,23 +47,25 @@ class SmPanel extends StatelessWidget {
         if (v > 200) c.previous();
       },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
         child: Obx(() {
           final page = c.page.value;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _Nav(
-                title: page == 0 ? 'sm_map'.tr : 'sm_items_bosses'.tr,
+                title: ['sm_map', 'sm_items', 'sm_bosses'][page].tr,
                 page: page,
                 onPrevious: c.previous,
                 onNext: c.next,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Expanded(
-                child: page == 0
-                    ? _MapPage(s: s, map: SmMap(values))
-                    : _GearPage(s: s),
+                child: switch (page) {
+                  0 => _MapPage(s: s, map: SmMap(values)),
+                  1 => _ItemsPage(s: s),
+                  _ => _BossesPage(s: s),
+                },
               ),
             ],
           );
@@ -92,8 +95,11 @@ class _Nav extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     Widget arrow(IconData i, VoidCallback f) => IconButton.filledTonal(
           onPressed: f,
-          icon: Icon(i, size: 28),
-          style: IconButton.styleFrom(minimumSize: const Size(52, 44)),
+          icon: Icon(i, size: 26),
+          style: IconButton.styleFrom(
+            minimumSize: const Size(56, 38),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
         );
     return Row(children: [
       arrow(Icons.chevron_left_rounded, onPrevious),
@@ -423,30 +429,23 @@ const _bossColors = <String, Color>{
   'Ridley': Color(0xFFE5484D),
 };
 
-class _GearPage extends StatelessWidget {
-  const _GearPage({required this.s});
-  final SmState s;
+/// Fits [child] laid out at [width] x at least [minHeight] into the space
+/// given, scaling down only when the window is smaller than that.
+class _Fit extends StatelessWidget {
+  const _Fit({required this.builder});
+  final Widget Function(double width, double height) builder;
+
+  static const minW = 440.0, minH = 300.0;
 
   @override
   Widget build(BuildContext context) {
-    // Laid out for the Thor's bottom screen; scaled down (never scrolled)
-    // if a smaller window or a longer translation needs it.
     return LayoutBuilder(builder: (context, c) {
+      final w = c.maxWidth < minW ? minW : c.maxWidth;
+      final h = c.maxHeight < minH ? minH : c.maxHeight;
       return FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.topCenter,
-        child: SizedBox(
-          width: c.maxWidth,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _ItemsCard(s: s),
-              const SizedBox(height: 12),
-              _BossesCard(s: s),
-            ],
-          ),
-        ),
+        child: SizedBox(width: w, height: h, child: builder(w, h)),
       );
     });
   }
@@ -466,67 +465,59 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-class _ItemsCard extends StatelessWidget {
-  const _ItemsCard({required this.s});
+/// Items and beams in a 6-column grid sized to fill the page: two rows of
+/// equipment, one of beams, the item % on top.
+class _ItemsPage extends StatelessWidget {
+  const _ItemsPage({required this.s});
   final SmState s;
+
+  static const beamColor = Color(0xFF5AA9F0);
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final count = s.itemCount;
-    Widget grid(List<SmItem> items, Color color) => LayoutBuilder(builder: (context, c) {
-          const cols = 6, gap = 8.0;
-          final w = (c.maxWidth - gap * (cols - 1)) / cols;
-          return Wrap(spacing: gap, runSpacing: gap, children: [
+    return _Fit(builder: (w, h) {
+      const cols = 6, gap = 6.0, header = 34.0, label = 22.0;
+      final tileW = (w - gap * (cols - 1)) / cols;
+      // 3 rows of tiles; what is left after the header and two labels.
+      final tileH = ((h - header - 2 * label - 2 * gap - 8) / 3).clamp(48.0, tileW * 1.1);
+      Widget row(List<SmItem> items, Color color) => Wrap(spacing: gap, runSpacing: gap, children: [
             for (final i in items)
               SizedBox(
-                width: w,
-                child: _ItemTile(
-                  item: i,
-                  color: color,
-                  have: s.has(i),
-                  on: s.has(i, equipped: true),
-                ),
+                width: tileW,
+                height: tileH,
+                child: _ItemTile(item: i, color: color, have: s.has(i), on: s.has(i, equipped: true)),
               ),
           ]);
-        });
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      decoration: Snes.panel(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(children: [
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          height: header,
+          child: Row(children: [
             Expanded(
-              child: Text('sm_items'.tr, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-            ),
-            SizedBox(
-              width: 120,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(5),
                 child: LinearProgressIndicator(
                   value: (count ?? 0) / 100,
-                  minHeight: 8,
+                  minHeight: 10,
                   color: SmPanel.orange,
                   backgroundColor: Snes.edge,
                 ),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Text(count == null ? '?%' : '$count%',
-                style: t.titleLarge?.copyWith(color: SmPanel.orange, fontWeight: FontWeight.w800)),
+                style: t.headlineSmall?.copyWith(color: SmPanel.orange, fontWeight: FontWeight.w800)),
           ]),
-          const SizedBox(height: 10),
-          _SectionTitle('sm_equipment'.tr),
-          const SizedBox(height: 6),
-          grid(smItems, SmPanel.orange),
-          const SizedBox(height: 10),
-          _SectionTitle('sm_beams'.tr),
-          const SizedBox(height: 6),
-          grid(smBeams, const Color(0xFF5AA9F0)),
-        ],
-      ),
-    );
+        ),
+        SizedBox(height: label, child: Align(alignment: Alignment.bottomLeft, child: _SectionTitle('sm_equipment'.tr))),
+        const SizedBox(height: 4),
+        row(smItems, SmPanel.orange),
+        SizedBox(height: label, child: Align(alignment: Alignment.bottomLeft, child: _SectionTitle('sm_beams'.tr))),
+        const SizedBox(height: 4),
+        row(smBeams, beamColor),
+      ]);
+    });
   }
 }
 
@@ -546,53 +537,57 @@ class _ItemTile extends StatelessWidget {
     final found = have == true;
     final off = found && on == false;
     final fg = found ? (off ? color.withValues(alpha: 0.7) : color) : Snes.muted.withValues(alpha: 0.45);
-    return Container(
-      height: 74,
-      padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
-      decoration: BoxDecoration(
-        color: found && !off ? color.withValues(alpha: 0.16) : Snes.surfaceHigh.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: found ? color.withValues(alpha: off ? 0.45 : 0.9) : Colors.transparent,
-          width: 1.5,
+    return LayoutBuilder(builder: (context, c) {
+      final icon = (c.maxHeight * 0.4).clamp(18.0, 40.0);
+      return Container(
+        padding: const EdgeInsets.fromLTRB(3, 6, 3, 5),
+        decoration: BoxDecoration(
+          color: found && !off ? color.withValues(alpha: 0.16) : Snes.surfaceHigh.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: found ? color.withValues(alpha: off ? 0.45 : 0.9) : Colors.transparent,
+            width: 1.5,
+          ),
         ),
-      ),
-      child: Stack(children: [
-        Positioned.fill(
-          child: Column(children: [
-            Icon(_itemIcons[item.name] ?? Icons.help_outline, size: 26, color: fg),
-            const Spacer(),
-            Text(
-              item.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: t.labelSmall?.copyWith(
-                color: found ? Snes.text : Snes.muted.withValues(alpha: 0.6),
-                fontWeight: found ? FontWeight.w600 : FontWeight.w400,
+        child: Stack(children: [
+          Positioned.fill(
+            child: Column(children: [
+              Expanded(child: Center(child: Icon(_itemIcons[item.name] ?? Icons.help_outline, size: icon, color: fg))),
+              Text(
+                item.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: t.labelSmall?.copyWith(
+                  fontSize: 11,
+                  height: 1.1,
+                  color: found ? Snes.text : Snes.muted.withValues(alpha: 0.7),
+                  fontWeight: found ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ]),
+          ),
+          if (have == null)
+            Positioned(top: 0, right: 2, child: Text('?', style: t.labelSmall?.copyWith(color: Snes.muted))),
+          if (off)
+            Positioned(
+              top: 0,
+              right: 0,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(color: Snes.edge, borderRadius: BorderRadius.circular(4)),
+                child: Text('OFF', style: t.labelSmall?.copyWith(fontSize: 9, color: Snes.text)),
               ),
             ),
-          ]),
-        ),
-        if (have == null)
-          Positioned(top: 0, right: 2, child: Text('?', style: t.labelSmall?.copyWith(color: Snes.muted))),
-        if (off)
-          Positioned(
-            top: 0,
-            right: 0,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-              decoration: BoxDecoration(color: Snes.edge, borderRadius: BorderRadius.circular(4)),
-              child: Text('OFF', style: t.labelSmall?.copyWith(fontSize: 9, color: Snes.text)),
-            ),
-          ),
-      ]),
-    );
+        ]),
+      );
+    });
   }
 }
 
-class _BossesCard extends StatelessWidget {
-  const _BossesCard({required this.s});
+/// The four main bosses as large cards, the count, and the mini-bosses.
+class _BossesPage extends StatelessWidget {
+  const _BossesPage({required this.s});
   final SmState s;
 
   @override
@@ -601,35 +596,31 @@ class _BossesCard extends StatelessWidget {
     final majors = smBosses.where((b) => b.major).toList();
     final minors = smBosses.where((b) => !b.major).toList();
     final defeated = majors.where((b) => s.defeated(b) == true).length;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      decoration: Snes.panel(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(children: [
-            Expanded(
-              child: Text('sm_bosses'.tr, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-            ),
-            Text('$defeated / ${majors.length}',
-                style: t.titleLarge?.copyWith(color: SmPanel.orange, fontWeight: FontWeight.w800)),
-          ]),
-          const SizedBox(height: 10),
-          Row(children: [
+    return _Fit(builder: (w, h) {
+      const gap = 8.0, chipH = 38.0;
+      final chipW = (w - 2 * gap) / 3;
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (final b in majors) ...[
-              if (b != majors.first) const SizedBox(width: 8),
+              if (b != majors.first) const SizedBox(width: gap),
               Expanded(child: _BossTile(boss: b, defeated: s.defeated(b))),
             ],
           ]),
-          const SizedBox(height: 12),
-          _SectionTitle('sm_minibosses'.tr),
-          const SizedBox(height: 6),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final b in minors) _MiniBoss(boss: b, defeated: s.defeated(b)),
-          ]),
-        ],
-      ),
-    );
+        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: _SectionTitle('sm_minibosses'.tr)),
+          Text('${'sm_bosses'.tr}: $defeated / ${majors.length}',
+              style: t.titleSmall?.copyWith(color: SmPanel.orange, fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 6),
+        Wrap(spacing: gap, runSpacing: gap, children: [
+          for (final b in minors)
+            SizedBox(width: chipW, height: chipH, child: _MiniBoss(boss: b, defeated: s.defeated(b))),
+        ]),
+      ]);
+    });
   }
 }
 
@@ -644,55 +635,62 @@ class _BossTile extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final color = _bossColors[boss.name] ?? SmPanel.orange;
     final done = defeated == true;
-    return Container(
-      height: 104,
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-      decoration: BoxDecoration(
-        color: done ? color.withValues(alpha: 0.16) : Snes.surfaceHigh.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: done ? color : Snes.edge, width: 1.5),
-      ),
-      child: Column(children: [
-        Stack(clipBehavior: Clip.none, children: [
-          Container(
-            width: 46,
-            height: 46,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: done ? color : Colors.transparent,
-              border: Border.all(color: color.withValues(alpha: done ? 1 : 0.6), width: 2.5),
-            ),
-            child: Text(
-              boss.name[0],
-              style: t.titleLarge?.copyWith(
-                fontWeight: FontWeight.w900,
-                color: done ? Colors.black : color.withValues(alpha: 0.8),
-              ),
-            ),
-          ),
-          if (done)
-            Positioned(
-              right: -6,
-              bottom: -4,
-              child: Container(
-                decoration: BoxDecoration(color: Snes.surface, shape: BoxShape.circle),
-                child: const Icon(Icons.check_circle_rounded, size: 20, color: Snes.green),
-              ),
-            ),
-        ]),
-        const Spacer(),
-        Text(
-          defeated == null ? '${boss.name} ?' : boss.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: t.labelLarge?.copyWith(
-            color: done ? Snes.text : Snes.muted,
-            fontWeight: FontWeight.w700,
-          ),
+    return LayoutBuilder(builder: (context, c) {
+      final e = (c.maxHeight * 0.5).clamp(36.0, c.maxWidth * 0.7);
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+        decoration: BoxDecoration(
+          color: done ? color.withValues(alpha: 0.16) : Snes.surfaceHigh.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: done ? color : Snes.edge, width: 2),
         ),
-      ]),
-    );
+        child: Column(children: [
+          Expanded(
+            child: Center(
+              child: Stack(clipBehavior: Clip.none, children: [
+                Container(
+                  width: e,
+                  height: e,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: done ? color : Colors.transparent,
+                    border: Border.all(color: color.withValues(alpha: done ? 1 : 0.6), width: 3),
+                  ),
+                  child: Text(
+                    boss.name[0],
+                    style: t.headlineMedium?.copyWith(
+                      fontSize: e * 0.48,
+                      fontWeight: FontWeight.w900,
+                      color: done ? Colors.black : color.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ),
+                if (done)
+                  Positioned(
+                    right: -4,
+                    bottom: -2,
+                    child: Container(
+                      decoration: BoxDecoration(color: Snes.surface, shape: BoxShape.circle),
+                      child: Icon(Icons.check_circle_rounded, size: e * 0.38, color: Snes.green),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            defeated == null ? '${boss.name} ?' : boss.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: t.titleSmall?.copyWith(
+              color: done ? Snes.text : Snes.muted,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ]),
+      );
+    });
   }
 }
 
@@ -705,23 +703,30 @@ class _MiniBoss extends StatelessWidget {
   Widget build(BuildContext context) {
     final done = defeated == true;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: done ? Snes.green.withValues(alpha: 0.16) : Colors.transparent,
+        color: done ? Snes.green.withValues(alpha: 0.16) : Snes.surfaceHigh.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(100),
         border: Border.all(color: done ? Snes.green : Snes.edge, width: 1.5),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
+      child: Row(children: [
         Icon(
           defeated == null
               ? Icons.help_outline_rounded
-              : (done ? Icons.check_rounded : Icons.circle_outlined),
-          size: 15,
+              : (done ? Icons.check_circle_rounded : Icons.circle_outlined),
+          size: 18,
           color: done ? Snes.green : Snes.muted,
         ),
         const SizedBox(width: 6),
-        Text(boss.name,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: done ? Snes.text : Snes.muted)),
+        Expanded(
+          child: Text(boss.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: done ? Snes.text : Snes.muted,
+                    fontWeight: FontWeight.w700,
+                  )),
+        ),
       ]),
     );
   }
