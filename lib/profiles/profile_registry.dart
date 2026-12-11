@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../core/memory/memory_source.dart';
 import 'dkc1/dkc1_panel.dart';
 import 'dkc2/dkc2_panel.dart';
+import 'dkc3/dkc3_panel.dart';
 import 'game_profile.dart';
 
 /// Builds the bottom-screen widget of a profile from its decoded values.
@@ -19,12 +20,14 @@ class ProfileRegistry {
   /// Order matters: the first profile whose detection matches wins.
   static const _assets = <String>[
     'assets/profiles/dkc2.json',
+    'assets/profiles/dkc3.json',
     'assets/profiles/dkc1.json',
   ];
 
   static final Map<String, ProfileWidgetBuilder> _widgets = {
     'dkc1': (p, v) => Dkc1Panel(profile: p, values: v),
     'dkc2': (p, v) => Dkc2Panel(profile: p, values: v),
+    'dkc3': (p, v) => Dkc3Panel(profile: p, values: v),
   };
 
   final List<GameProfile> profiles;
