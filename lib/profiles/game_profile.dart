@@ -26,6 +26,9 @@ enum Decoder {
 /// [address] is null while it has not been confirmed: the engine skips it and
 /// the widget shows a placeholder. [source] records where an address comes
 /// from (RetroAchievements code notes, Data Crystal, TCRF, own RAM search).
+///
+/// With [count] > 1 it is an array (e.g. 22 player X positions): element i
+/// is at `address + i * stride` and is published as value `"<id>.<i>"`.
 class WatchedAddress {
   const WatchedAddress({
     required this.id,
@@ -33,9 +36,11 @@ class WatchedAddress {
     this.size = 1,
     this.decoder = Decoder.u8,
     this.mask,
+    this.count = 1,
+    int? stride,
     this.todo,
     this.source,
-  });
+  }) : stride = stride ?? size;
 
   final String id;
   final int? address;
@@ -44,10 +49,27 @@ class WatchedAddress {
 
   /// Optional bit mask applied after decoding.
   final int? mask;
+
+  /// Number of elements (1 = a single value).
+  final int count;
+
+  /// Bytes between elements; defaults to [size].
+  final int stride;
   final String? todo;
   final String? source;
 
   bool get isConfirmed => address != null;
+
+  bool get isArray => count > 1;
+
+  /// Bytes covered by every element.
+  int get span => stride * (count - 1) + size;
+
+  /// Value keys this watch publishes.
+  List<String> get keys =>
+      isArray ? [for (var i = 0; i < count; i++) elementKey(id, i)] : [id];
+
+  static String elementKey(String id, int i) => '$id.$i';
 
   int decode(Uint8List b) {
     var v = switch (decoder) {
@@ -85,6 +107,8 @@ class WatchedAddress {
       size: (j['size'] as num?)?.toInt() ?? defaultSize,
       decoder: decoder,
       mask: _parseInt(j['mask']),
+      count: (j['count'] as num?)?.toInt() ?? 1,
+      stride: (j['stride'] as num?)?.toInt(),
       todo: j['todo'] as String?,
       source: j['source'] as String?,
     );
@@ -139,6 +163,7 @@ class GameProfile {
     required this.title,
     required this.detection,
     required this.watches,
+    this.constants = const {},
   });
 
   final String id;
@@ -148,23 +173,36 @@ class GameProfile {
   final ProfileDetection detection;
   final List<WatchedAddress> watches;
 
+  /// Fixed numbers the widget needs that are not read from RAM (e.g. pitch
+  /// bounds in game units). Same rules as addresses: "TODO" (null) until
+  /// there is a source.
+  final Map<String, int?> constants;
+
+  /// Every value key, all null (unknown).
+  Map<String, int?> get emptyValues =>
+      {for (final w in watches) for (final k in w.keys) k: null};
+
   Iterable<WatchedAddress> get confirmed => watches.where((w) => w.isConfirmed);
 
   /// Reads planned for one poll: confirmed addresses merged into blocks.
   List<MemoryBlock> get blocks =>
-      BlockPlanner.plan(confirmed.map((w) => (w.address!, w.size)));
+      BlockPlanner.plan(confirmed.map((w) => (w.address!, w.span)));
 
   /// Slices the block reads into decoded values (null = unknown).
   Map<String, int?> decodeAll(Map<MemoryBlock, Uint8List?> reads) {
-    final out = <String, int?>{for (final w in watches) w.id: null};
+    final out = emptyValues;
     for (final w in confirmed) {
       for (final entry in reads.entries) {
         final block = entry.key;
         final data = entry.value;
         if (data == null) continue;
         final off = w.address! - block.start;
-        if (off < 0 || off + w.size > data.length) continue;
-        out[w.id] = w.decode(Uint8List.sublistView(data, off, off + w.size));
+        if (off < 0 || off + w.span > data.length) continue;
+        for (var i = 0; i < w.count; i++) {
+          final o = off + i * w.stride;
+          out[w.isArray ? WatchedAddress.elementKey(w.id, i) : w.id] =
+              w.decode(Uint8List.sublistView(data, o, o + w.size));
+        }
         break;
       }
     }
@@ -179,6 +217,11 @@ class GameProfile {
         watches: ((j['watch'] as List?) ?? const [])
             .map((e) => WatchedAddress.fromJson((e as Map).cast<String, dynamic>()))
             .toList(),
+        constants: {
+          for (final e in ((j['constants'] as Map?) ?? const {}).entries)
+            if (!e.key.toString().startsWith('_'))
+              e.key.toString(): _parseInt(e.value is Map ? (e.value as Map)['value'] : e.value),
+        },
       );
 }
 

@@ -124,7 +124,7 @@ class ProfileEngine extends GetxService {
       final p = registry.match(s);
       if (p?.id != profile.value?.id) {
         profile.value = p;
-        values.assignAll({for (final w in p?.watches ?? <WatchedAddress>[]) w.id: null});
+        values.assignAll(p?.emptyValues ?? const {});
       }
     }
   }
