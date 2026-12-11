@@ -33,6 +33,20 @@ void main() {
     }
   });
 
+  test('no placeholder is a prefix of another in the same string', () {
+    // GetX trParams does plain replaceAll in map order: '@h' would eat '@hz'.
+    final param = RegExp(r'@\w+');
+    for (final entry in keys['en_US']!.entries) {
+      final names = param.allMatches(entry.value).map((m) => m[0]!).toSet();
+      for (final a in names) {
+        for (final b in names) {
+          expect(a != b && b.startsWith(a), isFalse,
+              reason: '${entry.key}: $a is a prefix of $b');
+        }
+      }
+    }
+  });
+
   test('every key used in lib/ exists', () {
     final used = <String>{};
     final pattern = RegExp(r"'([a-z0-9_]+)'\.tr");
