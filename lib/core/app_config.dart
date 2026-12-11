@@ -9,10 +9,13 @@ class AppConfig {
     this.port = 55355,
     this.pollHz = 10,
     this.localeTag = 'en_US',
+    this.lightTheme = false,
     this.hexStart = 0x7E0000,
     this.hexLength = 256,
-    this.devMode = true,
+    this.devMode = false,
+    this.showEmuStats = false,
     this.displayMode = DisplayMode.service,
+    this.emulator = Emulator.dsnes,
     this.romTreeUri,
     this.romFolderPath,
     this.romFolderLabel,
@@ -32,6 +35,9 @@ class AppConfig {
   /// `languageCode_countryCode`, one of [AppLocales.supported].
   final String localeTag;
 
+  /// Light colours instead of the default dark ones (AMOLED).
+  final bool lightTheme;
+
   /// DEV hex viewer range (SNES bus address).
   final int hexStart;
   final int hexLength;
@@ -39,7 +45,14 @@ class AppConfig {
   /// Bottom screen shows the DEV RAM viewer instead of the game profile.
   final bool devMode;
 
+  /// In-app emulator shows fps, frame time, resolution and audio state in
+  /// the top corner (DEV).
+  final bool showEmuStats;
+
   final DisplayMode displayMode;
+
+  /// What a tap on a game opens it in.
+  final Emulator emulator;
 
   /// ROM folder chosen with the system folder picker (persisted SAF grant).
   final String? romTreeUri;
@@ -90,10 +103,13 @@ class AppConfig {
     int? port,
     int? pollHz,
     String? localeTag,
+    bool? lightTheme,
     int? hexStart,
     int? hexLength,
     bool? devMode,
+    bool? showEmuStats,
     DisplayMode? displayMode,
+    Emulator? emulator,
     String? romTreeUri,
     String? romFolderPath,
     String? romFolderLabel,
@@ -108,10 +124,13 @@ class AppConfig {
         port: port ?? this.port,
         pollHz: pollHz ?? this.pollHz,
         localeTag: localeTag ?? this.localeTag,
+        lightTheme: lightTheme ?? this.lightTheme,
         hexStart: hexStart ?? this.hexStart,
         hexLength: hexLength ?? this.hexLength,
         devMode: devMode ?? this.devMode,
+        showEmuStats: showEmuStats ?? this.showEmuStats,
         displayMode: displayMode ?? this.displayMode,
+        emulator: emulator ?? this.emulator,
         romTreeUri: romTreeUri ?? this.romTreeUri,
         romFolderPath: romFolderPath ?? this.romFolderPath,
         romFolderLabel: romFolderLabel ?? this.romFolderLabel,
@@ -154,10 +173,13 @@ class AppConfig {
         'port': port,
         'pollHz': pollHz,
         'locale': localeTag,
+        'lightTheme': lightTheme,
         'hexStart': hexStart,
         'hexLength': hexLength,
         'devMode': devMode,
+        'showEmuStats': showEmuStats,
         'displayMode': displayMode.name,
+        'emulator': emulator.name,
         'romTreeUri': romTreeUri,
         'romFolderPath': romFolderPath,
         'romFolderLabel': romFolderLabel,
@@ -178,13 +200,18 @@ class AppConfig {
       pollHz: ((j['pollHz'] as num?)?.toInt() ?? d.pollHz)
           .clamp(minPollHz, maxPollHz),
       localeTag: j['locale'] as String? ?? d.localeTag,
+      lightTheme: j['lightTheme'] as bool? ?? d.lightTheme,
       hexStart: (j['hexStart'] as num?)?.toInt() ?? d.hexStart,
       hexLength: ((j['hexLength'] as num?)?.toInt() ?? d.hexLength)
           .clamp(16, maxHexLength),
       devMode: j['devMode'] as bool? ?? d.devMode,
+      showEmuStats: j['showEmuStats'] as bool? ?? d.showEmuStats,
       displayMode: DisplayMode.values.firstWhere(
           (m) => m.name == j['displayMode'],
           orElse: () => d.displayMode),
+      emulator: Emulator.values.firstWhere(
+          (m) => m.name == j['emulator'],
+          orElse: () => d.emulator),
       romTreeUri: j['romTreeUri'] as String?,
       romFolderPath: j['romFolderPath'] as String?,
       romFolderLabel: j['romFolderLabel'] as String?,
@@ -224,4 +251,13 @@ enum DisplayMode {
   /// Plain `android.app.Presentation` owned by the activity. Simplest, but
   /// Android may hide it when the activity goes to the background.
   activity,
+}
+
+/// Which emulator runs the games.
+enum Emulator {
+  /// DSnes' built-in bsnes core (`EmulatorActivity`).
+  dsnes,
+
+  /// RetroArch, launched with the chosen core.
+  retroarch,
 }

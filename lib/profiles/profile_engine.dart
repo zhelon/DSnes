@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../core/app_config.dart';
 import '../core/memory/block_planner.dart';
+import '../core/memory/in_app_emu_source.dart';
 import '../core/memory/memory_source.dart';
 import '../core/memory/retroarch_udp_source.dart';
 import 'game_profile.dart';
@@ -77,7 +78,8 @@ class ProfileEngine extends GetxService {
     _timer?.cancel();
     _source?.dispose();
     final c = config.value;
-    _source = sourceFactory?.call(c) ?? RetroArchUdpSource(host: c.host, port: c.port);
+    _source = sourceFactory?.call(c) ??
+        AutoMemorySource(InAppEmuSource(), RetroArchUdpSource(host: c.host, port: c.port));
     version.value = null;
     _lastStatus = DateTime.fromMillisecondsSinceEpoch(0);
     final period = Duration(milliseconds: (1000 / c.pollHz).round());

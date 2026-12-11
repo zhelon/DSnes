@@ -47,13 +47,22 @@ void main() {
             File('assets/profiles/dkc2.json').readAsStringSync())
         as Map<String, dynamic>);
 
-    test('loads, with every address still TODO (none invented)', () {
+    test('loads; every filled-in address cites a source URL', () {
       expect(profile.id, 'dkc2');
       expect(profile.watches, isNotEmpty);
-      expect(profile.confirmed, isEmpty);
+      expect(profile.confirmed.map((w) => w.id),
+          containsAll(['level_id', 'stage_flags', 'dk_coin_flags', 'bonus_flags']));
       for (final w in profile.watches) {
-        expect(w.source, isNotNull, reason: '${w.id} needs a proposed source');
+        expect(w.source, isNotNull, reason: '${w.id} needs a source');
+        if (w.isConfirmed) expect(w.source, contains('https://'), reason: w.id);
       }
+      expect(profile.watches.firstWhere((w) => w.id == 'stage_flags').count, 16);
+    });
+
+    test('scene: box art until a save is loaded', () {
+      expect(profile.inLevel({'game_time': 0}), isFalse);
+      expect(profile.inLevel({'game_time': 1234}), isTrue);
+      expect(profile.inLevel({'game_time': null}), isNull);
     });
 
     test('detects by file name', () {

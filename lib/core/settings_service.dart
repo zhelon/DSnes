@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 import '../i18n/app_translations.dart';
+import '../ui/app_theme.dart';
 import 'app_config.dart';
 import 'display_bridge.dart';
 import 'secret_store.dart';
@@ -57,6 +59,7 @@ class SettingsService extends GetxService {
 
   Future<void> update(AppConfig next) async {
     final localeChanged = next.localeTag != config.value.localeTag;
+    final themeChanged = next.lightTheme != config.value.lightTheme;
     final keyChanged = next.raApiKey != config.value.raApiKey;
     config.value = next;
     if (keyChanged) await secrets.write(SecretStore.raApiKey, next.raApiKey);
@@ -64,6 +67,16 @@ class SettingsService extends GetxService {
     if (localeChanged) {
       await Get.updateLocale(AppLocales.fromTag(next.localeTag));
     }
+    if (themeChanged) applyTheme(next.lightTheme);
     await Get.find<DisplayBridge>().sendConfig(next);
   }
+}
+
+/// Switches the app between the dark and light colours and rebuilds it
+/// (widgets read [Snes] colours directly).
+void applyTheme(bool light, {bool amoled = false}) {
+  Snes.light = light;
+  final t = Snes.theme();
+  Get.changeTheme(amoled && !light ? t.copyWith(scaffoldBackgroundColor: Colors.black) : t);
+  Get.forceAppUpdate();
 }

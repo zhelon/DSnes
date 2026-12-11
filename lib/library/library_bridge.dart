@@ -70,4 +70,28 @@ class LibraryBridge {
         'core': core,
         'corePath': corePath,
       });
+
+  /// Plays [g] in the in-app emulator (bsnes, phase 5.0). [errorText] is
+  /// shown natively if the core cannot load the ROM. Returns null or an error
+  /// code (a translation key).
+  /// With [showBottom], the emulator shows the bottom screen with [config]
+  /// (`AppConfig.encode()`). [texts] are the translated strings of the pause
+  /// menu (`emu_menu_*`, `emu_state_*`).
+  Future<String?> playInternal(
+    GameEntry g, {
+    required String errorText,
+    required bool showBottom,
+    required String config,
+    required Map<String, String> texts,
+    bool showStats = false,
+  }) =>
+      _channel.invokeMethod<String>('playInternal', {
+        'uri': g.uri,
+        'zip': g.isZip,
+        'errorText': errorText,
+        'showBottom': showBottom,
+        'config': config,
+        'texts': texts,
+        'showStats': showStats,
+      });
 }

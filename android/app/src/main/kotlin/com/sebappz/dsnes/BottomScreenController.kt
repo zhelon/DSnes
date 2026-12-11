@@ -110,6 +110,20 @@ object BottomScreenController {
         }
     }
 
+    /**
+     * Makes sure the bottom screen stays up while [activity] is in front.
+     * An overlay window (service mode) already survives; a Presentation owned
+     * by another activity would be hidden when that activity stops, so it is
+     * moved to [activity].
+     */
+    fun showFor(activity: Context) {
+        val p = presentation
+        if (p is BottomOverlayWindow && p.visible()) return
+        if (p != null && host === activity) return
+        if (p != null) hide()
+        show(activity, overlay = false)
+    }
+
     /** Activity mode: the Presentation cannot outlive its activity. */
     fun hideIfHostedBy(context: Context) {
         if (host === context) hide()
@@ -161,6 +175,9 @@ object BottomScreenController {
             }
         }
         bottomChannel = channel
+        // In-app emulator state and work RAM for the profile engine.
+        MethodChannel(eng.dartExecutor.binaryMessenger, "com.sebappz.dsnes/emu")
+            .setMethodCallHandler { call, result -> EmuNative.handle(call, result) }
         eng.dartExecutor.executeDartEntrypoint(
             DartExecutor.DartEntrypoint(loader.findAppBundlePath(), ENTRY_POINT),
             listOf(lastConfig),

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -36,6 +37,26 @@ class LibraryController extends GetxController {
   final _box = GetStorage();
   static const _coresKey = 'coreOverrides';
 
+  /// Names the user gave to games (by content URI), e.g. "DKC2 (usa)(rev1)"
+  /// renamed to "Donkey Kong Country 2". Covers still match the file name.
+  final customNames = <String, String>{}.obs;
+  static const _namesKey = 'gameNames';
+
+  /// Name shown for [g]: the user's, else the ROM name.
+  String nameOf(GameEntry g) => customNames[g.uri] ?? g.title;
+
+  /// Empty or unchanged [name] goes back to the ROM name.
+  void rename(GameEntry g, String name) {
+    final n = name.trim();
+    if (n.isEmpty || n == g.title) {
+      customNames.remove(g.uri);
+    } else {
+      customNames[g.uri] = n;
+    }
+    _box.write(_namesKey, Map.of(customNames));
+    games.refresh();
+  }
+
   /// Core used for [g]: its own, else the default from Settings.
   String coreFor(GameEntry g) => coreOverrides[g.uri] ?? config.core;
 
@@ -57,21 +78,21 @@ class LibraryController extends GetxController {
   List<GameEntry> get visible {
     final list = games.where((g) {
       if (onlyCompatible.value && !g.isCompatible) return false;
-      return matchesQuery(g, query.value);
+      return matchesQuery(g, query.value, customNames[g.uri]);
     }).toList();
     list.sort((a, b) {
       if (a.isCompatible != b.isCompatible) return a.isCompatible ? -1 : 1;
-      return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+      return nameOf(a).toLowerCase().compareTo(nameOf(b).toLowerCase());
     });
     return list;
   }
 
   /// Every word of [query] must appear in the title, file name or profile
   /// name ("kong 3" finds "Donkey Kong Country 3").
-  static bool matchesQuery(GameEntry g, String query) {
+  static bool matchesQuery(GameEntry g, String query, [String? customName]) {
     final words = query.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
     if (words.isEmpty) return true;
-    final hay = [g.title, g.fileName, g.profileTitle ?? ''].join(' ').toLowerCase();
+    final hay = [customName ?? '', g.title, g.fileName, g.profileTitle ?? ''].join(' ').toLowerCase();
     return words.every(hay.contains);
   }
 
@@ -83,6 +104,8 @@ class LibraryController extends GetxController {
     searchCtrl.addListener(() => query.value = searchCtrl.text);
     final saved = _box.read<Map>(_coresKey);
     if (saved != null) coreOverrides.assignAll(saved.map((k, v) => MapEntry('$k', '$v')));
+    final names = _box.read<Map>(_namesKey);
+    if (names != null) customNames.assignAll(names.map((k, v) => MapEntry('$k', '$v')));
     if (hasFolder) scan();
   }
 
@@ -196,6 +219,40 @@ class LibraryController extends GetxController {
         core: own ?? config.core,
         corePath: own == null ? config.corePath : null,
       );
+    } finally {
+      launching.value = null;
+    }
+  }
+
+  /// Opens [g] in the emulator chosen in Settings. Returns an error key, or
+  /// null.
+  Future<String?> play(GameEntry g) =>
+      config.emulator == Emulator.dsnes ? playInternal(g) : launch(g);
+
+  /// Translation keys sent to the emulator's native pause menu.
+  static const emuMenuKeys = [
+    'emu_menu_title', 'emu_menu_resume', 'emu_menu_save', 'emu_menu_load',
+    'emu_menu_exit', 'emu_menu_reset', 'emu_reset_failed', 'emu_menu_slot',
+    'emu_menu_empty', 'emu_menu_hint',
+    'emu_state_saved', 'emu_state_save_failed', 'emu_state_loaded',
+    'emu_state_load_failed',
+  ];
+
+  /// Plays [g] in the in-app emulator. Returns an error key, or null.
+  Future<String?> playInternal(GameEntry g) async {
+    if (launching.value != null) return null;
+    launching.value = g.uri;
+    try {
+      return await bridge.playInternal(
+        g,
+        errorText: 'emu_load_failed'.tr,
+        showBottom: config.autoShowBottom && display.hasSecondaryDisplay,
+        config: config.encode(),
+        texts: {for (final k in emuMenuKeys) k: k.tr},
+        showStats: config.showEmuStats,
+      );
+    } on PlatformException {
+      return 'emu_copy_failed';
     } finally {
       launching.value = null;
     }
