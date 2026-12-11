@@ -1,0 +1,267 @@
+package com.sebappz.dsnes
+
+import android.app.Activity
+import android.app.ActivityOptions
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.provider.DocumentsContract
+import android.provider.Settings
+import android.util.Log
+import android.view.Display
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
+import java.util.zip.ZipInputStream
+
+/**
+ * Game library for the top screen: pick a ROM folder (Storage Access
+ * Framework), scan it, read cover images, and launch a game in RetroArch.
+ *
+ * RetroArch launch contract, checked in RetroArch v1.22.2
+ * (pkg/android/phoenix: MainMenuActivity.startRetroActivity and
+ * RetroActivityFuture):
+ *  - explicit intent to com.retroarch.browser.retroactivity.RetroActivityFuture
+ *    in one of the packages com.retroarch / .aarch64 / .ra32;
+ *  - extras ROM (filesystem path, not a content:// URI), LIBRETRO (core .so
+ *    path, default dir <dataDir>/cores/), CONFIGFILE, IME, DATADIR, APK,
+ *    SDCARD, EXTERNAL;
+ *  - if RetroArch is already running other content, onNewIntent() calls
+ *    finish() + System.exit(0) "and lets the launcher restart" it, so the
+ *    launch is sent again after a short delay (same content = no-op).
+ */
+class LibraryBridge(private val activity: Activity) {
+
+    companion object {
+        const val REQUEST_PICK_FOLDER = 4201
+        private const val TAG = "DSnesLibrary"
+        private val ROM_EXTENSIONS = setOf("sfc", "smc", "zip")
+        private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp")
+        private val ROM_IN_ZIP = setOf("sfc", "smc", "swc", "fig")
+        private const val MAX_DEPTH = 3
+        val RETROARCH_PACKAGES = listOf("com.retroarch", "com.retroarch.aarch64", "com.retroarch.ra32")
+        private const val RETRO_ACTIVITY = "com.retroarch.browser.retroactivity.RetroActivityFuture"
+    }
+
+    private val io = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private var pendingPick: MethodChannel.Result? = null
+
+    fun handle(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "pickFolder" -> pickFolder(result)
+            "scanFolder" -> {
+                val uri = call.argument<String>("uri") ?: return result.error("bad_args", null, null)
+                background(result) { scan(Uri.parse(uri)) }
+            }
+            "readBytes" -> {
+                val uri = call.argument<String>("uri") ?: return result.error("bad_args", null, null)
+                background(result) {
+                    activity.contentResolver.openInputStream(Uri.parse(uri))?.use { it.readBytes() }
+                }
+            }
+            "retroArchPackages" -> result.success(installedRetroArch())
+            "launch" -> result.success(launch(call))
+            else -> result.notImplemented()
+        }
+    }
+
+    // ---- folder ----
+
+    private fun pickFolder(result: MethodChannel.Result) {
+        pendingPick?.success(null)
+        pendingPick = result
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+        )
+        activity.startActivityForResult(i, REQUEST_PICK_FOLDER)
+    }
+
+    /** From MainActivity.onActivityResult. */
+    fun onPickResult(resultCode: Int, data: Intent?) {
+        val r = pendingPick ?: return
+        pendingPick = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            r.success(null)
+            return
+        }
+        activity.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val docId = DocumentsContract.getTreeDocumentId(uri)
+        r.success(mapOf("uri" to uri.toString(), "path" to docIdToPath(docId), "label" to docId.substringAfter(':')))
+    }
+
+    /**
+     * Maps an external-storage document id to a filesystem path RetroArch can
+     * open: "primary:Roms/SNES" -> /storage/emulated/0/Roms/SNES,
+     * "1234-ABCD:Roms" -> /storage/1234-ABCD/Roms. Other providers (cloud,
+     * downloads) have no path: null.
+     */
+    private fun docIdToPath(docId: String): String? {
+        val colon = docId.indexOf(':')
+        if (colon < 0) return null
+        val volume = docId.substring(0, colon)
+        val rel = docId.substring(colon + 1)
+        val root = if (volume.equals("primary", ignoreCase = true)) {
+            Environment.getExternalStorageDirectory().absolutePath
+        } else {
+            "/storage/$volume"
+        }
+        return if (rel.isEmpty()) root else "$root/$rel"
+    }
+
+    // ---- scan ----
+
+    private fun scan(tree: Uri): List<Map<String, Any?>> {
+        val rootDoc = DocumentsContract.getTreeDocumentId(tree)
+        val roms = mutableListOf<Map<String, Any?>>()
+        val images = mutableMapOf<String, String>() // "<dir>/<basename lower>" -> uri
+        walk(tree, rootDoc, 0) { docId, name, size ->
+            val ext = name.substringAfterLast('.', "").lowercase()
+            val base = name.substringBeforeLast('.')
+            val dir = docId.substringBeforeLast('/', "")
+            val uri = DocumentsContract.buildDocumentUriUsingTree(tree, docId)
+            when (ext) {
+                in IMAGE_EXTENSIONS -> images["$dir/${base.lowercase()}"] = uri.toString()
+                in ROM_EXTENSIONS -> roms += mutableMapOf(
+                    "name" to name,
+                    "ext" to ext,
+                    "uri" to uri.toString(),
+                    "path" to docIdToPath(docId),
+                    "size" to size,
+                    "innerName" to if (ext == "zip") zipRomName(uri) else null,
+                    "dir" to dir,
+                )
+            }
+        }
+        // A cover next to the ROM with the same base name ("Game.sfc" + "Game.png").
+        return roms.map { r ->
+            val base = (r["name"] as String).substringBeforeLast('.').lowercase()
+            (r as MutableMap).apply {
+                put("localCoverUri", images["${r["dir"]}/$base"])
+                remove("dir")
+            }
+        }
+    }
+
+    private fun walk(tree: Uri, parentDoc: String, depth: Int, onFile: (String, String, Long) -> Unit) {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentDoc)
+        val cols = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE,
+        )
+        activity.contentResolver.query(children, cols, null, null, null)?.use { c ->
+            while (c.moveToNext()) {
+                val id = c.getString(0)
+                val name = c.getString(1) ?: continue
+                val mime = c.getString(2)
+                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                    if (depth < MAX_DEPTH && !name.startsWith(".")) walk(tree, id, depth + 1, onFile)
+                } else {
+                    onFile(id, name, if (c.isNull(3)) 0L else c.getLong(3))
+                }
+            }
+        }
+    }
+
+    /** Name of the first SNES ROM inside a zip (only local headers are read). */
+    private fun zipRomName(uri: Uri): String? = try {
+        activity.contentResolver.openInputStream(uri)?.use { input ->
+            ZipInputStream(input).use { zip ->
+                var found: String? = null
+                var n = 0
+                while (found == null && n < 8) {
+                    val e = zip.nextEntry ?: break
+                    val ext = e.name.substringAfterLast('.', "").lowercase()
+                    if (!e.isDirectory && ext in ROM_IN_ZIP) found = e.name.substringAfterLast('/')
+                    n++
+                }
+                found
+            }
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "Could not read zip $uri", e)
+        null
+    }
+
+    // ---- RetroArch ----
+
+    private fun installedRetroArch(): List<Map<String, String>> {
+        val pm = activity.packageManager
+        return RETROARCH_PACKAGES.mapNotNull { pkg ->
+            try {
+                val info = pm.getApplicationInfo(pkg, 0)
+                mapOf("package" to pkg, "label" to pm.getApplicationLabel(info).toString())
+            } catch (_: PackageManager.NameNotFoundException) {
+                null
+            }
+        }
+    }
+
+    /** Returns null on success, or an error code (a Dart translation key). */
+    private fun launch(call: MethodCall): String? {
+        val rom = call.argument<String>("path") ?: return "launch_no_path"
+        val pkg = call.argument<String>("package") ?: return "retroarch_not_installed"
+        val core = call.argument<String>("core") ?: "snes9x"
+        val info = try {
+            activity.packageManager.getApplicationInfo(pkg, 0)
+        } catch (_: PackageManager.NameNotFoundException) {
+            return "retroarch_not_installed"
+        }
+        val sdcard = Environment.getExternalStorageDirectory().absolutePath
+        val external = "$sdcard/Android/data/$pkg/files"
+        val corePath = call.argument<String>("corePath")?.takeIf { it.isNotBlank() }
+            ?: "${info.dataDir}/cores/${core}_libretro_android.so"
+        val intent = Intent()
+            .setComponent(ComponentName(pkg, RETRO_ACTIVITY))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra("ROM", rom)
+            .putExtra("LIBRETRO", corePath)
+            .putExtra("CONFIGFILE", "$external/retroarch.cfg")
+            .putExtra("IME", Settings.Secure.getString(activity.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD))
+            .putExtra("DATADIR", info.dataDir)
+            .putExtra("APK", info.sourceDir)
+            .putExtra("SDCARD", sdcard)
+            .putExtra("EXTERNAL", external)
+        // RetroArch goes on the top (default) display.
+        val options = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle()
+        return try {
+            activity.startActivity(intent, options)
+            // See the class comment: a RetroArch already running other content
+            // exits on the first intent; the second one starts it again.
+            main.postDelayed({
+                try {
+                    activity.startActivity(intent, options)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Second launch failed", e)
+                }
+            }, 1500)
+            null
+        } catch (e: ActivityNotFoundException) {
+            "retroarch_not_installed"
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Launch refused", e)
+            "launch_failed"
+        }
+    }
+
+    private fun background(result: MethodChannel.Result, work: () -> Any?) {
+        io.execute {
+            try {
+                val value = work()
+                main.post { result.success(value) }
+            } catch (e: Exception) {
+                Log.e(TAG, "Library call failed", e)
+                main.post { result.error("library_error", e.message, null) }
+            }
+        }
+    }
+}
