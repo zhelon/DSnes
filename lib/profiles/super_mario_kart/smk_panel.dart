@@ -229,24 +229,42 @@ class _RadarPainter extends CustomPainter {
       final o = at(racer.x!, racer.y!);
       final color = racer.character == null ? Colors.grey : Color(racer.character!.color);
       final me = racer.index == 0;
-      canvas.drawCircle(o, me ? r * 1.45 : r, Paint()..color = color);
+      final rr = me ? r * 1.45 : r;
+      canvas.drawCircle(o, rr, Paint()..color = color);
       canvas.drawCircle(
         o,
-        me ? r * 1.45 : r,
+        rr,
         Paint()
           ..color = me ? Colors.white : Colors.black.withValues(alpha: 0.7)
           ..style = PaintingStyle.stroke
           ..strokeWidth = me ? 3 : 1.5,
       );
-      final label = racer.rank == null ? '' : '${racer.rank}';
+      // Character initial inside, place in a small badge.
+      final initial = racer.character?.initial ?? '?';
       final tp = TextPainter(
         text: TextSpan(
-          text: label,
-          style: TextStyle(color: Colors.black, fontSize: (me ? r * 1.45 : r) * 1.15, fontWeight: FontWeight.w900),
+          text: initial,
+          style: TextStyle(
+            color: Colors.black,
+            fontSize: rr * (initial.length > 1 ? 0.9 : 1.15),
+            fontWeight: FontWeight.w900,
+          ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, o - Offset(tp.width / 2, tp.height / 2));
+      if (racer.rank == null) continue;
+      final b = Offset(o.dx + rr * 0.75, o.dy + rr * 0.75);
+      final br = rr * 0.5;
+      canvas.drawCircle(b, br, Paint()..color = me ? Colors.white : const Color(0xFF16151A));
+      final rp = TextPainter(
+        text: TextSpan(
+          text: '${racer.rank}',
+          style: TextStyle(color: me ? Colors.black : Colors.white, fontSize: br * 1.35, fontWeight: FontWeight.w900),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      rp.paint(canvas, b - Offset(rp.width / 2, rp.height / 2));
     }
   }
 
@@ -486,6 +504,32 @@ class _CropToggle extends StatelessWidget {
   }
 }
 
+/// A racer's mark: their initial in a circle of their color.
+class _Face extends StatelessWidget {
+  const _Face({required this.racer, required this.size});
+  final SmkRacer racer;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = racer.character?.initial ?? '?';
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: _colorOf(racer), shape: BoxShape.circle),
+      child: Text(
+        initial,
+        style: TextStyle(
+          color: Colors.black,
+          fontSize: size * (initial.length > 1 ? 0.4 : 0.5),
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+    );
+  }
+}
+
 // ---------------------------------------------------------------- page 2
 
 class _StandingsPage extends StatelessWidget {
@@ -519,11 +563,7 @@ class _StandingsPage extends StatelessWidget {
                       width: 34,
                       child: Text(_n(r.rank), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
                     ),
-                    Container(
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(color: _colorOf(r), shape: BoxShape.circle),
-                    ),
+                    _Face(racer: r, size: 26),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(

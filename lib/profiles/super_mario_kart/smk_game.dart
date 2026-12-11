@@ -4,22 +4,25 @@ library;
 
 /// Characters by their id at racer +12h (BooView), with a colour of our own.
 class SmkCharacter {
-  const SmkCharacter(this.name, this.color);
+  const SmkCharacter(this.name, this.initial, this.color);
 
   /// In-game name, not translated.
   final String name;
+
+  /// Short mark for the radar.
+  final String initial;
   final int color;
 }
 
 const smkCharacters = <int, SmkCharacter>{
-  0: SmkCharacter('Mario', 0xFFE53935),
-  2: SmkCharacter('Luigi', 0xFF2E9E44),
-  4: SmkCharacter('Bowser', 0xFFFB8C00),
-  6: SmkCharacter('Peach', 0xFFF06292),
-  8: SmkCharacter('DK Jr.', 0xFF8D6E63),
-  10: SmkCharacter('Koopa Troopa', 0xFFFDD835),
-  12: SmkCharacter('Toad', 0xFF42A5F5),
-  14: SmkCharacter('Yoshi', 0xFF9CCC65),
+  0: SmkCharacter('Mario', 'M', 0xFFE53935),
+  2: SmkCharacter('Luigi', 'L', 0xFF2E9E44),
+  4: SmkCharacter('Bowser', 'B', 0xFFFB8C00),
+  6: SmkCharacter('Peach', 'P', 0xFFF06292),
+  8: SmkCharacter('DK Jr.', 'DK', 0xFF8D6E63),
+  10: SmkCharacter('Koopa Troopa', 'K', 0xFFFDD835),
+  12: SmkCharacter('Toad', 'T', 0xFF42A5F5),
+  14: SmkCharacter('Yoshi', 'Y', 0xFF9CCC65),
 };
 
 /// Item names at $0D70 (Data Crystal), as in the game.
