@@ -70,8 +70,6 @@ class SmkRacer {
   bool get hasPosition => x != null && y != null;
 }
 
-enum SmkItemState { none, roulette, holding }
-
 class SmkState {
   SmkState(this.v);
 
@@ -104,15 +102,15 @@ class SmkState {
 
   int? get coins => v['coins'];
 
-  SmkItemState? get itemState => switch (v['item_state']) {
-    null => null,
-    160 => SmkItemState.roulette,
-    192 => SmkItemState.holding,
-    _ => SmkItemState.none,
-  };
-
-  /// Name of the item held, or null.
-  String? get item => itemState == SmkItemState.holding ? smkItems[v['item']] : null;
+  /// Item in the player's box: its name, '' for an empty box, or null while
+  /// unknown. $0D70 is 0 for both a Mushroom and no item; $0C69 tells them
+  /// apart (60 empty, Data Crystal).
+  String? get item {
+    final id = v['item'], box = v['item_box'];
+    if (id == null || box == null) return null;
+    if (box == 60) return '';
+    return smkItems[id] ?? '?';
+  }
 
   /// Race time as the game shows it: 1'23"45.
   String? get time {
@@ -134,28 +132,5 @@ class SmkState {
       out.add((x & 0x3FF, y & 0x3FF));
     }
     return out.every((p) => p.$1 == 0 && p.$2 == 0) ? const [] : out;
-  }
-}
-
-/// Road the racers have driven on this course, on a grid of 16-pixel cells
-/// (64 x 64): it draws the course shape as the race goes, without any game
-/// graphics. Cleared when the course changes.
-class SmkTrail {
-  static const cell = 16;
-  static const cells = smkCourseSize ~/ cell;
-
-  int? _course;
-  final visited = <int>{};
-
-  void update(SmkState s) {
-    final course = s.v['course'];
-    if (course != _course) {
-      _course = course;
-      visited.clear();
-    }
-    for (final r in s.racers) {
-      if (!r.hasPosition) continue;
-      visited.add((r.y! ~/ cell) * cells + r.x! ~/ cell);
-    }
   }
 }

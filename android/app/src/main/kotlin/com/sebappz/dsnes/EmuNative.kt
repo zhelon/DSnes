@@ -20,6 +20,16 @@ object EmuNative {
     /** 0 idle, 1 playing, 2 paused. */
     @JvmStatic external fun nativeState(): Int
     @JvmStatic external fun nativeReadWram(offset: Int, length: Int): ByteArray?
+    @JvmStatic external fun nativeSetCrop(
+        y: Int, h: Int, clean: Boolean, hideBg: Int, objPalette: Int, objNameselect: Int, keepColorMath: Boolean,
+    )
+
+    /** Lines of the 224 shown on the top screen (0 = all), for its layout. */
+    @Volatile var cropLines: Int = 0
+
+    /** Called on the main thread when [cropLines] changes (EmulatorActivity). */
+    var onCropChanged: (() -> Unit)? = null
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
     /** RGBA bytes of a rectangle of the last frame, in SNES base pixels. */
     @JvmStatic external fun nativeReadFrame(x: Int, y: Int, w: Int, h: Int): ByteArray?
 
@@ -39,6 +49,23 @@ object EmuNative {
                 val offset = call.argument<Int>("offset") ?: return result.error("bad_args", null, null)
                 val length = call.argument<Int>("length") ?: return result.error("bad_args", null, null)
                 result.success(nativeReadWram(offset, length))
+            }
+            "setCrop" -> {
+                val y = call.argument<Int>("y") ?: 0
+                val h = call.argument<Int>("h") ?: 0
+                nativeSetCrop(
+                    y, h,
+                    call.argument<Boolean>("clean") ?: false,
+                    call.argument<Int>("hideBg") ?: 0,
+                    call.argument<Int>("objPalette") ?: -1,
+                    call.argument<Int>("objNameselect") ?: 0,
+                    call.argument<Boolean>("keepColorMath") ?: true,
+                )
+                if (h != cropLines) {
+                    cropLines = h
+                    main.post { onCropChanged?.invoke() }
+                }
+                result.success(null)
             }
             "readFrame" -> {
                 val x = call.argument<Int>("x") ?: return result.error("bad_args", null, null)

@@ -65,6 +65,8 @@ const Map<String, String> esES = {
   'smk_time': "Tiempo",
   'smk_finished': "Terminada",
   'smk_you': "Tú",
+  'smk_view_normal': "Vista normal",
+  'smk_view_advanced': "Vista avanzada",
   'sm_items': "Ítems",
   'sm_equipment': "Equipo",
   'sm_beams': "Rayos",

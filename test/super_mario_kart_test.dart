@@ -10,7 +10,7 @@ Map<String, int?> race() => {
   'game_type': 0,
   'course': 3,
   'coins': 7,
-  'item_state': 192,
+  'item_box': 0,
   'item': 5,
   'time_min': 1,
   'time_sec': 5,
@@ -57,21 +57,14 @@ void main() {
     expect(s.courseLine, [(100, 100), (900, 100), (900, 900), (100, 900)]);
   });
 
-  test('item roulette and no item', () {
-    expect(SmkState(const {'item_state': 160}).itemState, SmkItemState.roulette);
-    expect(SmkState(const {'item_state': 0, 'item': 3}).item, isNull);
+  test('empty box, Mushroom and unknown item', () {
+    expect(SmkState(const {'item': 0, 'item_box': 60}).item, '');
+    expect(SmkState(const {'item': 0, 'item_box': 52}).item, 'Mushroom');
+    expect(SmkState(const {'item': 4}).item, isNull);
   });
 
   test('time trial races two karts', () {
     expect(SmkState(const {'game_type': 4}).racerCount, 2);
-  });
-
-  test('trail collects driven cells and resets on a new course', () {
-    final t = SmkTrail();
-    t.update(SmkState(race()));
-    expect(t.visited, isNotEmpty);
-    t.update(SmkState({...race(), 'course': 4, for (var i = 0; i < 8; i++) 'racer_x.$i': null}));
-    expect(t.visited, isEmpty);
   });
 
   group('panel pages fit the bottom screen', () {

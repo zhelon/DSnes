@@ -66,6 +66,8 @@ const Map<String, String> ptBR = {
   'smk_time': "Tempo",
   'smk_finished': "Concluída",
   'smk_you': "Você",
+  'smk_view_normal': "Vista normal",
+  'smk_view_advanced': "Vista avançada",
   'sm_items': "Itens",
   'sm_equipment': "Equipamento",
   'sm_beams': "Raios",

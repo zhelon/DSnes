@@ -1,15 +1,19 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
+import '../../bottom/screen_capture_controller.dart';
+import '../../bottom/top_crop_controller.dart';
 
 import '../../ui/app_theme.dart';
 import '../game_profile.dart';
 import 'smk_game.dart';
 
-/// Page shown and the road driven so far. Kept in a controller so both
-/// survive the ~10 Hz rebuilds with new RAM values.
+/// Page shown. Kept in a controller so it survives the ~10 Hz rebuilds with
+/// new RAM values.
 class SmkPanelController extends GetxController {
   final page = 0.obs;
-  final trail = SmkTrail();
 
   static const pages = 2;
 
@@ -36,7 +40,6 @@ class SmkPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = _c;
     final s = SmkState(values);
-    c.trail.update(s);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onHorizontalDragEnd: (d) {
@@ -59,7 +62,7 @@ class SmkPanel extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Expanded(
-                child: page == 0 ? _RadarPage(s: s, trail: c.trail) : _StandingsPage(s: s),
+                child: page == 0 ? _RadarPage(s: s) : _StandingsPage(s: s),
               ),
             ],
           );
@@ -131,15 +134,14 @@ class _Nav extends StatelessWidget {
 
 /// Square radar on the left, the player's race on the right.
 class _RadarPage extends StatelessWidget {
-  const _RadarPage({required this.s, required this.trail});
+  const _RadarPage({required this.s});
   final SmkState s;
-  final SmkTrail trail;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        final side = c.maxHeight < c.maxWidth * 0.62 ? c.maxHeight : c.maxWidth * 0.62;
+        final side = c.maxHeight < c.maxWidth * 0.56 ? c.maxHeight : c.maxWidth * 0.56;
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -152,8 +154,7 @@ class _RadarPage extends StatelessWidget {
                 painter: _RadarPainter(
                   racers: s.racers,
                   line: s.courseLine,
-                  visited: trail.visited,
-                  road: Snes.surfaceHigh,
+                      road: Snes.surfaceHigh,
                   edge: Snes.edge,
                 ),
               ),
@@ -171,32 +172,34 @@ class _RadarPainter extends CustomPainter {
   _RadarPainter({
     required this.racers,
     required this.line,
-    required this.visited,
     required this.road,
     required this.edge,
   });
 
   final List<SmkRacer> racers;
   final List<(int, int)> line;
-  final Set<int> visited;
   final Color road;
   final Color edge;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final k = size.width / smkCourseSize;
-    Offset at(int x, int y) => Offset(x * k, y * k);
-
-    // Road driven so far.
-    final cell = SmkTrail.cell * k;
-    final trailPaint = Paint()..color = road;
-    for (final i in visited) {
-      final x = (i % SmkTrail.cells) * cell, y = (i ~/ SmkTrail.cells) * cell;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(x, y, cell, cell).inflate(cell * 0.6), Radius.circular(cell)),
-        trailPaint,
-      );
+    // Zoom on the course: the bounds of its line (whole map until known),
+    // with room for the karts at the edges.
+    var x0 = 0.0, y0 = 0.0, span = smkCourseSize.toDouble();
+    if (line.length >= 2) {
+      const pad = 48.0;
+      final xs = line.map((q) => q.$1.toDouble()), ys = line.map((q) => q.$2.toDouble());
+      final minX = xs.reduce(math.min) - pad, maxX = xs.reduce(math.max) + pad;
+      final minY = ys.reduce(math.min) - pad, maxY = ys.reduce(math.max) + pad;
+      span = math.max(maxX - minX, maxY - minY);
+      x0 = (minX + maxX - span) / 2;
+      y0 = (minY + maxY - span) / 2;
     }
+    final k = size.width / span;
+    Offset at(int x, int y) => Offset(
+          ((x - x0) * k).clamp(0.0, size.width),
+          ((y - y0) * k).clamp(0.0, size.height),
+        );
 
     // Course line through the checkpoint targets.
     if (line.length >= 2) {
@@ -211,7 +214,7 @@ class _RadarPainter extends CustomPainter {
         Paint()
           ..color = edge
           ..style = PaintingStyle.stroke
-          ..strokeWidth = (36 * k).clamp(6.0, 30.0)
+          ..strokeWidth = (36 * k).clamp(8.0, 34.0)
           ..strokeJoin = StrokeJoin.round,
       );
       // Start: the first checkpoint.
@@ -220,16 +223,16 @@ class _RadarPainter extends CustomPainter {
     }
 
     // Karts, player 1 last so it stays on top.
-    final r = (22 * k).clamp(6.0, 13.0);
+    final r = (30 * k).clamp(11.0, 17.0);
     for (final racer in racers.reversed) {
       if (!racer.hasPosition) continue;
       final o = at(racer.x!, racer.y!);
       final color = racer.character == null ? Colors.grey : Color(racer.character!.color);
       final me = racer.index == 0;
-      canvas.drawCircle(o, me ? r * 1.35 : r, Paint()..color = color);
+      canvas.drawCircle(o, me ? r * 1.45 : r, Paint()..color = color);
       canvas.drawCircle(
         o,
-        me ? r * 1.35 : r,
+        me ? r * 1.45 : r,
         Paint()
           ..color = me ? Colors.white : Colors.black.withValues(alpha: 0.7)
           ..style = PaintingStyle.stroke
@@ -239,7 +242,7 @@ class _RadarPainter extends CustomPainter {
       final tp = TextPainter(
         text: TextSpan(
           text: label,
-          style: TextStyle(color: Colors.black, fontSize: (me ? r * 1.35 : r) * 1.15, fontWeight: FontWeight.w900),
+          style: TextStyle(color: Colors.black, fontSize: (me ? r * 1.45 : r) * 1.15, fontWeight: FontWeight.w900),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -258,16 +261,171 @@ class _RaceInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = s.player;
+    final item = switch (s.item) {
+      null => '?',
+      '' => '—',
+      final name => name,
+    };
+    const gap = SizedBox(height: 8, width: 8);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(flex: 6, child: _PositionTile(s: s, item: item)),
+        gap,
+        Expanded(
+          flex: 3,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _Tile(
+                  label: 'smk_lap'.tr,
+                  value: p.finished ? 'smk_finished'.tr : '${_n(p.lap)}/$smkLaps',
+                ),
+              ),
+              gap,
+              Expanded(
+                child: _Tile(label: 'smk_coins'.tr, value: _n(s.coins), color: Snes.yellow),
+              ),
+            ],
+          ),
+        ),
+        gap,
+        Expanded(flex: 4, child: _Tile(label: 'smk_time'.tr, value: s.time ?? '?')),
+        if (Get.isRegistered<TopCropController>()) ...[gap, const _CropToggle()],
+      ],
+    );
+  }
+}
+
+/// The player's place, large, with their character, and their item beside
+/// it: the game's own item box when the in-app emulator gives it, else its
+/// name.
+class _PositionTile extends StatelessWidget {
+  const _PositionTile({required this.s, required this.item});
+  final SmkState s;
+  final String item;
+
+  @override
+  Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final p = s.player;
-    final item = switch (s.itemState) {
-      null => '?',
-      SmkItemState.roulette => '…',
-      SmkItemState.none => '—',
-      SmkItemState.holding => s.item ?? '?',
-    };
-    Widget stat(String label, String value, {Color? color, double? size}) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+    // With no item the game's box shows the lap number: keep the picture for
+    // items only.
+    final box = s.item == null || s.item == '' ? null : _itemBox(s);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      decoration: Snes.panel(),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            flex: 5,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(color: _colorOf(p), shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        p.character?.name ?? '?',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.bottomLeft,
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: _n(p.rank),
+                            style: const TextStyle(fontSize: 64, height: 1, color: SmkPanel.accent),
+                          ),
+                          TextSpan(
+                            text: ' / ${s.racerCount}',
+                            style: TextStyle(fontSize: 26, color: Snes.muted),
+                          ),
+                        ],
+                      ),
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          VerticalDivider(width: 20, thickness: 1, color: Snes.edge),
+          Expanded(
+            flex: 4,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'smk_item'.tr.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.labelSmall?.copyWith(color: Snes.muted, letterSpacing: 1.1, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Expanded(child: Center(child: box ?? const SizedBox.shrink())),
+                const SizedBox(height: 2),
+                Text(
+                  item,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: (box == null ? t.titleMedium : t.labelMedium)?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The game's own item box (roulette and held item), copied from the game
+/// picture by the in-app emulator; null with RetroArch or before a capture.
+Widget? _itemBox(SmkState s) {
+  if (!Get.isRegistered<ScreenCaptureController>()) return null;
+  final capture = Get.find<ScreenCaptureController>();
+  return Obx(() {
+    final img = capture.image('item_box', s.v);
+    if (img == null) return const SizedBox.shrink();
+    return AspectRatio(
+      aspectRatio: img.width / img.height,
+      child: RawImage(image: img, fit: BoxFit.fill, filterQuality: FilterQuality.none),
+    );
+  });
+}
+
+/// One race figure: small label over a value that shrinks to fit.
+class _Tile extends StatelessWidget {
+  const _Tile({required this.label, required this.value, this.color});
+  final String label;
+  final String value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+      decoration: Snes.panel(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -275,62 +433,56 @@ class _RaceInfo extends StatelessWidget {
             label.toUpperCase(),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: t.labelSmall?.copyWith(color: Snes.muted, letterSpacing: 1.2, fontWeight: FontWeight.w700),
+            style: t.labelSmall?.copyWith(color: Snes.muted, letterSpacing: 1.1, fontWeight: FontWeight.w700),
           ),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: color, fontSize: size),
+          Expanded(
+            child: Row(
+              children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        color: color ?? Snes.text,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-      decoration: Snes.panel(),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.topLeft,
-        child: SizedBox(
-          width: 150,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(color: _colorOf(p), shape: BoxShape.circle),
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      p.character?.name ?? '?',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.titleSmall,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              stat(
-                'smk_position'.tr,
-                p.rank == null ? '?' : '${p.rank} / ${s.racerCount}',
-                color: SmkPanel.accent,
-                size: 30,
-              ),
-              stat('smk_lap'.tr, p.finished ? 'smk_finished'.tr : '${_n(p.lap)} / $smkLaps'),
-              stat('smk_item'.tr, item),
-              stat('smk_coins'.tr, _n(s.coins), color: const Color(0xFFFFC83D)),
-              stat('smk_time'.tr, s.time ?? '?'),
-            ],
+  }
+}
+
+/// Switches between the advanced view (top screen: race view only, without
+/// the game's own HUD) and the normal, whole picture.
+class _CropToggle extends StatelessWidget {
+  const _CropToggle();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<TopCropController>();
+    return Obx(() => SizedBox(
+          width: double.infinity,
+          child: FilledButton.tonalIcon(
+            onPressed: c.toggle,
+            icon: Icon(c.enabled.value ? Icons.crop_free : Icons.auto_awesome, size: 18),
+            label: Text(
+              c.enabled.value ? 'smk_view_normal'.tr : 'smk_view_advanced'.tr,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-        ),
-      ),
-    );
+        ));
   }
 }
 

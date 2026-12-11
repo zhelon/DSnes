@@ -21,6 +21,28 @@
       "E"
     ]
   },
+  "topCrop": {
+    "_comment": "Advanced view. While racing, the top screen shows only the race view (base lines 0-106); the course map below it is replaced by the radar on the bottom screen. Measured on a 1P Grand Prix frame from the built-in emulator (black band at lines 107-114).",
+    "y": 0,
+    "h": 107,
+    "hide": {
+      "_comment": "HUD shown on the bottom screen panel instead, found by redrawing a 1P race frame on the AYN Thor without one PPU layer or sprite group at a time: the time and item box are BG2 on the mode 0 sky lines (the hills and trees are BG3/BG4); lives and coins are 8x8 sprites with palette 4 from the first name table (karts use palettes 0-3, and ROUND/GIVE UP text the second name table); the big place number is drawn with color math on the mode 7 lines.",
+      "bgMode0": 2,
+      "objPalette": 4,
+      "objNameselect": 0,
+      "colorMathMode7": true
+    }
+  },
+  "screen": {
+    "_comment": "SNES base pixels (256x224); picture areas, not RAM addresses. Captured from the game picture with its HUD (the advanced view hides it on the top screen).",
+    "item_box": {
+      "x": 149,
+      "y": 6,
+      "w": 22,
+      "h": 16,
+      "source": "Measured pixel by pixel on a 1P race frame from the built-in emulator on the AYN Thor (normal view): the item box (BG2) has a white frame at x 149-170, y 6-21, inside a black outline with rounded corners; this is the frame and its inside, without the sky around it. With no item the box shows the lap number, so the panel shows the picture only while an item is held."
+    }
+  },
   "watch": [
     {
       "id": "game_mode",
@@ -55,11 +77,11 @@
       "source": "https://web.archive.org/web/20260131085259/https://datacrystal.tcrf.net/wiki/Super_Mario_Kart/RAM_map ($0D70 item: 0 mushroom, 1 feather, 2 star, 3 banana, 4 green shell, 5 red shell, 7 coin, 8 lightning); https://github.com/Sheepsody/Batched-Impala-PyTorch/blob/2de12f14e7c33458a4af742b8cb7bc7416c0c68e/SuperMarioKart-Snes/README.md#L70-L71; https://github.com/timmcca-be/Mario-Kart-AI/blob/aee43951736a6bffc1f7a518cde803fb4a4a3d52/SMKScreen.lua#L172-L174"
     },
     {
-      "id": "item_state",
-      "address": "0x7E0C71",
+      "id": "item_box",
+      "address": "0x7E0C69",
       "decoder": "u8",
-      "todo": "Single source",
-      "source": "https://github.com/redingd/CSC425-SuperMariokartAITraining/blob/8c603848cdeb1027635b97a01ce353150fc8d638/Integration/aiSegments/RAM_Mappings.txt#L15-L16, #L43 (0 none, 160 roulette, 192 holding an item)"
+      "todo": "Single source; on the AYN Thor, $0C71 (item state) stayed 0 while a Green Shell was held, so the item box is read from here",
+      "source": "https://web.archive.org/web/20260131085259/https://datacrystal.tcrf.net/wiki/Super_Mario_Kart/RAM_map ($0C69 with $0D70: 60 = no item, 52 = Mushroom)"
     },
     {
       "id": "time_cs",

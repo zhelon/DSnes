@@ -34,6 +34,8 @@
 #include "target-libretro/libretro.h"
 
 extern "C" const unsigned char* dsnes_wram();
+extern "C" void dsnes_clean_top(int lines, int hideBg, int objPalette, int objNameselect,
+                                bool keepColorMath);
 extern "C" unsigned dsnes_wram_size();
 
 #define LOG_TAG "DSnesEmu"
@@ -54,6 +56,13 @@ std::thread g_thread;
 std::mutex g_windowMutex;
 ANativeWindow* g_window = nullptr;
 int g_windowW = 0, g_windowH = 0;
+// Top-screen crop in base lines (of 224): only lines [g_cropY, g_cropY +
+// g_cropH) are shown, e.g. the race view of a split-screen game whose other
+// half DSnes draws on the bottom screen. 0 = whole picture.
+std::atomic<int> g_cropY{0}, g_cropH{0};
+// HUD hidden in the cropped lines (see top_clean.cpp); set with the crop.
+std::atomic<bool> g_cleanOn{false}, g_cleanKeepMath{true};
+std::atomic<int> g_cleanBg{0}, g_cleanObjPalette{-1}, g_cleanObjName{0};
 
 // Stats, read from Kotlin.
 std::atomic<float> g_fps{0};          // frames presented per second
@@ -291,48 +300,64 @@ std::mutex g_frameMutex;
 std::vector<uint32_t> g_frame;
 int g_frameBufW = 0, g_frameBufH = 0;
 
+// One row of the core's picture as RGBA (memory order).
+void convertRow(const uint8_t* row, uint32_t* dst, unsigned width) {
+  if (g_pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888) {
+    auto* src = reinterpret_cast<const uint32_t*>(row);
+    for (unsigned x = 0; x < width; ++x) {
+      uint32_t p = src[x];
+      dst[x] = 0xff000000u | ((p & 0xff) << 16) | (p & 0xff00) | ((p >> 16) & 0xff);
+    }
+  } else {
+    auto* src = reinterpret_cast<const uint16_t*>(row);
+    for (unsigned x = 0; x < width; ++x) dst[x] = toRgba(src[x]);
+  }
+}
+
 void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitch) {
   if (!data || g_skipOutput) return;  // duplicate or fast-forward frame: keep the last one
   g_frameW = (int)width;
   g_frameH = (int)height;
 
+  // The whole game picture, HUD included, for the bottom screen's regions.
   {
     std::lock_guard<std::mutex> lock(g_frameMutex);
     g_frame.resize((size_t)width * height);
     g_frameBufW = (int)width;
     g_frameBufH = (int)height;
     for (unsigned y = 0; y < height; ++y) {
-      const uint8_t* row = static_cast<const uint8_t*>(data) + y * pitch;
-      uint32_t* dst = g_frame.data() + (size_t)y * width;
-      if (g_pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888) {
-        auto* src = reinterpret_cast<const uint32_t*>(row);
-        for (unsigned x = 0; x < width; ++x) {
-          uint32_t p = src[x];
-          dst[x] = 0xff000000u | ((p & 0xff) << 16) | (p & 0xff00) | ((p >> 16) & 0xff);
-        }
-      } else {
-        auto* src = reinterpret_cast<const uint16_t*>(row);
-        for (unsigned x = 0; x < width; ++x) dst[x] = toRgba(src[x]);
-      }
+      convertRow(static_cast<const uint8_t*>(data) + y * pitch, g_frame.data() + (size_t)y * width, width);
+    }
+  }
+
+  // Crop lines are base (224-line) units; interlaced frames have twice as many.
+  unsigned scale = height >= 400 ? 2 : 1;
+  unsigned top = 0, rows = height;
+  int cy = g_cropY.load(), ch = g_cropH.load();
+  if (ch > 0 && (unsigned)(cy + ch) * scale <= height) {
+    top = (unsigned)cy * scale;
+    rows = (unsigned)ch * scale;
+    // Advanced view: redraw the shown lines without the game's HUD (it is on
+    // the bottom screen). This rewrites the core's picture behind data.
+    if (g_cleanOn.load()) {
+      dsnes_clean_top(cy + ch, g_cleanBg.load(), g_cleanObjPalette.load(), g_cleanObjName.load(),
+                      g_cleanKeepMath.load());
     }
   }
 
   std::lock_guard<std::mutex> lock(g_windowMutex);
   if (!g_window) return;
-  if ((int)width != g_windowW || (int)height != g_windowH) {
-    ANativeWindow_setBuffersGeometry(g_window, (int32_t)width, (int32_t)height,
+  if ((int)width != g_windowW || (int)rows != g_windowH) {
+    ANativeWindow_setBuffersGeometry(g_window, (int32_t)width, (int32_t)rows,
                                      WINDOW_FORMAT_RGBX_8888);
     g_windowW = (int)width;
-    g_windowH = (int)height;
+    g_windowH = (int)rows;
   }
   ANativeWindow_Buffer buf;
   if (ANativeWindow_lock(g_window, &buf, nullptr) != 0) return;
-  {
-    std::lock_guard<std::mutex> frameLock(g_frameMutex);
-    for (unsigned y = 0; y < height && (int)y < buf.height; ++y) {
-      memcpy(static_cast<uint32_t*>(buf.bits) + y * buf.stride,
-             g_frame.data() + (size_t)y * width, width * sizeof(uint32_t));
-    }
+  for (unsigned y = 0; y < rows && (int)y < buf.height; ++y) {
+    convertRow(static_cast<const uint8_t*>(data) + (top + y) * pitch,
+               static_cast<uint32_t*>(buf.bits) + y * buf.stride, width);
   }
   ANativeWindow_unlockAndPost(g_window);
 }
@@ -474,6 +499,9 @@ JNIEXPORT jboolean JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeStart(JNIEnv* env, jclass, jstring rom,
                                                     jstring saveDir, jstring systemDir) {
   if (g_running || g_thread.joinable()) return JNI_FALSE;
+  g_cropY = 0;
+  g_cropH = 0;
+  g_cleanOn = false;
   auto str = [env](jstring s) {
     const char* c = env->GetStringUTFChars(s, nullptr);
     std::string out(c);
@@ -568,6 +596,22 @@ Java_com_sebappz_dsnes_EmuNative_nativeState(JNIEnv*, jclass) {
 // Copies work RAM [offset, offset + length) (clamped to 128 KiB). The core
 // writes it concurrently; a torn multi-byte value is possible, as with
 // RetroArch's network reads.
+// Sets the top-screen crop (base lines; h = 0 shows the whole picture) and
+// which HUD parts to hide in it (see top_clean.cpp).
+JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeSetCrop(JNIEnv*, jclass, jint y, jint h, jboolean clean,
+                                              jint hideBg, jint objPalette, jint objNameselect,
+                                              jboolean keepColorMath) {
+  g_cleanOn = false;
+  g_cleanBg = hideBg;
+  g_cleanObjPalette = objPalette;
+  g_cleanObjName = objNameselect;
+  g_cleanKeepMath = keepColorMath;
+  g_cropY = y < 0 ? 0 : y;
+  g_cropH = h < 0 ? 0 : h;
+  g_cleanOn = clean && h > 0;
+}
+
 JNIEXPORT jbyteArray JNICALL
 Java_com_sebappz_dsnes_EmuNative_nativeReadWram(JNIEnv* env, jclass, jint offset, jint length) {
   if (g_state.load() != 1) return nullptr;

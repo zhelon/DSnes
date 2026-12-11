@@ -66,6 +66,8 @@ const Map<String, String> enUS = {
   'smk_time': "Time",
   'smk_finished': "Finished",
   'smk_you': "You",
+  'smk_view_normal': "Normal view",
+  'smk_view_advanced': "Advanced view",
   'sm_items': "Items",
   'sm_equipment': "Equipment",
   'sm_beams': "Beams",

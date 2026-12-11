@@ -66,6 +66,8 @@ const Map<String, String> frFR = {
   'smk_time': "Temps",
   'smk_finished': "Terminée",
   'smk_you': "Vous",
+  'smk_view_normal': "Vue normale",
+  'smk_view_advanced': "Vue avancée",
   'sm_items': "Objets",
   'sm_equipment': "Équipement",
   'sm_beams': "Rayons",
