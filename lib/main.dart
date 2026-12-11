@@ -41,7 +41,15 @@ Future<void> main() async {
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: Snes.theme(),
     // Gamepad navigation with the user's button mapping.
-    builder: (_, child) => ControlsShortcuts(child: child ?? const SizedBox.shrink()),
+    // The system bars are hidden (MainActivity), so app bars would touch the
+    // top edge of the screen: keep a little room above them.
+    builder: (_, child) => ColoredBox(
+      color: Snes.bg,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: ControlsShortcuts(child: child ?? const SizedBox.shrink()),
+      ),
+    ),
     initialRoute: '/',
     getPages: [
       GetPage(name: '/', page: () => const LibraryPage(), binding: LibraryBinding()),

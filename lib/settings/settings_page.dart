@@ -42,7 +42,7 @@ class SettingsPage extends GetView<SettingsController> {
       appBar: AppBar(
         toolbarHeight: 52,
         title: AppTitle(subtitle: 'settings'.tr),
-        actions: const [KofiButton()],
+        actions: const [KofiButton(), SizedBox(width: 12)],
       ),
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -365,49 +365,121 @@ class _DevSettings extends GetView<SettingsController> {
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
     return Obx(() {
       final c = controller.settings.config.value;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: c.devMode,
-            onChanged: controller.setDevMode,
-            title: Text('dev_mode'.tr),
-            subtitle: Text('dev_mode_desc'.tr),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: c.showEmuStats,
-            onChanged: controller.setShowEmuStats,
-            title: Text('emu_stats'.tr),
-            subtitle: Text('emu_stats_desc'.tr),
-          ),
-          Row(children: [
-            Expanded(
-              child: TextField(
-                controller: controller.hexStartCtrl,
-                decoration: InputDecoration(
-                    labelText: 'hex_start'.tr, prefixText: '\$'),
+          Text('dev_intro'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
+          const SizedBox(height: 16),
+          _DevCard(
+            icon: Icons.memory_rounded,
+            title: 'dev_ram_viewer'.tr,
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: c.devMode,
+                onChanged: controller.setDevMode,
+                title: Text('dev_mode'.tr),
+                subtitle: Text('dev_mode_desc'.tr),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(
-                controller: controller.hexLengthCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: 'hex_length'.tr),
+              const SizedBox(height: 8),
+              AnimatedOpacity(
+                duration: const Duration(milliseconds: 150),
+                opacity: c.devMode ? 1 : 0.4,
+                child: IgnorePointer(
+                  ignoring: !c.devMode,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('dev_hex_range'.tr, style: t.titleSmall),
+                      const SizedBox(height: 4),
+                      Text('dev_hex_range_desc'.tr,
+                          style: t.bodySmall?.copyWith(color: Snes.muted)),
+                      const SizedBox(height: 14),
+                      Row(children: [
+                        Expanded(
+                          child: TextField(
+                            controller: controller.hexStartCtrl,
+                            decoration: InputDecoration(
+                              labelText: 'hex_start'.tr,
+                              prefixText: '\$',
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: controller.hexLengthCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: 'hex_length'.tr,
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        FilledButton.tonalIcon(
+                          onPressed: controller.saveHexRange,
+                          icon: const Icon(Icons.save_rounded, size: 18),
+                          label: Text('save'.tr),
+                        ),
+                      ]),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            FilledButton.tonal(
-                onPressed: controller.saveHexRange, child: Text('save'.tr)),
-          ]),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _DevCard(
+            icon: Icons.speed_rounded,
+            title: 'emulator'.tr,
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: c.showEmuStats,
+                onChanged: controller.setShowEmuStats,
+                title: Text('emu_stats'.tr),
+                subtitle: Text('emu_stats_desc'.tr),
+              ),
+            ],
+          ),
         ],
       );
     });
   }
+}
+
+/// Titled group of developer options.
+class _DevCard extends StatelessWidget {
+  const _DevCard({required this.icon, required this.title, required this.children});
+  final IconData icon;
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+        decoration: Snes.panel(color: Snes.surface),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Icon(icon, color: Snes.lavender, size: 22),
+              const SizedBox(width: 10),
+              Text(title, style: Theme.of(context).textTheme.titleMedium),
+            ]),
+            const SizedBox(height: 6),
+            ...children,
+          ],
+        ),
+      );
 }
 
 class _LibrarySettings extends GetView<SettingsController> {
