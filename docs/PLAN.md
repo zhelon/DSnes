@@ -1,0 +1,92 @@
+# DSnes roadmap
+
+## Phase 1: Secondary screen + RetroArch spike *(in progress)*
+
+Goal: prove that the bottom screen can show live RAM from a game running in RetroArch on the top screen, without taking input away from RetroArch.
+
+- [x] Flutter app (Android only), GetX, en/es/fr/pt translations.
+- [x] RetroArch UDP client (`VERSION`, `GET_STATUS`, `READ_CORE_MEMORY`, falling back to `READ_CORE_RAM`), with replies checked against `command.c`.
+- [x] Native `Presentation` hosting a second FlutterEngine (`bottomScreenMain`).
+- [x] Two window hosts: an activity Presentation and a foreground service with an overlay window.
+- [x] Bottom-screen DEV mode: connection, detected game, and a live hex viewer.
+- [ ] **Verify on the AYN Thor** (see "Open questions").
+
+### Network command format (verified in source, not yet on a device)
+
+Checked against RetroArch `command.c` at **v1.22.2** (the latest stable release) and at **master** (late 2026). The two differ:
+
+| Command | v1.22.2 | master |
+|---|---|---|
+| `GET_STATUS` | `GET_STATUS PLAYING super_nes,<file name>,crc32=<hex>`. The crc is `%lx`, so it is not zero padded. | Same, but **without** `,crc32=` |
+| `READ_CORE_MEMORY a n` | One range. The reply may be silently shorter than asked. A malformed request gets **no reply**. | Several `a n` pairs, one line each, plus an optional `TRUNCATED n` line. A malformed request gets `READ_CORE_MEMORY ERROR …` |
+| Error | `READ_CORE_MEMORY <a> -1 no memory map defined` (also `no descriptor for address`, `no data for descriptor`) | Same `-1` form |
+| `READ_CORE_RAM a n` | Uses RetroAchievements addresses (SNES WRAM = `0x000000–0x01FFFF`). Returns `-1` when no achievement memory is available. | Same |
+
+DSnes sends only the subset both versions accept: one range per request, at most 1024 bytes. Because master dropped the crc32, game detection falls back to the file name.
+
+### Focus and input
+
+The Presentation window sets `FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCH_MODAL | FLAG_KEEP_SCREEN_ON`.
+
+* `NOT_FOCUSABLE`: Android 10+ keeps a single global focused window unless the device turns on per-display focus. A focusable window on the bottom screen would take focus, and with it the gamepad, as soon as it was touched. A non-focusable window still gets touches.
+* `NOT_TOUCH_MODAL`: touches outside the window go to whatever is behind it.
+* Emulator (Android 17 image, simulated 1080×1240 overlay display, 2026-12-10): with the bottom screen showing in either mode, `dumpsys window` shows `mCurrentFocus` on the top-display app (the launcher), never on the DSnes window. There was no gamepad or RetroArch in this test.
+* Results on the Thor: **TODO**. Record here whether RetroArch keeps the gamepad (1) while the bottom screen is shown, (2) after touching the bottom screen, and (3) in both window modes.
+
+### Window modes
+
+* **Service (default)**: a foreground service adds a `TYPE_APPLICATION_OVERLAY` window to the bottom display through `createWindowContext`. It needs "Display over other apps".
+  * This is not a `Presentation`. A Presentation from a service fails on Android 11+ with `IllegalArgumentException: Window type mismatch. Window Context's window type is 2037, while LayoutParams' type is set to 2038` (seen on the emulator), because the Presentation's window context is fixed to `TYPE_PRESENTATION`.
+  * Emulator: it stays visible and keeps polling after HOME sends DSnes to the background. **TODO: verify on the Thor (Android 13).**
+* **Activity**: a real `android.app.Presentation` owned by `MainActivity`.
+  * Emulator (Android 17): it also stayed visible after HOME (`ty=PRESENTATION isVisible=true`, while the activity window was `isVisible=false`).
+  * Older Android versions hide activity-owned windows when the activity stops, so **verify on the Thor (Android 13)**. If it stays visible there too, it is the simpler choice because it needs no overlay permission.
+
+## Phase 2: Profile engine + RAM viewer
+
+- [x] Skeleton: `GameProfile` (detection by crc32 or name, watched addresses, decoders), JSON assets, a per-game widget registry, block planner (nearby addresses become one read), ~10 Hz polling.
+- [ ] RAM search tools on the DEV screen: snapshot/compare (changed, unchanged, increased, decreased), a list of pinned addresses, and copy-as-JSON.
+- [ ] Tune the poll rate and measure latency on the Thor (round-trip ms is shown on the DEV screen).
+- [ ] Change detection, so values that did not change do not rebuild widgets.
+
+## Phase 3: Profiles DKC2 → DKC1 → DKC3
+
+For each game:
+1. Collect candidate addresses from verifiable sources: RetroAchievements code notes, Data Crystal RAM maps, and TCRF.
+2. Confirm each one with the DEV viewer while playing. Record the source in the JSON `source` field.
+3. Add the crc32 values for the common dumps (USA, EUR, JPN, revisions).
+4. Design the panel for the 1080×1240 screen, with true black backgrounds for AMOLED.
+
+* **DKC2**: KONG letters, DK Coin, Bonus done/total, Kremkoins, checkpoint, level progress. Profile scaffold exists; every address is still TODO.
+* **DKC1**: KONG letters, animal tokens, bonus rooms. *No DK Coin.*
+* **DKC3**: KONG letters, DK Coin, Bonus/Bear Coins, level progress.
+
+## Phase 4: International Superstar Soccer Deluxe
+
+- [ ] Find the X/Y positions of the 22 players and the ball in RAM, plus team, formation and score.
+- [ ] Pitch minimap (scaled pitch, players coloured by team, ball, active player).
+- [ ] Formation view and match stats.
+- [ ] Likely needs a higher poll rate (15–30 Hz) and multi-range reads.
+
+## Phase 5 (optional): In-app emulator
+
+Replace RetroArch with our own libretro core, loaded through the NDK and called through Dart FFI, behind the same `MemorySource` interface. Profiles stay unchanged.
+
+* Use a **GPL-compatible** core only: **bsnes** (GPLv3) or **Mesen2** (GPLv3).
+* **Do NOT link Snes9x.** Its non-commercial license is incompatible with the GPL.
+* Benefits: direct memory pointers (no UDP), both screens under our control, and no network-commands setup.
+
+## Phase 6: Release
+
+- [ ] Signed APKs on **GitHub Releases** (CI workflow).
+- [ ] Maybe **F-Droid** (reproducible build, no proprietary dependencies).
+- [ ] Store listing text in en/es/fr/pt. Do not use console trademarks in the app name.
+
+## Open questions
+
+1. Does the Thor report its bottom screen as `DISPLAY_CATEGORY_PRESENTATION`, or only as a non-default display?
+2. Does the service/overlay mode stay visible while RetroArch is in front? Does the activity mode disappear?
+3. Does RetroArch keep the gamepad with each set of window flags?
+4. Do RetroArch Android builds answer network commands on 127.0.0.1? Which version does the Thor ship with?
+5. What system id does `GET_STATUS` report for snes9x/bsnes? (`super_nes` is expected from core info but not yet seen on a device.)
+6. Do the bottom screen's 60 Hz refresh rate and the extra engine affect RetroArch's performance on the top screen?
