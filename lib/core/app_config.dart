@@ -21,6 +21,8 @@ class AppConfig {
     this.corePath,
     this.downloadCovers = true,
     this.autoShowBottom = true,
+    this.raUser,
+    this.raApiKey,
   });
 
   final String host;
@@ -62,6 +64,14 @@ class AppConfig {
 
   /// Show the bottom screen when a game is launched from the library.
   final bool autoShowBottom;
+
+  /// RetroAchievements username and web API key (read-only progress). The
+  /// password is never stored: achievements are awarded by RetroArch.
+  final String? raUser;
+  final String? raApiKey;
+
+  bool get hasRetroAchievements =>
+      (raUser?.isNotEmpty ?? false) && (raApiKey?.isNotEmpty ?? false);
 
   static const knownCores = [
     'snes9x',
@@ -110,7 +120,17 @@ class AppConfig {
         corePath: corePath ?? this.corePath,
         downloadCovers: downloadCovers ?? this.downloadCovers,
         autoShowBottom: autoShowBottom ?? this.autoShowBottom,
+        raUser: raUser,
+        raApiKey: raApiKey,
       );
+
+  /// Sets or clears (null/empty) the RetroAchievements account.
+  AppConfig withRetroAchievements(String? user, String? apiKey) =>
+      AppConfig.fromJson({
+        ...toJson(),
+        'raUser': (user?.trim().isEmpty ?? true) ? null : user!.trim(),
+        'raApiKey': (apiKey?.trim().isEmpty ?? true) ? null : apiKey!.trim(),
+      });
 
   /// Changes the ROM folder; [path] may legitimately be null (no filesystem
   /// path), which [copyWith] cannot express.
@@ -146,6 +166,8 @@ class AppConfig {
         'corePath': corePath,
         'downloadCovers': downloadCovers,
         'autoShowBottom': autoShowBottom,
+        'raUser': raUser,
+        'raApiKey': raApiKey,
       };
 
   factory AppConfig.fromJson(Map<String, dynamic> j) {
@@ -171,6 +193,8 @@ class AppConfig {
       corePath: j['corePath'] as String?,
       downloadCovers: j['downloadCovers'] as bool? ?? d.downloadCovers,
       autoShowBottom: j['autoShowBottom'] as bool? ?? d.autoShowBottom,
+      raUser: j['raUser'] as String?,
+      raApiKey: j['raApiKey'] as String?,
     );
   }
 
