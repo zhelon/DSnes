@@ -68,6 +68,11 @@ class LibraryBridge(private val activity: Activity) {
                     activity.contentResolver.openInputStream(Uri.parse(uri))?.use { it.readBytes() }
                 }
             }
+            "hashRom" -> {
+                val uri = call.argument<String>("uri") ?: return result.error("bad_args", null, null)
+                val zip = call.argument<Boolean>("zip") ?: false
+                background(result) { hashRom(Uri.parse(uri), zip) }
+            }
             "retroArchPackages" -> result.success(installedRetroArch())
             "launch" -> result.success(launch(call))
             else -> result.notImplemented()
@@ -198,6 +203,20 @@ class LibraryBridge(private val activity: Activity) {
         }
     } catch (e: Exception) {
         Log.w(TAG, "Could not read zip $uri", e)
+        null
+    }
+
+    /** RetroAchievements hash (see [RomHash]); null when unreadable. */
+    private fun hashRom(uri: Uri, zip: Boolean): String? = try {
+        val cr = activity.contentResolver
+        if (zip) {
+            cr.openInputStream(uri)?.use { RomHash.snesInZip(it.buffered()) }
+        } else {
+            val size = cr.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
+            if (size < 0) null else cr.openInputStream(uri)?.use { RomHash.snes(it.buffered(), size) }
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "Could not hash $uri", e)
         null
     }
 
