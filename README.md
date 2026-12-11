@@ -16,11 +16,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/dual-screen-issd.jpg" width="400" alt="ISS Deluxe on the top screen, live scoreboard and radar on the bottom screen">
-  <img src="docs/images/dual-screen-super-metroid.jpg" width="400" alt="Super Metroid on the top screen, energy, ammo and the explored map on the bottom screen">
+  <img src="docs/images/dual-screen-issd.jpg" width="270" alt="ISS Deluxe on the top screen, live scoreboard and radar on the bottom screen">
+  <img src="docs/images/dual-screen-super-metroid.jpg" width="270" alt="Super Metroid on the top screen, energy, ammo and the explored map on the bottom screen">
+  <img src="docs/images/dual-screen-super-mario-kart.jpg" width="270" alt="Super Mario Kart race view on the top screen, course radar, place, item, lap, coins and time on the bottom screen">
 </p>
 
-The game runs on the top screen. DSnes reads the game's memory live and fills the bottom screen with things the game never had room for: a full-pitch radar for football, the explored map, items and bosses for Super Metroid, KONG letters, DK Coins and bonus rooms for Donkey Kong Country, your RetroAchievements, and more.
+The game runs on the top screen. DSnes reads the game's memory live and fills the bottom screen with things the game never had room for: a full-pitch radar for football, a live course radar with your place and item for Super Mario Kart, the explored map, items and bosses for Super Metroid, KONG letters, DK Coins and bonus rooms for Donkey Kong Country, your RetroAchievements, and more.
 
 Built for the **AYN Thor**, which has a 1920×1080 AMOLED on top and a 1080×1240 AMOLED below. Other Android devices with a second display should work too.
 
@@ -31,6 +32,8 @@ Built for the **AYN Thor**, which has a 1920×1080 AMOLED on top and a 1080×124
   - the built-in emulator (bsnes);
   - RetroArch, which DSnes talks to over its network commands.
 - **Fast-forward:** hold R2 in the built-in emulator to play at double speed.
+- **Advanced view** for split-screen games (Super Mario Kart): the top screen shows only the race, without the game's HUD, and the bottom screen shows the rest.
+- **Swap screens** for devices whose main display is the lower one, such as the AYANEO Pocket DS.
 - **Game library** with box art, search, a "compatible only" filter, renaming, and a core choice per game. It also marks soft patches and MSU-1 packs.
 - **RetroAchievements tab** on the bottom screen, showing your progress in the running game.
 - **Controller setup:** test every button and remap it for DSnes and its built-in emulator.
@@ -42,6 +45,7 @@ Built for the **AYN Thor**, which has a 1920×1080 AMOLED on top and a 1080×124
 
 | Game | Bottom screen |
 |---|---|
+| Super Mario Kart | A live radar of the course with every kart, your place with the item you hold, lap, coins and race time, and the standings. In the built-in emulator, the advanced view moves the game's HUD from the top screen to this panel |
 | Super Metroid | Three pages: the explored map of the current area with Samus' position and a compact HUD (energy tanks, reserve, ammo, area, time); item % and every item and beam, found, switched off or missing; bosses and mini-bosses |
 | International Superstar Soccer Deluxe | Scoreboard with the game's own flags, clock, and a radar with all 22 players and the ball |
 | Donkey Kong Country 2 | Progress per world and level: bonus barrels, DK Coins, KONG letters, Kremkoins, Banana Coins and lives |
@@ -117,7 +121,7 @@ DSnes is an independent project. It is not affiliated with any console maker or 
 
 ## En español
 
-**DSnes** le da a tus juegos de SNES una segunda pantalla en consolas Android de doble pantalla, como la AYN Thor. El juego corre arriba. Abajo, DSnes muestra en vivo lo que lee de la memoria del juego: un radar con los 22 jugadores en ISS Deluxe; letras KONG, DK Coins y salas bonus en Donkey Kong Country; tus logros de RetroAchievements; y más.
+**DSnes** le da a tus juegos de SNES una segunda pantalla en consolas Android de doble pantalla, como la AYN Thor. El juego corre arriba. Abajo, DSnes muestra en vivo lo que lee de la memoria del juego: un radar con los 22 jugadores en ISS Deluxe; el circuito con todos los karts, tu posición y tu ítem en Super Mario Kart; el mapa explorado en Super Metroid; letras KONG, DK Coins y salas bonus en Donkey Kong Country; tus logros de RetroAchievements; y más.
 
 1. Descarga el APK desde [Releases](https://github.com/zhelon/DSnes/releases) e instálalo.
 2. Abre DSnes y da el permiso **Mostrar sobre otras apps**.
