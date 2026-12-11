@@ -7,18 +7,25 @@ import 'package:url_launcher/url_launcher.dart';
 /// from the US buttons, and red / yellow / green / blue from the four face
 /// buttons of the Japanese and European models.
 ///
-/// Dark backgrounds suit the AMOLED panels of the target handhelds.
+/// Dark backgrounds (the default) suit the AMOLED panels of the target
+/// handhelds; [light] switches the neutral colours to a light variant.
 abstract final class Snes {
+  /// Set from `AppConfig.lightTheme` before building; after a change the app
+  /// is rebuilt (`Get.forceAppUpdate`), since widgets read these directly.
+  static bool light = false;
+
   // Shell.
-  static const bg = Color(0xFF16151A);
-  static const surface = Color(0xFF221F27);
-  static const surfaceHigh = Color(0xFF2D2A34);
-  static const edge = Color(0xFF3F3B48);
+  static Color get bg => light ? const Color(0xFFF3F2F7) : const Color(0xFF16151A);
+  static Color get surface => light ? const Color(0xFFFFFFFF) : const Color(0xFF221F27);
+  static Color get surfaceHigh => light ? const Color(0xFFE9E7F0) : const Color(0xFF2D2A34);
+  static Color get edge => light ? const Color(0xFFD3D0DC) : const Color(0xFF3F3B48);
   static const shell = Color(0xFFD5D3DC);
 
   // US buttons.
   static const purple = Color(0xFF6C5FD3);
-  static const lavender = Color(0xFFB2ABE8);
+
+  /// Accent for text and outlines: lavender on dark, a deep purple on light.
+  static Color get lavender => light ? const Color(0xFF5346B8) : const Color(0xFFB2ABE8);
 
   // Face buttons.
   static const red = Color(0xFFE5484D);
@@ -26,30 +33,30 @@ abstract final class Snes {
   static const green = Color(0xFF3DBA6A);
   static const blue = Color(0xFF4C7EE8);
 
-  static const text = Color(0xFFF1F0F5);
-  static const muted = Color(0xFF9D99A8);
+  static Color get text => light ? const Color(0xFF1C1A22) : const Color(0xFFF1F0F5);
+  static Color get muted => light ? const Color(0xFF666274) : const Color(0xFF9D99A8);
 
   static const radius = 14.0;
   static const kofiUrl = 'https://ko-fi.com/sebappz';
 
   /// Rounded card surface with a thin border.
   static BoxDecoration panel({
-    Color color = surface,
-    Color border = edge,
+    Color? color,
+    Color? border,
     double width = 1,
   }) =>
       BoxDecoration(
-        color: color,
+        color: color ?? surface,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: border, width: width),
+        border: Border.all(color: border ?? edge, width: width),
       );
 
   static ThemeData theme() {
-    const scheme = ColorScheme.dark(
+    final scheme = (light ? ColorScheme.light : ColorScheme.dark)(
       primary: purple,
       onPrimary: Colors.white,
-      primaryContainer: Color(0xFF3B3378),
-      onPrimaryContainer: lavender,
+      primaryContainer: light ? const Color(0xFFE2DEFA) : const Color(0xFF3B3378),
+      onPrimaryContainer: light ? const Color(0xFF2E2570) : lavender,
       secondary: lavender,
       onSecondary: bg,
       tertiary: yellow,
@@ -67,7 +74,7 @@ abstract final class Snes {
     );
     final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
     final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(100));
-    final base = ThemeData.dark().textTheme.apply(bodyColor: text, displayColor: text);
+    final base = (light ? ThemeData.light() : ThemeData.dark()).textTheme.apply(bodyColor: text, displayColor: text);
     final tt = base.copyWith(
       titleLarge: base.titleLarge?.copyWith(fontWeight: FontWeight.w700),
       titleMedium: base.titleMedium?.copyWith(fontWeight: FontWeight.w600),
@@ -80,11 +87,11 @@ abstract final class Snes {
         WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 14));
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(radius),
-      borderSide: const BorderSide(color: edge),
+      borderSide: BorderSide(color: edge),
     );
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: light ? Brightness.light : Brightness.dark,
       colorScheme: scheme,
       scaffoldBackgroundColor: bg,
       textTheme: tt,
@@ -99,7 +106,7 @@ abstract final class Snes {
         color: surface,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: rounded.copyWith(side: const BorderSide(color: edge)),
+        shape: rounded.copyWith(side: BorderSide(color: edge)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: ButtonStyle(shape: buttonShape, padding: buttonPadding),
@@ -108,19 +115,19 @@ abstract final class Snes {
         style: ButtonStyle(
           shape: buttonShape,
           padding: buttonPadding,
-          side: const WidgetStatePropertyAll(BorderSide(color: lavender)),
-          foregroundColor: const WidgetStatePropertyAll(lavender),
+          side: WidgetStatePropertyAll(BorderSide(color: lavender)),
+          foregroundColor: WidgetStatePropertyAll(lavender),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: ButtonStyle(
           shape: buttonShape,
-          foregroundColor: const WidgetStatePropertyAll(lavender),
+          foregroundColor: WidgetStatePropertyAll(lavender),
         ),
       ),
       chipTheme: ChipThemeData(
         shape: pill,
-        side: const BorderSide(color: edge),
+        side: BorderSide(color: edge),
         backgroundColor: surface,
         selectedColor: const Color(0xFF3B3378),
       ),
@@ -130,10 +137,10 @@ abstract final class Snes {
         hintStyle: tt.bodyMedium?.copyWith(color: muted),
         border: border,
         enabledBorder: border,
-        focusedBorder: border.copyWith(borderSide: const BorderSide(color: lavender, width: 2)),
+        focusedBorder: border.copyWith(borderSide: BorderSide(color: lavender, width: 2)),
       ),
       dialogTheme: DialogThemeData(backgroundColor: surface, shape: rounded),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -152,7 +159,7 @@ abstract final class Snes {
         trackColor: WidgetStateProperty.resolveWith(
             (s) => s.contains(WidgetState.selected) ? purple : surfaceHigh),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: lavender),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: lavender),
       dividerColor: edge,
       focusColor: lavender.withValues(alpha: 0.25),
     );
@@ -267,7 +274,7 @@ class InfoTag extends StatelessWidget {
         ),
         child: Text(
           text,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
             color: Snes.bg,

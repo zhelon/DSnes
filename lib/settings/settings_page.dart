@@ -18,6 +18,7 @@ class _SectionDef {
 }
 
 const _sections = <_SectionDef>[
+  _SectionDef('general', Icons.tune_rounded, _SettingsForm()),
   _SectionDef('emulator', Icons.sports_esports_rounded, _EmulatorSettings()),
   _SectionDef('library', Icons.folder_rounded, _LibrarySettings()),
   _SectionDef('supported_games', Icons.star_rounded, SupportedGamesSection()),
@@ -28,7 +29,6 @@ const _sections = <_SectionDef>[
   _SectionDef('retroarch', Icons.videogame_asset_rounded, _RetroArchSettings()),
   _SectionDef('connection', Icons.wifi_tethering_rounded, _ConnectionStatus()),
   _SectionDef('graphics', Icons.auto_awesome_rounded, _GraphicsGuide()),
-  _SectionDef('general', Icons.tune_rounded, _SettingsForm()),
   _SectionDef('dev_viewer', Icons.code_rounded, _DevSettings()),
 ];
 
@@ -67,7 +67,7 @@ class SettingsPage extends GetView<SettingsController> {
               }),
             ),
           ),
-          const VerticalDivider(width: 1, color: Snes.edge),
+          VerticalDivider(width: 1, color: Snes.edge),
           Expanded(
             child: FocusTraversalGroup(
               child: Obx(() {
@@ -303,6 +303,10 @@ class _SettingsForm extends GetView<SettingsController> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _Appearance(config: c),
+          const SizedBox(height: 24),
+          Text('connection'.tr, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
           Row(children: [
             Expanded(
               flex: 3,
@@ -338,12 +342,43 @@ class _SettingsForm extends GetView<SettingsController> {
             label: '${c.pollHz}',
             onChanged: controller.setPollHz,
           ),
-          const SizedBox(height: 8),
-          Row(children: [
-            Text('language'.tr),
-            const SizedBox(width: 16),
+        ],
+      );
+    });
+  }
+}
+
+/// Language and dark / light colours, first in General.
+class _Appearance extends GetView<SettingsController> {
+  const _Appearance({required this.config});
+  final AppConfig config;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    Widget row(IconData icon, String label, Widget control) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(children: [
+            Icon(icon, color: Snes.lavender),
+            const SizedBox(width: 14),
+            Expanded(child: Text(label, style: t.titleSmall)),
+            control,
+          ]),
+        );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+      decoration: Snes.panel(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('appearance'.tr, style: t.titleMedium),
+          const SizedBox(height: 6),
+          row(
+            Icons.translate_rounded,
+            'language'.tr,
             DropdownButton<String>(
-              value: c.localeTag,
+              value: config.localeTag,
+              underline: const SizedBox.shrink(),
               onChanged: (v) => v == null ? null : controller.setLocale(v),
               items: [
                 for (final l in AppLocales.supported)
@@ -353,10 +388,29 @@ class _SettingsForm extends GetView<SettingsController> {
                   ),
               ],
             ),
-          ]),
+          ),
+          row(
+            Icons.contrast_rounded,
+            'theme'.tr,
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                    value: false,
+                    icon: const Icon(Icons.dark_mode_rounded),
+                    label: Text('theme_dark'.tr)),
+                ButtonSegment(
+                    value: true,
+                    icon: const Icon(Icons.light_mode_rounded),
+                    label: Text('theme_light'.tr)),
+              ],
+              selected: {config.lightTheme},
+              onSelectionChanged: (v) => controller.setLightTheme(v.first),
+            ),
+          ),
         ],
-      );
-    });
+      ),
+    );
   }
 }
 
@@ -611,7 +665,7 @@ class _RetroAchievementsSettings extends GetView<SettingsController> {
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
             tilePadding: EdgeInsets.zero,
-            leading: const Icon(Icons.help_outline_rounded, color: Snes.lavender),
+            leading: Icon(Icons.help_outline_rounded, color: Snes.lavender),
             title: Text('ra_how_to_earn'.tr, style: t.titleSmall),
             childrenPadding: const EdgeInsets.only(bottom: 8),
             expandedAlignment: Alignment.topLeft,

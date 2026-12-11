@@ -31,13 +31,13 @@ class RaAccountCard extends GetView<SettingsController> {
             child: SizedBox.square(
               dimension: 72,
               child: pic == null
-                  ? const ColoredBox(
+                  ? ColoredBox(
                       color: Snes.surfaceHigh,
                       child: Icon(Icons.person_rounded, size: 40, color: Snes.muted))
                   : Image.network(
                       pic.startsWith('http') ? pic : 'https://media.retroachievements.org$pic',
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const ColoredBox(
+                      errorBuilder: (_, _, _) => ColoredBox(
                           color: Snes.surfaceHigh,
                           child: Icon(Icons.person_rounded, size: 40, color: Snes.muted)),
                     ),

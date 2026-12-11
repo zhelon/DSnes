@@ -9,6 +9,7 @@ class AppConfig {
     this.port = 55355,
     this.pollHz = 10,
     this.localeTag = 'en_US',
+    this.lightTheme = false,
     this.hexStart = 0x7E0000,
     this.hexLength = 256,
     this.devMode = false,
@@ -33,6 +34,9 @@ class AppConfig {
 
   /// `languageCode_countryCode`, one of [AppLocales.supported].
   final String localeTag;
+
+  /// Light colours instead of the default dark ones (AMOLED).
+  final bool lightTheme;
 
   /// DEV hex viewer range (SNES bus address).
   final int hexStart;
@@ -99,6 +103,7 @@ class AppConfig {
     int? port,
     int? pollHz,
     String? localeTag,
+    bool? lightTheme,
     int? hexStart,
     int? hexLength,
     bool? devMode,
@@ -119,6 +124,7 @@ class AppConfig {
         port: port ?? this.port,
         pollHz: pollHz ?? this.pollHz,
         localeTag: localeTag ?? this.localeTag,
+        lightTheme: lightTheme ?? this.lightTheme,
         hexStart: hexStart ?? this.hexStart,
         hexLength: hexLength ?? this.hexLength,
         devMode: devMode ?? this.devMode,
@@ -167,6 +173,7 @@ class AppConfig {
         'port': port,
         'pollHz': pollHz,
         'locale': localeTag,
+        'lightTheme': lightTheme,
         'hexStart': hexStart,
         'hexLength': hexLength,
         'devMode': devMode,
@@ -193,6 +200,7 @@ class AppConfig {
       pollHz: ((j['pollHz'] as num?)?.toInt() ?? d.pollHz)
           .clamp(minPollHz, maxPollHz),
       localeTag: j['locale'] as String? ?? d.localeTag,
+      lightTheme: j['lightTheme'] as bool? ?? d.lightTheme,
       hexStart: (j['hexStart'] as num?)?.toInt() ?? d.hexStart,
       hexLength: ((j['hexLength'] as num?)?.toInt() ?? d.hexLength)
           .clamp(16, maxHexLength),

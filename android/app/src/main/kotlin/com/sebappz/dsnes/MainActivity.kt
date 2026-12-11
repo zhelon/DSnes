@@ -58,6 +58,9 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "getDisplays" -> result.success(BottomScreenController.describeDisplays(this))
                 "isBottomShowing" -> result.success(BottomScreenController.isShowing)
+                "appVersion" -> result.success(
+                    packageManager.getPackageInfo(packageName, 0).versionName,
+                )
                 "canDrawOverlays" -> result.success(Settings.canDrawOverlays(this))
                 "requestOverlayPermission" -> {
                     startActivity(

@@ -138,11 +138,11 @@ class _Library extends GetView<LibraryController> {
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
-                          borderSide: const BorderSide(color: Snes.edge),
+                          borderSide: BorderSide(color: Snes.edge),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
-                          borderSide: const BorderSide(color: Snes.lavender, width: 2),
+                          borderSide: BorderSide(color: Snes.lavender, width: 2),
                         ),
                         suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                         suffixIcon: controller.query.value.isEmpty
@@ -162,7 +162,7 @@ class _Library extends GetView<LibraryController> {
                   // Same 40 px height as the search field.
                   visualDensity: const VisualDensity(horizontal: -2, vertical: 0),
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: const StadiumBorder(side: BorderSide(color: Snes.edge)),
+                  shape: StadiumBorder(side: BorderSide(color: Snes.edge)),
                   labelStyle: theme.textTheme.bodySmall,
                   avatar: const Icon(Icons.star, color: Snes.green, size: 16),
                   label: Text('only_compatible'.tr),
@@ -333,7 +333,7 @@ class _GameTile extends GetView<LibraryController> {
                         top: 6,
                         child: Row(
                           children: [
-                            if (game.isZip) const InfoTag('ZIP', Snes.muted),
+                            if (game.isZip) InfoTag('ZIP', Snes.muted),
                             if (game.patches.isNotEmpty)
                               const InfoTag('PATCH', Snes.purple),
                             if (game.msu1)
@@ -358,7 +358,7 @@ class _GameTile extends GetView<LibraryController> {
                                 color: Snes.green,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.star_rounded, size: 18, color: Snes.bg),
+                              child: Icon(Icons.star_rounded, size: 18, color: Snes.bg),
                             ),
                           ),
                         ),

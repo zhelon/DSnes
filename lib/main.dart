@@ -9,6 +9,7 @@ import 'controls/controls_service.dart';
 import 'controls/controls_shortcuts.dart';
 import 'core/display_bridge.dart';
 import 'core/settings_service.dart';
+import 'core/update_service.dart';
 import 'i18n/app_translations.dart';
 import 'library/cover_service.dart';
 import 'library/library_binding.dart';
@@ -17,6 +18,7 @@ import 'profiles/profile_registry.dart';
 import 'settings/settings_binding.dart';
 import 'settings/settings_page.dart';
 import 'ui/app_theme.dart';
+import 'ui/update_dialog.dart';
 
 /// Top screen (main activity): game library, settings.
 Future<void> main() async {
@@ -25,11 +27,13 @@ Future<void> main() async {
   Get.put(DisplayBridge(), permanent: true);
   final settings = Get.put(SettingsService(), permanent: true);
   await settings.loadSecrets();
+  Snes.light = settings.config.value.lightTheme;
   // The library marks compatible games with the same profiles the bottom
   // screen uses.
   Get.put(await ProfileRegistry.load(), permanent: true);
   Get.put(CoverService(), permanent: true);
   Get.put(ControlsService(), permanent: true);
+  final updates = Get.put(UpdateService(), permanent: true);
 
   runApp(GetMaterialApp(
     debugShowCheckedModeBanner: false,
@@ -59,6 +63,12 @@ Future<void> main() async {
           name: '/controls', page: () => const ControlsPage(), binding: ControlsBinding()),
     ],
   ));
+
+  // A newer release on GitHub: say so once per start.
+  updates.check().then((_) {
+    final r = updates.available.value;
+    if (r != null) showUpdateDialog(r);
+  });
 }
 
 /// Bottom screen entry point, run by the second FlutterEngine that

@@ -184,6 +184,7 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
       settings.update(config.copyWith(pollHz: hz.round()));
 
   void setLocale(String tag) => settings.update(config.copyWith(localeTag: tag));
+  void setLightTheme(bool light) => settings.update(config.copyWith(lightTheme: light));
 
   void setDevMode(bool v) => settings.update(config.copyWith(devMode: v));
 
