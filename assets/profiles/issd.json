@@ -1,0 +1,156 @@
+{
+  "id": "issd",
+  "title": "International Superstar Soccer Deluxe",
+  "_comment": "Addresses are SNES bus addresses ($7E0000-$7FFFFF = WRAM). RetroAchievements code notes use $000000-$01FFFF for the same bytes: add 0x7E0000. Every address and constant below is TODO until confirmed with the DEV RAM viewer / RAM search. Do NOT fill in values without a verifiable source. Arrays: 'count' elements, 'stride' bytes apart; the bottom screen reads them as '<id>.<i>'.",
+  "detect": {
+    "systems": [],
+    "crc32": [],
+    "nameContains": [
+      "International Superstar Soccer Deluxe",
+      "Superstar Soccer Deluxe",
+      "ISS Deluxe",
+      "Jikkyou World Soccer 2"
+    ],
+    "nameExcludes": [],
+    "_todo": "crc32: add the CRC32 values RetroArch stable reports for the USA, EUR and JPN ('Jikkyou World Soccer 2 - Fighting Eleven') dumps. Plain 'International Superstar Soccer' (not Deluxe) is a different game and must not match."
+  },
+  "constants": {
+    "_comment": "Pitch bounds in the game's position units, for the minimap. Numbers are decimal; strings are hex.",
+    "pitch_min_x": { "value": "TODO", "source": "Proposed: read player_x at both touchlines/goal lines with the DEV tools" },
+    "pitch_max_x": { "value": "TODO", "source": "Proposed: read player_x at both touchlines/goal lines with the DEV tools" },
+    "pitch_min_y": { "value": "TODO", "source": "Proposed: read player_y at both touchlines with the DEV tools" },
+    "pitch_max_y": { "value": "TODO", "source": "Proposed: read player_y at both touchlines with the DEV tools" }
+  },
+  "watch": [
+    {
+      "id": "home_score",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Goals scored by the home (1P side) team",
+      "source": "Proposed: RetroAchievements code notes for International Superstar Soccer Deluxe (SNES); DEV RAM search ('Increased' after a goal)"
+    },
+    {
+      "id": "away_score",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Goals scored by the away team",
+      "source": "Proposed: RetroAchievements code notes for International Superstar Soccer Deluxe (SNES); DEV RAM search"
+    },
+    {
+      "id": "time_min",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Match clock minutes as shown on screen (may be BCD, confirm)",
+      "source": "Proposed: RetroAchievements code notes; DEV RAM search ('Increased' while the clock runs)"
+    },
+    {
+      "id": "time_sec",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Match clock seconds as shown on screen (may be BCD, confirm)",
+      "source": "Proposed: RetroAchievements code notes; DEV RAM search"
+    },
+    {
+      "id": "half",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Period: expected 1st half, 2nd half, extra time, penalties (confirm values)",
+      "source": "Proposed: RetroAchievements code notes; DEV RAM search ('Changed' at half time)"
+    },
+    {
+      "id": "home_team",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Home team index (team names would need a ROM table or a list in this JSON, with a source)",
+      "source": "Proposed: RetroAchievements code notes; Data Crystal 'International Superstar Soccer Deluxe' RAM map"
+    },
+    {
+      "id": "away_team",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Away team index",
+      "source": "Proposed: RetroAchievements code notes; Data Crystal RAM map"
+    },
+    {
+      "id": "home_shots",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Home shots (shown in the half-time stats screen)",
+      "source": "Proposed: DEV RAM search against the in-game stats screen"
+    },
+    {
+      "id": "away_shots",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Away shots",
+      "source": "Proposed: DEV RAM search against the in-game stats screen"
+    },
+    {
+      "id": "home_corners",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Home corner kicks",
+      "source": "Proposed: DEV RAM search against the in-game stats screen"
+    },
+    {
+      "id": "away_corners",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Away corner kicks",
+      "source": "Proposed: DEV RAM search against the in-game stats screen"
+    },
+    {
+      "id": "home_fouls",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Home fouls",
+      "source": "Proposed: DEV RAM search against the in-game stats screen"
+    },
+    {
+      "id": "away_fouls",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Away fouls",
+      "source": "Proposed: DEV RAM search against the in-game stats screen"
+    },
+    {
+      "id": "ball_x",
+      "address": "TODO",
+      "decoder": "u16le",
+      "todo": "Ball X position on the pitch",
+      "source": "Proposed: DEV RAM search (16-bit 'Increased' while the ball rolls right)"
+    },
+    {
+      "id": "ball_y",
+      "address": "TODO",
+      "decoder": "u16le",
+      "todo": "Ball Y position on the pitch",
+      "source": "Proposed: DEV RAM search (16-bit)"
+    },
+    {
+      "id": "player_x",
+      "address": "TODO",
+      "decoder": "u16le",
+      "count": 22,
+      "stride": 2,
+      "todo": "X positions of the 22 players: expected 0-10 home, 11-21 away, as an array (confirm layout and stride; it may be a per-object struct with a larger stride)",
+      "source": "Proposed: DEV RAM search on the controlled player, then look for the neighbouring players at a fixed stride"
+    },
+    {
+      "id": "player_y",
+      "address": "TODO",
+      "decoder": "u16le",
+      "count": 22,
+      "stride": 2,
+      "todo": "Y positions of the 22 players, same layout as player_x",
+      "source": "Proposed: DEV RAM search, as player_x"
+    },
+    {
+      "id": "active_player",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Index (0-10) of the home player under 1P control",
+      "source": "Proposed: DEV RAM search ('Changed' when switching player)"
+    }
+  ]
+}
