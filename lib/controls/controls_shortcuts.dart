@@ -28,7 +28,8 @@ class OpenSettingsIntent extends Intent {
 /// Gamepad navigation for the whole top-screen app, following the user's
 /// mapping: D-pad moves the focus, A opens, B goes back, Y shows details,
 /// SELECT filters, START opens Settings. Placed above the Navigator, so it
-/// overrides Flutter's default `gameButtonA = activate`.
+/// overrides Flutter's default `gameButtonA = activate`. Off on the controls
+/// screen, where keys are being assigned or tested.
 class ControlsShortcuts extends StatelessWidget {
   const ControlsShortcuts({super.key, required this.child});
 
@@ -70,7 +71,16 @@ class ControlsShortcuts extends StatelessWidget {
       },
       child: Obx(() => Shortcuts(
             shortcuts: shortcutsFor(controls.mapping.value),
-            child: child,
+            // On the controls screen a key only assigns or tests a button:
+            // swallow it here, below every Shortcuts (ours and Flutter's
+            // defaults), so A, B or START do not also act on the app.
+            child: Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onKeyEvent: (_, _) =>
+                  controls.testing.value ? KeyEventResult.handled : KeyEventResult.ignored,
+              child: child,
+            ),
           )),
     );
   }
