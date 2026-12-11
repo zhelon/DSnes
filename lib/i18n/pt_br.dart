@@ -217,6 +217,8 @@ const Map<String, String> ptBR = {
   'core_path_help':
       'Deixe vazio para usar <RetroArch>/cores/<núcleo>_libretro_android.so',
   'auto_show_bottom': 'Mostrar a tela de baixo ao iniciar um jogo',
+  'swap_screens': 'Trocar as telas',
+  'swap_screens_help': 'O painel na tela principal e o jogo na outra. Ative se a tela principal do seu aparelho for a de baixo (ex.: AYANEO Pocket DS).',
   'retroarch_not_installed': 'O RetroArch não está instalado.',
   'launch_no_path':
       'Este jogo não tem um caminho de arquivo que o RetroArch consiga abrir.',

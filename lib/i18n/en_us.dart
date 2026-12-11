@@ -216,6 +216,8 @@ const Map<String, String> enUS = {
   'core_path_help':
       'Leave empty to use <RetroArch>/cores/<core>_libretro_android.so',
   'auto_show_bottom': 'Show the bottom screen when a game starts',
+  'swap_screens': 'Swap screens',
+  'swap_screens_help': "Panel on the main screen and the game on the other one. Turn on if your device's main screen is the lower one (e.g. AYANEO Pocket DS).",
   'retroarch_not_installed': 'RetroArch is not installed.',
   'launch_no_path': 'This game has no file path RetroArch can open.',
   'launch_failed': 'Android did not allow opening RetroArch.',

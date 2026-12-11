@@ -14,7 +14,6 @@ import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.Settings
 import android.util.Log
-import android.view.Display
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -276,8 +275,10 @@ class LibraryBridge(private val activity: Activity) {
             .putExtra("APK", info.sourceDir)
             .putExtra("SDCARD", sdcard)
             .putExtra("EXTERNAL", external)
-        // RetroArch goes on the top (default) display.
-        val options = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle()
+        // RetroArch goes on the game display (the default one unless the
+        // screens are swapped).
+        val options = ActivityOptions.makeBasic()
+            .setLaunchDisplayId(BottomScreenController.gameDisplayId(activity)).toBundle()
         return try {
             activity.startActivity(intent, options)
             // See the class comment: a RetroArch already running other content
@@ -341,7 +342,12 @@ class LibraryBridge(private val activity: Activity) {
         val intent = Intent(activity, EmulatorActivity::class.java)
             .putExtras(extras)
             .putExtra(EmulatorActivity.EXTRA_ROM, rom.absolutePath)
-        val options = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle()
+        // With swapped screens the game goes on the other display: in its own
+        // task (see its taskAffinity), or Android moves DSnes there with it and
+        // the panel can no longer be shown on the main display.
+        if (BottomScreenController.swapScreens) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val options = ActivityOptions.makeBasic()
+            .setLaunchDisplayId(BottomScreenController.gameDisplayId(activity)).toBundle()
         main.post { activity.startActivity(intent, options) }
         return null
     }

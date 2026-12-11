@@ -68,7 +68,9 @@ class SettingsService extends GetxService {
       await Get.updateLocale(AppLocales.fromTag(next.localeTag));
     }
     if (themeChanged) applyTheme(next.lightTheme);
-    await Get.find<DisplayBridge>().sendConfig(next);
+    final display = Get.find<DisplayBridge>();
+    await display.setSwapScreens(next.swapScreens);
+    await display.sendConfig(next);
   }
 }
 

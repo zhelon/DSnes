@@ -90,6 +90,16 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   void setAutoShowBottom(bool v) =>
       settings.update(config.copyWith(autoShowBottom: v));
 
+  /// Moves the panel to the other display; a panel already shown is shown
+  /// again there.
+  Future<void> setSwapScreens(bool v) async {
+    await settings.update(config.copyWith(swapScreens: v));
+    if (display.bottomShowing.value) {
+      await display.hide();
+      await display.show(config);
+    }
+  }
+
   /// Saves the RetroAchievements account and checks it with the API.
   Future<void> saveRetroAchievements() async {
     await settings.update(

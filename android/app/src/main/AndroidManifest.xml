@@ -36,6 +36,7 @@
         <activity
             android:name=".EmulatorActivity"
             android:exported="false"
+            android:taskAffinity="com.sebappz.dsnes.emulator"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
             android:configChanges="orientation|keyboardHidden|keyboard|navigation|screenSize|smallestScreenSize|screenLayout|density|uiMode"/>
         <service
