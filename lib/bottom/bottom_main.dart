@@ -6,6 +6,7 @@ import 'package:get_storage/get_storage.dart';
 
 import '../core/app_config.dart';
 import '../i18n/app_translations.dart';
+import '../profiles/common/dkc_kong_tracker.dart';
 import '../profiles/profile_engine.dart';
 import '../profiles/profile_registry.dart';
 import '../ui/app_theme.dart';
@@ -29,6 +30,8 @@ Future<void> runBottomScreen(List<String> args) async {
   await GetStorage.init(AchievementsController.storageName);
   Get.put(AchievementsController(engine), permanent: true);
   Get.put(ScreenCaptureController(engine), permanent: true);
+  await GetStorage.init(DkcKongTracker.storageName);
+  Get.put(DkcKongTracker(engine), permanent: true);
 
   const channel = MethodChannel('com.sebappz.dsnes/bottom');
   channel.setMethodCallHandler((call) async {

@@ -13,9 +13,18 @@ class DkcLevelInfo {
     this.hasDkCoin = false,
     this.dkCoin,
     this.bonus = const [],
+    this.kong,
+    this.hasKong = true,
   });
 
+  /// Boss levels have no KONG letters.
+  final bool hasKong;
+
   final String name;
+
+  /// KONG letters taken in the best recorded run (K 0x1, O 0x2, N 0x4,
+  /// G 0x8); null when the level was never played with DSnes watching.
+  final int? kong;
   final bool? cleared;
   final bool hasDkCoin;
   final bool? dkCoin;
@@ -204,6 +213,8 @@ class _WorldRow extends StatelessWidget {
     final bonusTotal = levels.fold<int>(0, (a, l) => a + l.bonus.length);
     final bonusDone = levels.fold<int>(0, (a, l) => a + l.bonusDone);
     final known = levels.any((p) => p.cleared != null);
+    final kongLevels = levels.where((l) => l.hasKong).toList();
+    final kongAll = kongLevels.where((l) => l.kong == 0x0F).length;
     final done = known && cleared == levels.length;
     return Container(
       decoration: Snes.panel(
@@ -225,21 +236,40 @@ class _WorldRow extends StatelessWidget {
                 _Count(icon: const DkcCoinIcon(DkcCoin.dk, size: 18), n: known ? coins.where((c) => c == true).length : null, total: coins.length),
               if (bonusTotal > 0)
                 _Count(icon: SizedBox.square(dimension: 18, child: FittedBox(child: bonusIcon)), n: known ? bonusDone : null, total: bonusTotal),
+              if (kongLevels.isNotEmpty)
+                _Count(icon: const DkcLetter('K', lit: true, size: 18), n: kongAll, total: kongLevels.length),
             ],
           ),
           if (open)
-            for (final l in levels) _LevelLine(level: l, bonusIcon: bonusIcon),
+            for (final l in levels)
+              _LevelLine(
+                level: l,
+                bonusIcon: bonusIcon,
+                dkCoinSlot: coins.isNotEmpty,
+                bonusSlots: levels.fold<int>(0, (a, l) => l.bonus.length > a ? l.bonus.length : a),
+              ),
         ],
       ),
     );
   }
 }
 
+/// One level of an open world. The KONG, DK Coin and bonus columns have
+/// fixed widths so they line up from one level to the next.
 class _LevelLine extends StatelessWidget {
-  const _LevelLine({required this.level, required this.bonusIcon});
+  const _LevelLine({
+    required this.level,
+    required this.bonusIcon,
+    required this.dkCoinSlot,
+    required this.bonusSlots,
+  });
 
   final DkcLevelInfo level;
   final Widget bonusIcon;
+  final bool dkCoinSlot;
+  final int bonusSlots;
+
+  static const _kongWidth = 4 * 18.0;
 
   @override
   Widget build(BuildContext context) {
@@ -255,12 +285,49 @@ class _LevelLine extends StatelessWidget {
           Expanded(
             child: Text(level.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium),
           ),
-          if (level.hasDkCoin) DkcCoinIcon(DkcCoin.dk, size: 20, dim: p.dkCoin != true),
-          const SizedBox(width: 8),
-          _BonusIcons(p.bonus, icon: bonusIcon, size: 18),
+          SizedBox(
+            width: _kongWidth,
+            child: level.hasKong ? _KongMini(p.kong) : null,
+          ),
+          if (dkCoinSlot) ...[
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 20,
+              child: level.hasDkCoin ? DkcCoinIcon(DkcCoin.dk, size: 20, dim: p.dkCoin != true) : null,
+            ),
+          ],
+          if (bonusSlots > 0) ...[
+            const SizedBox(width: 4),
+            SizedBox(
+              width: bonusSlots * 22.0,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _BonusIcons(p.bonus, icon: bonusIcon, size: 18),
+              ),
+            ),
+          ],
         ],
       ),
     );
+  }
+}
+
+/// The four KONG letters of a level, lit when taken (see [DkcLevelInfo.kong]).
+class _KongMini extends StatelessWidget {
+  const _KongMini(this.bits);
+  final int? bits;
+
+  @override
+  Widget build(BuildContext context) {
+    const letters = ['K', 'O', 'N', 'G'];
+    final b = bits ?? 0;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      for (var i = 0; i < 4; i++)
+        SizedBox(
+          width: 18,
+          child: Center(child: DkcLetter(letters[i], lit: b & (1 << i) != 0, size: 16)),
+        ),
+    ]);
   }
 }
 
