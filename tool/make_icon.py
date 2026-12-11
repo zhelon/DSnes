@@ -3,11 +3,11 @@
 Run from the repo root: python3 tool/make_icon.py
 Needs Pillow.
 
-The icon is a generic dual-screen handheld in the app's colours: a light
-gray shell on a charcoal-to-purple background, a game on the top screen,
-the live panel bars on the bottom one, and four face buttons in red,
-yellow, green and blue. Shapes are drawn 4x larger and scaled down, so the
-edges are smooth at every size.
+The launcher icon is the app bar's brand mark: four face-button dots in a
+diamond (blue top, red right, yellow bottom, green left) on a
+charcoal-to-purple background. assets/branding/logo.png (empty library,
+missing box art) stays a generic dual-screen handheld. Shapes are drawn 4x
+larger and scaled down, so the edges are smooth at every size.
 """
 from pathlib import Path
 
@@ -96,9 +96,26 @@ def _device(size, scale=1.0):
     return img.resize((size, size), Image.LANCZOS)
 
 
+def _dots(size, scale=1.0):
+    """Four dots in a diamond, centred; [scale] 1.0 fits the adaptive-icon
+    safe zone (66 of 108)."""
+    s = size * SS
+    img = Image.new('RGBA', (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    c = s / 2
+    r = s * 0.105 * scale  # dot radius
+    off = s * 0.19 * scale  # centre to dot centre
+    shadow = (0, 0, 0, 70)
+    for dx, dy, col in ((0, -off, BLUE), (off, 0, RED), (0, off, YELLOW), (-off, 0, GREEN)):
+        x, y = c + dx, c + dy
+        d.ellipse([x - r, y - r + s * 0.012, x + r, y + r + s * 0.012], fill=shadow)
+        d.ellipse([x - r, y - r, x + r, y + r], fill=col)
+    return img.resize((size, size), Image.LANCZOS)
+
+
 def _icon(size, scale=1.0):
     img = _background(size)
-    img.alpha_composite(_device(size, scale))
+    img.alpha_composite(_dots(size, scale))
     return img
 
 
@@ -121,7 +138,7 @@ def main():
         # Legacy icons have no mask: draw the device larger on a rounded tile.
         _rounded(_icon(s, scale=1.35)).save(res / f'mipmap-{d}/ic_launcher.png')
     for d, s in adaptive.items():
-        _device(s).save(res / f'mipmap-{d}/ic_launcher_foreground.png')
+        _dots(s).save(res / f'mipmap-{d}/ic_launcher_foreground.png')
         _background(s).save(res / f'mipmap-{d}/ic_launcher_background.png')
     any_dpi = res / 'mipmap-anydpi-v26'
     any_dpi.mkdir(exist_ok=True)

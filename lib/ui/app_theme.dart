@@ -177,22 +177,26 @@ class ButtonDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget dot(Color c) => Container(
-          width: size,
-          height: size,
-          margin: EdgeInsets.all(size / 5),
-          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+    // Diamond, as on the controller: blue top, red right, yellow bottom,
+    // green left.
+    final box = size * 3.2;
+    Widget at(Alignment a, Color c) => Align(
+          alignment: a,
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+          ),
         );
     return SizedBox(
-      width: size * 2.8,
-      height: size * 2.8,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [dot(Snes.blue), dot(Snes.red)]),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [dot(Snes.green), dot(Snes.yellow)]),
-        ],
-      ),
+      width: box,
+      height: box,
+      child: Stack(children: [
+        at(Alignment.topCenter, Snes.blue),
+        at(Alignment.centerRight, Snes.red),
+        at(Alignment.bottomCenter, Snes.yellow),
+        at(Alignment.centerLeft, Snes.green),
+      ]),
     );
   }
 }
@@ -211,7 +215,7 @@ class AppTitle extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ButtonDots(size: compact ? 7 : 9),
+        ButtonDots(size: compact ? 9 : 11),
         SizedBox(width: compact ? 10 : 12),
         Text('DSnes',
             style: (compact ? t.titleMedium : t.titleLarge)?.copyWith(letterSpacing: 0.5)),
