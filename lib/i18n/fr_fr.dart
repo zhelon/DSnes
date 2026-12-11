@@ -326,7 +326,7 @@ const Map<String, String> frFR = {
   'controls_reset_confirm':
       'Revenir aux boutons par défaut ? Vos modifications seront perdues.',
   'controls_scope':
-      'Cette configuration est pour DSnes (et le futur émulateur intégré). Elle ne change pas les boutons dans RetroArch.',
+      'Cette configuration est pour DSnes et son émulateur intégré. Elle ne change pas les boutons dans RetroArch.',
   'controls_no_gamepad': 'Aucune manette détectée',
   'controls_no_gamepad_help':
       'Connectez une manette, ou vérifiez que la manette intégrée de la console est en mode manette.',

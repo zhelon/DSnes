@@ -325,7 +325,7 @@ const Map<String, String> ptBR = {
   'controls_reset_confirm':
       'Voltar aos botões padrão? Suas mudanças serão perdidas.',
   'controls_scope':
-      'Este mapeamento é para o DSnes (e o futuro emulador integrado). Ele não muda os botões dentro do RetroArch.',
+      'Este mapeamento é para o DSnes e o seu emulador integrado. Ele não muda os botões dentro do RetroArch.',
   'controls_no_gamepad': 'Nenhum controle detectado',
   'controls_no_gamepad_help':
       'Conecte um controle, ou verifique se o controle integrado do console está no modo controle.',

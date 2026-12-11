@@ -87,6 +87,9 @@ class LibraryBridge(private val activity: Activity) {
                     .putExtra(EmulatorActivity.EXTRA_TEXTS, android.os.Bundle().apply {
                         call.argument<Map<String, String>>("texts")?.forEach { (k, v) -> putString(k, v) }
                     })
+                    .putExtra(EmulatorActivity.EXTRA_KEYS, android.os.Bundle().apply {
+                        call.argument<Map<String, Int>>("keys")?.forEach { (k, v) -> putInt(k, v) }
+                    })
                 background(result) { playInternal(Uri.parse(uri), zip, extras) }
             }
             else -> result.notImplemented()

@@ -10,6 +10,28 @@ import 'package:get/get.dart';
 
 void main() {
   group('ControlsMapping', () {
+    test('in-app emulator keys: defaults match the native table', () {
+      final m = ControlsMapping.defaults.androidKeyBits();
+      expect(m[96], 0); // BUTTON_A -> SNES B
+      expect(m[97], 8); // BUTTON_B -> SNES A
+      expect(m[99], 1); // BUTTON_X -> SNES Y
+      expect(m[100], 9); // BUTTON_Y -> SNES X
+      expect(m[102], 10); // L1
+      expect(m[103], 11); // R1
+      expect(m[108], 3); // START
+      expect(m[109], 2); // SELECT
+      expect(m[19], 4); // DPAD_UP
+      expect(m[22], 7); // DPAD_RIGHT
+    });
+
+    test('in-app emulator keys follow a reassignment', () {
+      final m = ControlsMapping.defaults
+          .assign(SnesButton.a, LogicalKeyboardKey.gameButtonA.keyId)
+          .androidKeyBits();
+      expect(m[96], 8); // BUTTON_A now SNES A
+      expect(m[97], 0); // swapped: BUTTON_B now SNES B
+    });
+
     final m = ControlsMapping.defaults;
     final keyA = LogicalKeyboardKey.gameButtonA.keyId;
     final keyB = LogicalKeyboardKey.gameButtonB.keyId;

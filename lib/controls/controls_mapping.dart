@@ -69,6 +69,34 @@ class ControlsMapping {
     return ControlsMapping(next);
   }
 
+  /// libretro RETRO_DEVICE_ID_JOYPAD_* bit of each button, as the in-app
+  /// emulator expects it.
+  static const libretroBits = <SnesButton, int>{
+    SnesButton.b: 0,
+    SnesButton.y: 1,
+    SnesButton.select: 2,
+    SnesButton.start: 3,
+    SnesButton.up: 4,
+    SnesButton.down: 5,
+    SnesButton.left: 6,
+    SnesButton.right: 7,
+    SnesButton.a: 8,
+    SnesButton.x: 9,
+    SnesButton.l: 10,
+    SnesButton.r: 11,
+  };
+
+  /// Android key code -> libretro bit, for the in-app emulator. Every Android
+  /// key code that Flutter reports as the assigned key is included.
+  Map<int, int> androidKeyBits() {
+    final out = <int, int>{};
+    for (final e in kAndroidToLogicalKey.entries) {
+      final button = buttonFor(e.value.keyId);
+      if (button != null) out[e.key] = libretroBits[button]!;
+    }
+    return out;
+  }
+
   bool get isDefault =>
       keys.length == defaults.keys.length &&
       defaults.keys.entries.every((e) => keys[e.key] == e.value);

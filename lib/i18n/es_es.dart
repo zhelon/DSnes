@@ -324,7 +324,7 @@ const Map<String, String> esES = {
   'controls_reset_confirm':
       '¿Volver a los botones predeterminados? Se perderán tus cambios.',
   'controls_scope':
-      'Esta asignación es para DSnes (y el futuro emulador integrado). No cambia los botones dentro de RetroArch.',
+      'Esta asignación es para DSnes y su emulador integrado. No cambia los botones dentro de RetroArch.',
   'controls_no_gamepad': 'No se detectó ningún control',
   'controls_no_gamepad_help':
       'Conecta un control, o revisa que el control integrado de la consola esté en modo control.',

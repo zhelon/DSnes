@@ -46,6 +46,10 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         /** Bundle of translated `emu_*` strings for the pause menu. */
         const val EXTRA_TEXTS = "texts"
 
+        /** Bundle of Android key code (as a string) -> libretro joypad bit,
+         *  from Settings → Controls. Empty or missing: [KEYS]. */
+        const val EXTRA_KEYS = "keys"
+
         /** Show fps / frame time / resolution / audio (Settings, DEV). */
         const val EXTRA_SHOW_STATS = "showStats"
 
@@ -104,6 +108,13 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var stats: TextView
     private lateinit var menu: EmulatorMenu
     private var keyBits = 0
+
+    /** The user's button mapping, or the defaults. */
+    private val keyMap: Map<Int, Int> by lazy {
+        val b = intent.getBundleExtra(EXTRA_KEYS)
+        val m = b?.keySet()?.mapNotNull { k -> k.toIntOrNull()?.let { it to b.getInt(k) } }?.toMap()
+        if (m.isNullOrEmpty()) KEYS else m
+    }
     private var axisBits = 0
     private var l2Down = false
     private var menuHat = 0
@@ -353,7 +364,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) openMenu()
             return true
         }
-        val bit = KEYS[event.keyCode] ?: return super.dispatchKeyEvent(event)
+        val bit = keyMap[event.keyCode] ?: return super.dispatchKeyEvent(event)
         when (event.action) {
             KeyEvent.ACTION_DOWN -> keyBits = keyBits or (1 shl bit)
             KeyEvent.ACTION_UP -> keyBits = keyBits and (1 shl bit).inv()
