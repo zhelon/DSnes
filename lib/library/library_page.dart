@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../core/app_config.dart';
+import '../controls/controls_shortcuts.dart';
 import 'cover_service.dart';
 import 'game_entry.dart';
 import 'library_controller.dart';
+import '../ui/app_theme.dart';
 
 /// Main screen: grid of games with box art, search, and a settings button.
 class LibraryPage extends GetView<LibraryController> {
@@ -16,15 +18,21 @@ class LibraryPage extends GetView<LibraryController> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('app_title'.tr),
+        toolbarHeight: 52,
+        title: const AppTitle(),
         actions: [
-          Obx(() => controller.hasFolder
-              ? IconButton(
-                  tooltip: 'rescan'.tr,
-                  onPressed: controller.loading.value ? null : controller.rescan,
-                  icon: const Icon(Icons.refresh),
-                )
-              : const SizedBox.shrink()),
+          const KofiButton(),
+          Obx(
+            () => controller.hasFolder
+                ? IconButton(
+                    tooltip: 'rescan'.tr,
+                    onPressed: controller.loading.value
+                        ? null
+                        : controller.rescan,
+                    icon: const Icon(Icons.refresh),
+                  )
+                : const SizedBox.shrink(),
+          ),
           IconButton(
             tooltip: 'settings'.tr,
             onPressed: () => Get.toNamed('/settings'),
@@ -32,7 +40,16 @@ class LibraryPage extends GetView<LibraryController> {
           ),
         ],
       ),
-      body: Obx(() => controller.hasFolder ? const _Library() : const _EmptyState()),
+      body: Actions(
+        actions: {
+          ToggleFilterIntent: CallbackAction<ToggleFilterIntent>(
+            onInvoke: (_) => controller.onlyCompatible.toggle(),
+          ),
+        },
+        child: Obx(
+          () => controller.hasFolder ? const _Library() : const _EmptyState(),
+        ),
+      ),
     );
   }
 }
@@ -49,9 +66,17 @@ class _EmptyState extends GetView<LibraryController> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.folder_open, size: 72, color: theme.colorScheme.primary),
+            Image.asset(
+              'assets/branding/logo.png',
+              width: 144,
+              height: 144,
+              filterQuality: FilterQuality.none,
+            ),
             const SizedBox(height: 16),
-            Text('library_empty_title'.tr, style: theme.textTheme.headlineSmall),
+            Text(
+              'library_empty_title'.tr,
+              style: theme.textTheme.headlineSmall,
+            ),
             const SizedBox(height: 8),
             Text('library_empty_desc'.tr, textAlign: TextAlign.center),
             const SizedBox(height: 24),
@@ -76,30 +101,50 @@ class _Library extends GetView<LibraryController> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // One compact row: the top screen is landscape, so every pixel of
+        // height spent here is taken from the game grid.
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Obx(() => TextField(
-                controller: controller.searchCtrl,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  hintText: 'search_games'.tr,
-                  border: const OutlineInputBorder(),
-                  suffixIcon: controller.query.value.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'clear'.tr,
-                          onPressed: controller.searchCtrl.clear,
-                          icon: const Icon(Icons.close),
+          padding: const EdgeInsets.fromLTRB(16, 4, 20, 8),
+          child: Obx(
+            () => Row(
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: SizedBox(
+                    width: 420,
+                    height: 40,
+                    child: TextField(
+                      controller: controller.searchCtrl,
+                      textInputAction: TextInputAction.search,
+                      textAlignVertical: TextAlignVertical.center,
+                      style: theme.textTheme.bodyMedium,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                        prefixIcon: const Icon(Icons.search, size: 20),
+                        hintText: 'search_games'.tr,
+                        filled: true,
+                        fillColor: Snes.surface,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: BorderSide.none,
                         ),
+                        suffixIcon: controller.query.value.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'clear'.tr,
+                                iconSize: 18,
+                                onPressed: controller.searchCtrl.clear,
+                                icon: const Icon(Icons.close),
+                              ),
+                      ),
+                    ),
+                  ),
                 ),
-              )),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Obx(() => Row(children: [
+                const SizedBox(width: 12),
                 FilterChip(
-                  avatar: const Icon(Icons.check_circle, color: Colors.greenAccent),
+                  visualDensity: VisualDensity.compact,
+                  avatar: const Icon(Icons.star, color: Snes.green, size: 18),
                   label: Text('only_compatible'.tr),
                   selected: controller.onlyCompatible.value,
                   onSelected: (v) => controller.onlyCompatible.value = v,
@@ -112,18 +157,26 @@ class _Library extends GetView<LibraryController> {
                       'total': '${controller.games.length}',
                       'compatible': '${controller.compatibleCount}',
                     }),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall,
                     textAlign: TextAlign.end,
                   ),
                 ),
-              ])),
+              ],
+            ),
+          ),
         ),
-        Obx(() => controller.config.romFolderPath == null
-            ? _Banner(text: 'folder_no_path'.tr)
-            : const SizedBox.shrink()),
-        Obx(() => controller.error.value == null
-            ? const SizedBox.shrink()
-            : _Banner(text: controller.error.value!.tr)),
+        Obx(
+          () => controller.config.romFolderPath == null
+              ? _Banner(text: 'folder_no_path'.tr)
+              : const SizedBox.shrink(),
+        ),
+        Obx(
+          () => controller.error.value == null
+              ? const SizedBox.shrink()
+              : _Banner(text: controller.error.value!.tr),
+        ),
         const Expanded(child: _Grid()),
       ],
     );
@@ -136,14 +189,11 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.orange.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(text),
-      );
+    margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+    padding: const EdgeInsets.all(12),
+    decoration: Snes.panel(color: Snes.surfaceHigh, border: Snes.yellow),
+    child: Text(text),
+  );
 }
 
 class _Grid extends GetView<LibraryController> {
@@ -158,9 +208,11 @@ class _Grid extends GetView<LibraryController> {
       final games = controller.visible;
       if (games.isEmpty) {
         return Center(
-          child: Text(controller.games.isEmpty
-              ? 'no_games_found'.tr
-              : 'no_search_results'.tr),
+          child: Text(
+            controller.games.isEmpty
+                ? 'no_games_found'.tr
+                : 'no_search_results'.tr,
+          ),
         );
       }
       final download = controller.config.downloadCovers;
@@ -168,18 +220,21 @@ class _Grid extends GetView<LibraryController> {
       return RefreshIndicator(
         onRefresh: controller.rescan,
         child: GridView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 4, 20, 20),
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 220,
-            childAspectRatio: 0.95,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
+            childAspectRatio: 0.9,
+            crossAxisSpacing: 16,
+            mainAxisSpacing: 16,
           ),
           itemCount: games.length,
           itemBuilder: (_, i) => _GameTile(
             game: games[i],
             download: download,
             launching: launching == games[i].uri,
+            // The pad starts on the first game; the focus is only drawn
+            // once a key is pressed (touch hides it).
+            autofocus: i == 0,
           ),
         ),
       );
@@ -192,108 +247,161 @@ class _GameTile extends GetView<LibraryController> {
     required this.game,
     required this.download,
     required this.launching,
+    this.autofocus = false,
   });
+
+  final bool autofocus;
 
   final GameEntry game;
   final bool download;
   final bool launching;
 
   Future<void> _launch() async {
-    final err = await controller.launch(game);
+    final err = await controller.play(game);
     if (err != null) {
-      Get.snackbar('launch_error_title'.tr, err.tr,
-          snackPosition: SnackPosition.BOTTOM);
+      Get.snackbar(
+        'launch_error_title'.tr,
+        err.tr,
+        snackPosition: SnackPosition.BOTTOM,
+      );
     }
   }
 
   void _showDetails(BuildContext context) {
-    Get.bottomSheet(_GameSheet(game: game),
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-        isScrollControlled: true);
+    Get.bottomSheet(
+      _GameSheet(game: game),
+      isScrollControlled: true,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: launching ? null : _launch,
-        onLongPress: () => _showDetails(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ColoredBox(
-                    color: Colors.black26,
-                    child: _Cover(game: game, download: download),
-                  ),
-                  if (game.isZip)
-                    Positioned(
-                      left: 6,
-                      top: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.black54,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text('ZIP', style: TextStyle(fontSize: 11)),
+    return Actions(
+      actions: {
+        ShowDetailsIntent: CallbackAction<ShowDetailsIntent>(
+          onInvoke: (_) => _showDetails(context),
+        ),
+      },
+      child: _FocusFrame(
+        child: Material(
+          color: Snes.surface,
+          child: InkWell(
+            autofocus: autofocus,
+            focusColor: Colors.transparent,
+            onTap: launching ? null : _launch,
+            onLongPress: () => _showDetails(context),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ColoredBox(
+                        color: Colors.black,
+                        child: _Cover(game: game, download: download),
                       ),
-                    ),
-                  if (game.hasMods)
-                    Positioned(
-                      left: 6,
-                      bottom: 6,
-                      child: Row(children: [
-                        if (game.patches.isNotEmpty) const _Tag('PATCH', Colors.purple),
-                        if (game.msu1)
-                          _Tag('MSU-1', game.msu1NeedsUnzip ? Colors.orange : Colors.teal),
-                      ]),
-                    ),
-                  if (game.isCompatible)
-                    Positioned(
-                      right: 6,
-                      top: 6,
-                      child: Tooltip(
-                        message: 'compatible_with'
-                            .trParams({'name': game.profileTitle ?? ''}),
-                        child: Container(
-                          decoration: const BoxDecoration(
-                            color: Colors.green,
-                            shape: BoxShape.circle,
-                            boxShadow: [BoxShadow(blurRadius: 4, color: Colors.black54)],
+                      Positioned(
+                        left: 6,
+                        top: 6,
+                        child: Row(
+                          children: [
+                            if (game.isZip) const InfoTag('ZIP', Snes.muted),
+                            if (game.patches.isNotEmpty)
+                              const InfoTag('PATCH', Snes.purple),
+                            if (game.msu1)
+                              InfoTag(
+                                'MSU-1',
+                                game.msu1NeedsUnzip ? Snes.yellow : Snes.blue,
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (game.isCompatible)
+                        Positioned(
+                          right: 6,
+                          top: 6,
+                          child: Tooltip(
+                            message: 'compatible_with'.trParams({
+                              'name': game.profileTitle ?? '',
+                            }),
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: const BoxDecoration(
+                                color: Snes.green,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.star_rounded, size: 18, color: Snes.bg),
+                            ),
                           ),
-                          padding: const EdgeInsets.all(4),
-                          child: const Icon(Icons.check, size: 22, color: Colors.white),
                         ),
-                      ),
-                    ),
-                  if (launching)
-                    const ColoredBox(
-                      color: Colors.black54,
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                ],
-              ),
+                      if (launching)
+                        const ColoredBox(
+                          color: Colors.black54,
+                          child: Center(child: CircularProgressIndicator()),
+                        ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                  child: Text(
+                    game.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.2, fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text(
-                game.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// Rounded frame that glows lavender and grows a little when focused
+/// (gamepad navigation).
+class _FocusFrame extends StatefulWidget {
+  const _FocusFrame({required this.child});
+  final Widget child;
+
+  @override
+  State<_FocusFrame> createState() => _FocusFrameState();
+}
+
+// Trivial widget-local focus highlight: setState is fine here.
+class _FocusFrameState extends State<_FocusFrame> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (f) => setState(() => _focused = f),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 90),
+          decoration: Snes.panel(
+            border: _focused ? Snes.lavender : Snes.edge,
+            width: _focused ? 3 : 1,
+          ).copyWith(
+            boxShadow: [
+              if (_focused)
+                BoxShadow(color: Snes.purple.withValues(alpha: 0.45), blurRadius: 18),
+            ],
+          ),
+          transform: _focused
+              ? (Matrix4.identity()..scaleByDouble(1.03, 1.03, 1, 1))
+              : Matrix4.identity(),
+          transformAlignment: Alignment.center,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(Snes.radius - 1),
+            child: widget.child,
+          ),
+        ),
+      );
 }
 
 /// Box art, or a placeholder while loading / when there is none.
@@ -310,10 +418,12 @@ class _Cover extends StatelessWidget {
       builder: (_, snap) {
         final bytes = snap.data;
         if (bytes != null) {
-          return Image.memory(bytes,
-              fit: BoxFit.contain,
-              gaplessPlayback: true,
-              errorBuilder: (_, _, _) => const _Placeholder());
+          return Image.memory(
+            bytes,
+            fit: BoxFit.contain,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => const _Placeholder(),
+          );
         }
         return const _Placeholder();
       },
@@ -325,38 +435,37 @@ class _Placeholder extends StatelessWidget {
   const _Placeholder();
 
   @override
-  Widget build(BuildContext context) => const Center(
-        child: Icon(Icons.videogame_asset, size: 56, color: Colors.white24),
-      );
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag(this.text, this.color);
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(right: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(4),
+  Widget build(BuildContext context) => Center(
+        child: Image.asset(
+          'assets/branding/logo.png',
+          width: 72,
+          height: 72,
+          filterQuality: FilterQuality.none,
+          opacity: const AlwaysStoppedAnimation(0.35),
         ),
-        child: Text(text,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
       );
 }
 
-/// Long-press sheet: file details, mods, and the core for this game.
+/// Long-press sheet: file details, mods, how to open it, and the RetroArch
+/// core for this game.
 class _GameSheet extends GetView<LibraryController> {
   const _GameSheet({required this.game});
   final GameEntry game;
+
+  Future<void> _open(Future<String?> Function(GameEntry) open) async {
+    final err = await open(game);
+    if (err != null) {
+      Get.snackbar('launch_error_title'.tr, err.tr, snackPosition: SnackPosition.BOTTOM);
+    } else {
+      Get.back();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final defaultCore = controller.config.core;
+    final dsnesDefault = controller.config.emulator == Emulator.dsnes;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -364,27 +473,64 @@ class _GameSheet extends GetView<LibraryController> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(game.title, style: t.titleLarge),
-            const SizedBox(height: 4),
-            Text(game.innerName == null
-                ? game.fileName
-                : '${game.fileName} → ${game.innerName}',
-                style: t.bodySmall),
+            Text(game.title, style: t.titleLarge?.copyWith(color: Snes.yellow)),
+            const SizedBox(height: 8),
+            Text(
+              game.innerName == null
+                  ? game.fileName
+                  : '${game.fileName} → ${game.innerName}',
+              style: t.bodySmall,
+            ),
             const SizedBox(height: 12),
-            Text(game.isCompatible
-                ? 'compatible_with'.trParams({'name': game.profileTitle ?? ''})
-                : 'not_compatible'.tr),
+            Text(
+              game.isCompatible
+                  ? 'compatible_with'.trParams({
+                      'name': game.profileTitle ?? '',
+                    })
+                  : 'not_compatible'.tr,
+              style: TextStyle(color: game.isCompatible ? Snes.green : Snes.muted),
+            ),
             if (game.patches.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('mod_patch'.trParams({'files': game.patches.map((e) => '.$e').join(', ')})),
+              Text(
+                'mod_patch'.trParams({
+                  'files': game.patches.map((e) => '.$e').join(', '),
+                }),
+              ),
             ],
             if (game.msu1) ...[
               const SizedBox(height: 8),
               Text('mod_msu1'.tr),
               if (game.msu1NeedsUnzip)
-                Text('mod_msu1_zip'.tr, style: const TextStyle(color: Colors.orangeAccent)),
+                Text(
+                  'mod_msu1_zip'.tr,
+                  style: const TextStyle(color: Snes.yellow),
+                ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
+            Text('open_with'.tr, style: t.titleSmall),
+            const SizedBox(height: 10),
+            Obx(() {
+              final busy = controller.launching.value != null;
+              final dsnes = _OpenButton(
+                primary: dsnesDefault,
+                icon: Icons.play_arrow,
+                label: 'play_dsnes'.tr,
+                onPressed: busy ? null : () => _open(controller.playInternal),
+              );
+              final ra = _OpenButton(
+                primary: !dsnesDefault,
+                icon: Icons.open_in_new,
+                label: 'play_retroarch'.tr,
+                onPressed: busy ? null : () => _open(controller.launch),
+              );
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: dsnesDefault ? [dsnes, ra] : [ra, dsnes],
+              );
+            }),
+            const SizedBox(height: 20),
             Text('game_core'.tr, style: t.titleSmall),
             Obx(() {
               final own = controller.coreOverrides[game.uri];
@@ -394,8 +540,9 @@ class _GameSheet extends GetView<LibraryController> {
                 onChanged: (v) => controller.setCore(game, v),
                 items: [
                   DropdownMenuItem(
-                      value: null,
-                      child: Text('core_default'.trParams({'core': defaultCore}))),
+                    value: null,
+                    child: Text('core_default'.trParams({'core': defaultCore})),
+                  ),
                   for (final core in AppConfig.knownCores)
                     DropdownMenuItem(value: core, child: Text(core)),
                 ],
@@ -407,4 +554,23 @@ class _GameSheet extends GetView<LibraryController> {
       ),
     );
   }
+}
+
+class _OpenButton extends StatelessWidget {
+  const _OpenButton({
+    required this.primary,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final bool primary;
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => primary
+      ? FilledButton.icon(onPressed: onPressed, icon: Icon(icon), label: Text(label))
+      : OutlinedButton.icon(onPressed: onPressed, icon: Icon(icon), label: Text(label));
 }

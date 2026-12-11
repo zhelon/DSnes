@@ -8,9 +8,11 @@ import '../core/app_config.dart';
 import '../i18n/app_translations.dart';
 import '../profiles/profile_engine.dart';
 import '../profiles/profile_registry.dart';
+import '../ui/app_theme.dart';
 import 'achievements_controller.dart';
 import 'bottom_page.dart';
 import 'ram_tools_controller.dart';
+import 'screen_capture_controller.dart';
 
 /// Second FlutterEngine, shown on the bottom display by the native
 /// `BottomScreenController`. It has its own isolate, so GetX, translations
@@ -26,6 +28,7 @@ Future<void> runBottomScreen(List<String> args) async {
   Get.put(RamToolsController(), permanent: true);
   await GetStorage.init(AchievementsController.storageName);
   Get.put(AchievementsController(engine), permanent: true);
+  Get.put(ScreenCaptureController(engine), permanent: true);
 
   const channel = MethodChannel('com.sebappz.dsnes/bottom');
   channel.setMethodCallHandler((call) async {
@@ -47,12 +50,8 @@ Future<void> runBottomScreen(List<String> args) async {
     fallbackLocale: AppLocales.fallback,
     supportedLocales: AppLocales.supported,
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: ThemeData(
-      brightness: Brightness.dark,
-      colorSchemeSeed: Colors.amber,
-      // AMOLED: true black background.
-      scaffoldBackgroundColor: Colors.black,
-    ),
+    // AMOLED: true black background.
+    theme: Snes.theme().copyWith(scaffoldBackgroundColor: Colors.black),
     home: const BottomPage(),
   ));
 }

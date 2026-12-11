@@ -1,0 +1,26 @@
+name: Game request
+description: Ask for a SNES game to get a bottom-screen panel in DSnes.
+title: "[Game request] "
+labels: ["game request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Please name one game per request. Do not attach ROMs or links to ROMs.
+  - type: input
+    id: game
+    attributes:
+      label: Game
+      description: Name as in the No-Intro set if you know it, e.g. "Super Mario World (USA)".
+    validations:
+      required: true
+  - type: textarea
+    id: wanted
+    attributes:
+      label: What would you like to see on the bottom screen?
+      description: Map, stats, inventory, progress, timers...
+  - type: input
+    id: region
+    attributes:
+      label: Version / region
+      description: USA, Europe, Japan, revision, ROM hack...

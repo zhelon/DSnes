@@ -32,6 +32,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- In-app emulator (phase 5.0): bsnes on the top screen -->
+        <activity
+            android:name=".EmulatorActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            android:configChanges="orientation|keyboardHidden|keyboard|navigation|screenSize|smallestScreenSize|screenLayout|density|uiMode"/>
         <service
             android:name=".BottomScreenService"
             android:exported="false"
@@ -56,6 +62,11 @@
         <package android:name="com.retroarch"/>
         <package android:name="com.retroarch.aarch64"/>
         <package android:name="com.retroarch.ra32"/>
+        <!-- Ko-fi donation link (url_launcher) -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

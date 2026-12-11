@@ -86,6 +86,24 @@ Replace RetroArch with our own libretro core, loaded through the NDK and called 
 * **Do NOT link Snes9x.** Its non-commercial license is incompatible with the GPL.
 * Benefits: direct memory pointers (no UDP), both screens under our control, and no network-commands setup.
 
+Steps:
+
+- [x] **5.0 Proof of concept** (code done, waiting for a test on the Thor):
+  - bsnes is a git submodule at `third_party/bsnes`, pinned to libretro/bsnes `63ee22f7`. Clone with `git submodule update --init`.
+  - `android/app/src/main/cpp/CMakeLists.txt` builds it as a static library with the source list from bsnes' own `jni/Android.mk`, for arm64-v8a, armeabi-v7a and x86_64.
+  - `dsnes_emu.cpp` is a minimal libretro frontend over JNI. It is linked statically, with no dlopen and no Dart FFI yet, and runs on one thread because libco cothreads belong to the thread that created them.
+  - `EmulatorActivity` draws the frames on a 4:3 `SurfaceView` on the top display and shows fps and the time `retro_run` takes per frame.
+  - There is no sound yet: samples are dropped.
+  - Buttons use the default positional layout. Hat and left-stick motion also count as the D-pad.
+  - The library's long-press sheet has a "Play in DSnes" button. It copies the ROM to the cache, because bsnes opens content by path; for a zip it extracts the ROM inside.
+  - Battery saves go to `files/emu/saves`.
+  - **To measure on the Thor:** whether fps holds at about 60.1 (NTSC) and how many ms a frame takes (must stay well under 16.6).
+- [~] 5.1 Sound: done with AAudio directly (no Oboe dependency). The stream is 48 kHz stereo int16; there is no resampler, so audio is off if the device won't give 48 kHz. The emulation is paced by the audio ring buffer (about 50 ms), with clock pacing as fallback. The overlay shows "♪ <underruns>". Still to do: the DSnes button mapping and 120 Hz handling.
+- [ ] 5.2 Save states, pause menu.
+- [x] 5.3 `MemorySource` reading WRAM directly: `InAppEmuSource` over `com.sebappz.dsnes/emu` (`EmuNative.kt`, `wram.cpp`). `AutoMemorySource` uses it while the in-app emulator plays and RetroArch otherwise. `EmulatorActivity` shows the bottom screen itself (a Presentation it owns) unless the overlay service already shows it. bsnes' libretro build returns null from `retro_get_memory_data` and sets no memory map, but `SuperFamicom::cpu.wram` (128 KiB) is public, and the frontend is linked with the core, so it can read it without patching bsnes.
+- [ ] 5.4 Library: play in DSnes by default; soft patches, MSU-1.
+- [ ] 5.5 RetroAchievements with rcheevos (MIT).
+
 ## Phase 6: Release
 
 - [ ] Signed APKs on **GitHub Releases** (CI workflow).
@@ -107,3 +125,4 @@ Replace RetroArch with our own libretro core, loaded through the NDK and called 
 8. `thumbnails.libretro.com` returned 404 for SNES box art (2026-12-10), so covers use GitHub raw first.
 9. RetroAchievements: DSnes only reads progress (Web API: `API_GetUserProfile`, `API_GetConsoleIDs`, `API_GetGameList`, `API_GetGameInfoAndUserProgress`, key in `y`). An invalid key returns HTTP 401, checked on 2026-12-10. The SNES console id is looked up by name because the API docs do not list it. Games are matched by ROM hash first, then by name. The hash follows rcheevos `rc_hash_snes`: MD5 of the file, skipping a 512-byte header when `size % 0x2000 == 512`. `RomHashTest` checks it against rcheevos' own test vectors. The library hashes ROMs (the ROM inside a zip) and writes `rom_hashes.json` (name to MD5) for the bottom engine. Unverified: which name GET_STATUS reports for zips (both are indexed), and that RetroArch hashes the unzipped ROM. Still unverified with a real account: the achievement list and refresh on a device, and whether `DateEarned` appears without `a=1`.
 10. Graphics: RetroArch owns rendering. Android 11+ blocks writing RetroArch's config or shader presets from another app, so DSnes offers a per-game core, mod detection (soft patches, MSU-1) and a guide. Unverified: soft-patching a zipped ROM (the patch name should match the zip name), and MSU-1 on the Android cores.
+11. Controls: Settings → Controls is a gamepad tester and SNES-button mapping for DSnes (library navigation: D-pad, A play, B back, Y details, SELECT filter, START settings). It does not change RetroArch's buttons. Unverified on the Thor: whether its D-pad arrives as key events (Flutter does not receive joystick/hat motion; Android usually turns hat motion into DPAD keys when the app does not handle it), whether the built-in pad is listed as a gamepad, and whether an unhandled BUTTON_B falls back to BACK.

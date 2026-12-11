@@ -11,12 +11,18 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
 
     private lateinit var library: LibraryBridge
+    private var gamepads: GamepadBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         library = LibraryBridge(this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/library")
             .setMethodCallHandler(library::handle)
+        val inputChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/input")
+        gamepads?.dispose()
+        gamepads = GamepadBridge(applicationContext, inputChannel).also {
+            inputChannel.setMethodCallHandler(it::handle)
+        }
         val secrets = SecretStore(applicationContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/secrets")
             .setMethodCallHandler(secrets::handle)
@@ -78,6 +84,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        gamepads?.dispose()
+        gamepads = null
         BottomScreenController.hideIfHostedBy(this)
         super.onDestroy()
     }

@@ -1,11 +1,17 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../bottom/screen_capture_controller.dart';
+import '../../ui/app_theme.dart';
 import '../common/dkc_widgets.dart' show PendingAddressesNote;
 import '../game_profile.dart';
+import 'issd_teams.dart';
 
-/// Bottom-screen panel for International Superstar Soccer Deluxe:
-/// scoreboard, pitch minimap with the 22 players and the ball, match stats.
+/// Bottom-screen panel for International Superstar Soccer Deluxe: flags and
+/// teams, score, clock, and a radar with every player and the ball drawn
+/// from RAM (no sprites passing over it, unlike the game's own radar).
 class IssdPanel extends StatelessWidget {
   const IssdPanel({super.key, required this.profile, required this.values});
 
@@ -13,8 +19,10 @@ class IssdPanel extends StatelessWidget {
   final Map<String, int?> values;
 
   static const players = 22;
-  static const homeColor = Color(0xFF4FC3F7);
-  static const awayColor = Color(0xFFFF7043);
+
+  /// Radar dot colours as in the game: side 1 blue, side 2 red.
+  static const homeColor = Color(0xFF2038E0);
+  static const awayColor = Color(0xFFE82828);
 
   @override
   Widget build(BuildContext context) {
@@ -25,14 +33,7 @@ class IssdPanel extends StatelessWidget {
         children: [
           _Scoreboard(values: values),
           const SizedBox(height: 20),
-          Expanded(
-            child: _Minimap(profile: profile, values: values),
-          ),
-          const SizedBox(height: 20),
-          _StatRow(label: 'shots'.tr, home: values['home_shots'], away: values['away_shots']),
-          _StatRow(
-              label: 'corners'.tr, home: values['home_corners'], away: values['away_corners']),
-          _StatRow(label: 'fouls'.tr, home: values['home_fouls'], away: values['away_fouls']),
+          Expanded(child: _Radar(values: values)),
           const SizedBox(height: 12),
           PendingAddressesNote(profile: profile),
         ],
@@ -47,145 +48,213 @@ class _Scoreboard extends StatelessWidget {
   const _Scoreboard({required this.values});
   final Map<String, int?> values;
 
+  String _period(int? half) => switch (half) {
+        null => '',
+        0 => 'issd_half_1'.tr,
+        1 => 'issd_half_2'.tr,
+        _ => 'issd_extra_time'.tr,
+      };
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final min = values['time_min'];
     final sec = values['time_sec'];
     final clock = min == null || sec == null
-        ? '?:??'
-        : '$min:${sec.toString().padLeft(2, '0')}';
-    final half = values['half'];
-    Widget team(String key, int? id, Color c) => Expanded(
+        ? '--:--'
+        : '${min.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}';
+    Widget team(String flag, int? id, Color c) => Expanded(
           child: Column(children: [
-            Icon(Icons.shield, color: c, size: 32),
-            Text(key.tr, style: t.labelLarge),
-            Text(id == null ? '' : 'team_n'.trParams({'n': '$id'}),
-                style: t.labelSmall),
+            _Flag(region: flag, values: values, color: c),
+            const SizedBox(height: 8),
+            Text(
+              issdTeamName(id) ?? '—',
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+            ),
           ]),
         );
-    return Row(
-      children: [
-        team('home', values['home_team'], IssdPanel.homeColor),
-        Column(children: [
-          Text('${_n(values['home_score'])} - ${_n(values['away_score'])}',
-              style: t.displaySmall?.copyWith(fontWeight: FontWeight.bold)),
-          Text(clock, style: t.titleMedium),
-          Text(half == null ? '' : 'period_n'.trParams({'n': '$half'}),
-              style: t.labelMedium),
-        ]),
-        team('away', values['away_team'], IssdPanel.awayColor),
-      ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      decoration: Snes.panel(color: Snes.surface),
+      child: Row(
+        children: [
+          team('flag_home', values['home_team'], IssdPanel.homeColor),
+          Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('${_n(values['home_score'])} - ${_n(values['away_score'])}',
+                style: t.displaySmall?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            Text(clock,
+                style: t.titleLarge?.copyWith(
+                    color: Snes.yellow, fontFeatures: const [ui.FontFeature.tabularFigures()])),
+            Text(_period(values['half']), style: t.labelMedium?.copyWith(color: Snes.muted)),
+          ]),
+          team('flag_away', values['away_team'], IssdPanel.awayColor),
+        ],
+      ),
     );
   }
 }
 
-class _StatRow extends StatelessWidget {
-  const _StatRow({required this.label, required this.home, required this.away});
-  final String label;
-  final int? home;
-  final int? away;
+/// The team's flag as the game draws it on its scoreboard (copied from the
+/// in-app emulator's picture); a flag icon in the side's colour until then
+/// or with RetroArch.
+class _Flag extends StatelessWidget {
+  const _Flag({required this.region, required this.values, required this.color});
+  final String region;
+  final Map<String, int?> values;
+  final Color color;
+
+  static const w = 72.0, h = 48.0; // 24x16 game pixels, x3
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme.titleMedium;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(children: [
-        Expanded(child: Text(_n(home), style: t, textAlign: TextAlign.center)),
-        Expanded(flex: 2, child: Text(label, textAlign: TextAlign.center)),
-        Expanded(child: Text(_n(away), style: t, textAlign: TextAlign.center)),
-      ]),
-    );
+    Widget frame(Widget child) => Container(
+          width: w,
+          height: h,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: Snes.edge),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        );
+    final swatch = frame(ColoredBox(
+        color: Snes.surfaceHigh,
+        child: Icon(Icons.flag_rounded, color: color, size: 28),
+      ));
+    if (!Get.isRegistered<ScreenCaptureController>()) return swatch;
+    final capture = Get.find<ScreenCaptureController>();
+    return Obx(() {
+      capture.images.length; // rebuild when a picture arrives
+      final img = capture.image(region, values);
+      if (img == null) return swatch;
+      return frame(RawImage(image: img, fit: BoxFit.fill, filterQuality: FilterQuality.none));
+    });
   }
 }
 
-/// Pitch scaled to the box. Positions are mapped with the profile's
-/// pitch_min/max constants; until those are confirmed only the pitch shows.
-class _Minimap extends StatelessWidget {
-  const _Minimap({required this.profile, required this.values});
-  final GameProfile profile;
+/// Radar in the game's style, from RAM: world X runs 0..pitch_length and
+/// Y 0..pitch_width.
+class _Radar extends StatelessWidget {
+  const _Radar({required this.values});
   final Map<String, int?> values;
 
+  /// Shape of the game's radar box (about 80x50 pixels).
+  static const aspect = 1.6;
+
   @override
   Widget build(BuildContext context) {
-    final c = profile.constants;
-    final bounds = [c['pitch_min_x'], c['pitch_max_x'], c['pitch_min_y'], c['pitch_max_y']];
-    final mapped = !bounds.contains(null);
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        AspectRatio(
-          aspectRatio: 105 / 68,
+    final len = values['pitch_length'];
+    final wid = values['pitch_width'];
+    // issd-native only trusts 1024..4096 x 256..1024 (other values: not in a match).
+    final ok = len != null && wid != null && len >= 1024 && len <= 4096 && wid >= 256 && wid <= 1024;
+    return Center(
+      child: AspectRatio(
+        aspectRatio: aspect,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(Snes.radius),
           child: CustomPaint(
-            painter: _PitchPainter(
-              values: values,
-              bounds: mapped ? bounds.cast<int>() : null,
-            ),
+            painter: _RadarPainter(values: values, length: ok ? len : null, width: ok ? wid : null),
           ),
         ),
-        if (!mapped)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            color: Colors.black54,
-            child: Text('positions_pending'.tr, textAlign: TextAlign.center),
-          ),
-      ],
+      ),
     );
   }
 }
 
-class _PitchPainter extends CustomPainter {
-  _PitchPainter({required this.values, required this.bounds});
+class _RadarPainter extends CustomPainter {
+  _RadarPainter({required this.values, required this.length, required this.width});
 
   final Map<String, int?> values;
+  final int? length;
+  final int? width;
 
-  /// minX, maxX, minY, maxY in game units; null = not known yet.
-  final List<int>? bounds;
+  static const _bg = Color(0xFF78C0EC);
+  static const _band = Color(0xFF64B0E0);
 
   @override
   void paint(Canvas canvas, Size size) {
     final r = Offset.zero & size;
-    canvas.drawRect(r, Paint()..color = const Color(0xFF0B3D1A));
-    final line = Paint()
-      ..color = Colors.white54
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    canvas.drawRect(r.deflate(1), line);
-    canvas.drawLine(Offset(size.width / 2, 0), Offset(size.width / 2, size.height), line);
-    canvas.drawCircle(r.center, size.height * 0.135, line);
-    final boxW = size.width * 16.5 / 105;
-    final boxH = size.height * 40.3 / 68;
-    final top = (size.height - boxH) / 2;
-    canvas.drawRect(Rect.fromLTWH(0, top, boxW, boxH), line);
-    canvas.drawRect(Rect.fromLTWH(size.width - boxW, top, boxW, boxH), line);
+    canvas.drawRect(r, Paint()..color = _bg);
+    // Darker middle band, as on the game's radar.
+    canvas.drawRect(Rect.fromLTWH(0, size.height * 0.3, size.width, size.height * 0.4),
+        Paint()..color = _band);
 
-    final b = bounds;
-    if (b == null) return;
-    Offset? at(int? x, int? y) {
-      if (x == null || y == null || b[1] == b[0] || b[3] == b[2]) return null;
-      final fx = ((x - b[0]) / (b[1] - b[0])).clamp(0.0, 1.0);
-      final fy = ((y - b[2]) / (b[3] - b[2])).clamp(0.0, 1.0);
-      return Offset(fx * size.width, fy * size.height);
+    final unit = size.width / 80; // one radar pixel
+    final pad = unit * 2;
+    final field = Rect.fromLTRB(pad, pad, size.width - pad, size.height - pad);
+    final dot = Paint()..color = Colors.white;
+
+    void dotted(Offset a, Offset b) {
+      final d = b - a;
+      final n = (d.distance / (unit * 2)).floor();
+      for (var i = 0; i <= n; i++) {
+        final p = a + d * (n == 0 ? 0 : i / n);
+        canvas.drawRect(Rect.fromCenter(center: p, width: unit, height: unit), dot);
+      }
     }
 
-    final active = values['active_player'];
+    void box(Rect b) {
+      dotted(b.topLeft, b.topRight);
+      dotted(b.bottomLeft, b.bottomRight);
+      dotted(b.topLeft, b.bottomLeft);
+      dotted(b.topRight, b.bottomRight);
+    }
+
+    box(field);
+    dotted(field.topCenter, field.bottomCenter);
+    final circleR = field.height * 0.18;
+    final steps = (2 * 3.14159 * circleR / (unit * 2)).floor();
+    for (var i = 0; i < steps; i++) {
+      final a = i / steps * 2 * 3.14159;
+      canvas.drawRect(
+          Rect.fromCenter(
+              center: field.center + Offset.fromDirection(a, circleR), width: unit, height: unit),
+          dot);
+    }
+    final penW = field.width * 16.5 / 105, penH = field.height * 0.6;
+    final goalW = field.width * 5.5 / 105, goalH = field.height * 0.3;
+    for (final left in [true, false]) {
+      final x0 = left ? field.left : field.right - penW;
+      box(Rect.fromLTWH(x0, field.center.dy - penH / 2, penW, penH));
+      final g0 = left ? field.left : field.right - goalW;
+      box(Rect.fromLTWH(g0, field.center.dy - goalH / 2, goalW, goalH));
+    }
+
+    final len = length, wid = width;
+    if (len == null || wid == null) return;
+    Offset? at(int? x, int? y) {
+      if (x == null || y == null || x > len || y > wid) return null;
+      return Offset(field.left + x / len * field.width, field.top + y / wid * field.height);
+    }
+
+    final s = unit * 2.2;
     for (var i = 0; i < IssdPanel.players; i++) {
+      if (values['player_active.$i'] == 0) continue;
+      final team = values['player_team.$i'];
+      if (team != null && team != 0x0D00 && team != 0x0E00) continue;
       final p = at(values['player_x.$i'], values['player_y.$i']);
       if (p == null) continue;
-      final home = i < IssdPanel.players ~/ 2;
-      canvas.drawCircle(p, 7,
+      final home = team == null ? i < IssdPanel.players ~/ 2 : team == 0x0D00;
+      canvas.drawRect(Rect.fromCenter(center: p, width: s, height: s),
           Paint()..color = home ? IssdPanel.homeColor : IssdPanel.awayColor);
-      if (home && i == active) {
-        canvas.drawCircle(p, 11, line..color = Colors.white);
-      }
     }
     final ball = at(values['ball_x'], values['ball_y']);
     if (ball != null) {
-      canvas.drawCircle(ball, 5, Paint()..color = Colors.white);
+      final b = Rect.fromCenter(center: ball, width: s * 1.2, height: s * 1.2);
+      canvas.drawRect(b, Paint()..color = Colors.white);
+      canvas.drawRect(
+          b,
+          Paint()
+            ..color = Colors.black
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = unit * 0.4);
     }
   }
 
   @override
-  bool shouldRepaint(_PitchPainter old) => true;
+  bool shouldRepaint(_RadarPainter old) => true;
 }

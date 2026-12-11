@@ -11,8 +11,9 @@ class AppConfig {
     this.localeTag = 'en_US',
     this.hexStart = 0x7E0000,
     this.hexLength = 256,
-    this.devMode = true,
+    this.devMode = false,
     this.displayMode = DisplayMode.service,
+    this.emulator = Emulator.dsnes,
     this.romTreeUri,
     this.romFolderPath,
     this.romFolderLabel,
@@ -40,6 +41,9 @@ class AppConfig {
   final bool devMode;
 
   final DisplayMode displayMode;
+
+  /// What a tap on a game opens it in.
+  final Emulator emulator;
 
   /// ROM folder chosen with the system folder picker (persisted SAF grant).
   final String? romTreeUri;
@@ -94,6 +98,7 @@ class AppConfig {
     int? hexLength,
     bool? devMode,
     DisplayMode? displayMode,
+    Emulator? emulator,
     String? romTreeUri,
     String? romFolderPath,
     String? romFolderLabel,
@@ -112,6 +117,7 @@ class AppConfig {
         hexLength: hexLength ?? this.hexLength,
         devMode: devMode ?? this.devMode,
         displayMode: displayMode ?? this.displayMode,
+        emulator: emulator ?? this.emulator,
         romTreeUri: romTreeUri ?? this.romTreeUri,
         romFolderPath: romFolderPath ?? this.romFolderPath,
         romFolderLabel: romFolderLabel ?? this.romFolderLabel,
@@ -158,6 +164,7 @@ class AppConfig {
         'hexLength': hexLength,
         'devMode': devMode,
         'displayMode': displayMode.name,
+        'emulator': emulator.name,
         'romTreeUri': romTreeUri,
         'romFolderPath': romFolderPath,
         'romFolderLabel': romFolderLabel,
@@ -185,6 +192,9 @@ class AppConfig {
       displayMode: DisplayMode.values.firstWhere(
           (m) => m.name == j['displayMode'],
           orElse: () => d.displayMode),
+      emulator: Emulator.values.firstWhere(
+          (m) => m.name == j['emulator'],
+          orElse: () => d.emulator),
       romTreeUri: j['romTreeUri'] as String?,
       romFolderPath: j['romFolderPath'] as String?,
       romFolderLabel: j['romFolderLabel'] as String?,
@@ -224,4 +234,13 @@ enum DisplayMode {
   /// Plain `android.app.Presentation` owned by the activity. Simplest, but
   /// Android may hide it when the activity goes to the background.
   activity,
+}
+
+/// Which emulator runs the games.
+enum Emulator {
+  /// DSnes' built-in bsnes core (`EmulatorActivity`).
+  dsnes,
+
+  /// RetroArch, launched with the chosen core.
+  retroarch,
 }

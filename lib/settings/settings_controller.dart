@@ -31,6 +31,12 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
 
   late final raUserCtrl = TextEditingController(text: config.raUser ?? '');
   late final raKeyCtrl = TextEditingController(text: config.raApiKey ?? '');
+
+  /// Index of the section shown on the right (left menu selection).
+  final section = 0.obs;
+
+  /// Game name typed in "Request a game".
+  final requestCtrl = TextEditingController();
   final raProfile = Rxn<RaProfile>();
   final raError = RxnString();
   final raChecking = false.obs;
@@ -181,6 +187,8 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
 
   void setDevMode(bool v) => settings.update(config.copyWith(devMode: v));
 
+  void setEmulator(Emulator e) => settings.update(config.copyWith(emulator: e));
+
   void setDisplayMode(DisplayMode m) =>
       settings.update(config.copyWith(displayMode: m));
 
@@ -204,6 +212,7 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
     corePathCtrl.dispose();
     raUserCtrl.dispose();
     raKeyCtrl.dispose();
+    requestCtrl.dispose();
     super.onClose();
   }
 }

@@ -95,6 +95,7 @@ Game names and in-game terms (KONG, DK Coin, Kremkoins…) stay as in the origin
 ## Development
 
 ```sh
+git submodule update --init   # bsnes, for the in-app emulator
 flutter analyze
 flutter test        # includes a check that all 4 languages have the same keys
 ```
@@ -112,6 +113,8 @@ See [CLAUDE.md](CLAUDE.md) for the architecture decisions and project rules.
 DSnes is **free and open source**, under the **GNU GPL v3** (see [LICENSE](LICENSE)).
 
 Made by **Sebastian Orrego / Sebappz**: [github.com/zhelon](https://github.com/zhelon). If you'd like to support it: [ko-fi.com/sebappz](https://ko-fi.com/sebappz).
+
+The experimental in-app emulator uses [bsnes](https://github.com/libretro/bsnes) (GPLv3, by byuu and contributors), included as a git submodule in `third_party/bsnes` with its own license files.
 
 DSnes is an independent project, not affiliated with any console maker or game publisher. Game names are used only to say which games a profile supports.
 

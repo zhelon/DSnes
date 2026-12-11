@@ -4,34 +4,150 @@ import 'package:get/get.dart';
 import '../core/app_config.dart';
 import '../core/status_text.dart';
 import '../i18n/app_translations.dart';
+import '../ui/app_theme.dart';
+import 'games_sections.dart';
 import 'settings_controller.dart';
 
+/// One entry of the left menu.
+class _SectionDef {
+  const _SectionDef(this.titleKey, this.icon, this.child);
+  final String titleKey;
+  final IconData icon;
+  final Widget child;
+}
+
+const _sections = <_SectionDef>[
+  _SectionDef('emulator', Icons.sports_esports_rounded, _EmulatorSettings()),
+  _SectionDef('library', Icons.folder_rounded, _LibrarySettings()),
+  _SectionDef('supported_games', Icons.star_rounded, SupportedGamesSection()),
+  _SectionDef('request_game', Icons.add_circle_rounded, RequestGameSection()),
+  _SectionDef('controls', Icons.gamepad_rounded, _ControlsSettings()),
+  _SectionDef('bottom_screen', Icons.splitscreen_rounded, _BottomScreenCard()),
+  _SectionDef('retroachievements', Icons.emoji_events_rounded, _RetroAchievementsSettings()),
+  _SectionDef('retroarch', Icons.videogame_asset_rounded, _RetroArchSettings()),
+  _SectionDef('connection', Icons.wifi_tethering_rounded, _ConnectionStatus()),
+  _SectionDef('graphics', Icons.auto_awesome_rounded, _GraphicsGuide()),
+  _SectionDef('general', Icons.tune_rounded, _SettingsForm()),
+  _SectionDef('dev_viewer', Icons.memory_rounded, _DevSettings()),
+];
+
+/// Settings: section menu on the left, the chosen section on the right.
 class SettingsPage extends GetView<SettingsController> {
   const SettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('settings'.tr)),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1400),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Wrap(
-              spacing: 16,
-              runSpacing: 16,
-              children: const [
-                _Section(titleKey: 'library', child: _LibrarySettings()),
-                _Section(titleKey: 'retroarch', child: _RetroArchSettings()),
-                _Section(titleKey: 'retroachievements', child: _RetroAchievementsSettings()),
-                _Section(titleKey: 'graphics', child: _GraphicsGuide()),
-                _Section(titleKey: 'connection', child: _ConnectionStatus()),
-                _Section(titleKey: 'bottom_screen', child: _BottomScreenCard()),
-                _Section(titleKey: 'general', child: _SettingsForm()),
-                _Section(titleKey: 'dev_viewer', child: _DevSettings()),
-              ],
+      appBar: AppBar(
+        toolbarHeight: 52,
+        title: AppTitle(subtitle: 'settings'.tr),
+        actions: const [KofiButton()],
+      ),
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 280,
+            child: FocusTraversalGroup(
+              child: Obx(() {
+                final selected = controller.section.value;
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                  children: [
+                    for (var i = 0; i < _sections.length; i++)
+                      _NavItem(
+                        def: _sections[i],
+                        selected: i == selected,
+                        autofocus: i == 0,
+                        onSelect: () => controller.section.value = i,
+                      ),
+                  ],
+                );
+              }),
             ),
+          ),
+          const VerticalDivider(width: 1, color: Snes.edge),
+          Expanded(
+            child: FocusTraversalGroup(
+              child: Obx(() {
+                final def = _sections[controller.section.value];
+                return SingleChildScrollView(
+                  key: ValueKey(def.titleKey),
+                  padding: const EdgeInsets.fromLTRB(28, 12, 28, 28),
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 820),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(def.titleKey.tr,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineSmall
+                                  ?.copyWith(color: Snes.lavender)),
+                          const SizedBox(height: 16),
+                          def.child,
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Left menu row. Focusing it with the pad also shows its section.
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.def,
+    required this.selected,
+    required this.onSelect,
+    this.autofocus = false,
+  });
+
+  final _SectionDef def;
+  final bool selected;
+  final bool autofocus;
+  final VoidCallback onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: selected ? Snes.purple.withValues(alpha: 0.22) : Colors.transparent,
+        borderRadius: BorderRadius.circular(Snes.radius),
+        child: InkWell(
+          autofocus: autofocus,
+          borderRadius: BorderRadius.circular(Snes.radius),
+          onTap: onSelect,
+          onFocusChange: (f) {
+            if (f && !selected) onSelect();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(children: [
+              Icon(def.icon, size: 22, color: selected ? Snes.lavender : Snes.muted),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  def.titleKey.tr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.titleSmall?.copyWith(
+                    color: selected ? Snes.text : Snes.muted,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+              ),
+            ]),
           ),
         ),
       ),
@@ -39,30 +155,32 @@ class SettingsPage extends GetView<SettingsController> {
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section({required this.titleKey, required this.child});
-
-  final String titleKey;
-  final Widget child;
+/// Which emulator a tap on a game uses.
+class _EmulatorSettings extends GetView<SettingsController> {
+  const _EmulatorSettings();
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 640,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(titleKey.tr, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              child,
-            ],
-          ),
+    return Obx(() {
+      final current = controller.settings.config.value.emulator;
+      return RadioGroup<Emulator>(
+        groupValue: current,
+        onChanged: (e) {
+          if (e != null) controller.setEmulator(e);
+        },
+        child: Column(
+          children: [
+            for (final e in Emulator.values)
+              RadioListTile<Emulator>(
+                contentPadding: EdgeInsets.zero,
+                value: e,
+                title: Text('emulator_${e.name}'.tr),
+                subtitle: Text('emulator_${e.name}_desc'.tr),
+              ),
+          ],
         ),
-      ),
-    );
+      );
+    });
   }
 }
 
@@ -486,6 +604,28 @@ class _GraphicsGuide extends StatelessWidget {
             title: Text(title.tr),
             children: [Text(body.tr)],
           ),
+      ],
+    );
+  }
+}
+
+class _ControlsSettings extends StatelessWidget {
+  const _ControlsSettings();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('controls_settings_desc'.tr),
+        const SizedBox(height: 8),
+        FilledButton.tonalIcon(
+          onPressed: () => Get.toNamed('/controls'),
+          icon: const Icon(Icons.sports_esports),
+          label: Text('controls_open'.tr),
+        ),
+        const SizedBox(height: 8),
+        Text('controls_retroarch_guide'.tr, style: Theme.of(context).textTheme.bodySmall),
       ],
     );
   }

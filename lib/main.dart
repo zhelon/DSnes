@@ -4,6 +4,9 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 import 'bottom/bottom_main.dart';
+import 'controls/controls_page.dart';
+import 'controls/controls_service.dart';
+import 'controls/controls_shortcuts.dart';
 import 'core/display_bridge.dart';
 import 'core/settings_service.dart';
 import 'i18n/app_translations.dart';
@@ -13,6 +16,7 @@ import 'library/library_page.dart';
 import 'profiles/profile_registry.dart';
 import 'settings/settings_binding.dart';
 import 'settings/settings_page.dart';
+import 'ui/app_theme.dart';
 
 /// Top screen (main activity): game library, settings.
 Future<void> main() async {
@@ -25,6 +29,7 @@ Future<void> main() async {
   // screen uses.
   Get.put(await ProfileRegistry.load(), permanent: true);
   Get.put(CoverService(), permanent: true);
+  Get.put(ControlsService(), permanent: true);
 
   runApp(GetMaterialApp(
     debugShowCheckedModeBanner: false,
@@ -34,12 +39,16 @@ Future<void> main() async {
     fallbackLocale: AppLocales.fallback,
     supportedLocales: AppLocales.supported,
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: ThemeData(brightness: Brightness.dark, colorSchemeSeed: Colors.amber),
+    theme: Snes.theme(),
+    // Gamepad navigation with the user's button mapping.
+    builder: (_, child) => ControlsShortcuts(child: child ?? const SizedBox.shrink()),
     initialRoute: '/',
     getPages: [
       GetPage(name: '/', page: () => const LibraryPage(), binding: LibraryBinding()),
       GetPage(
           name: '/settings', page: () => const SettingsPage(), binding: SettingsBinding()),
+      GetPage(
+          name: '/controls', page: () => const ControlsPage(), binding: ControlsBinding()),
     ],
   ));
 }

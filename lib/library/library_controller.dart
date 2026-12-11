@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -196,6 +197,38 @@ class LibraryController extends GetxController {
         core: own ?? config.core,
         corePath: own == null ? config.corePath : null,
       );
+    } finally {
+      launching.value = null;
+    }
+  }
+
+  /// Opens [g] in the emulator chosen in Settings. Returns an error key, or
+  /// null.
+  Future<String?> play(GameEntry g) =>
+      config.emulator == Emulator.dsnes ? playInternal(g) : launch(g);
+
+  /// Translation keys sent to the emulator's native pause menu.
+  static const emuMenuKeys = [
+    'emu_menu_title', 'emu_menu_resume', 'emu_menu_save', 'emu_menu_load',
+    'emu_menu_exit', 'emu_menu_slot', 'emu_menu_empty', 'emu_menu_hint',
+    'emu_state_saved', 'emu_state_save_failed', 'emu_state_loaded',
+    'emu_state_load_failed',
+  ];
+
+  /// Plays [g] in the in-app emulator. Returns an error key, or null.
+  Future<String?> playInternal(GameEntry g) async {
+    if (launching.value != null) return null;
+    launching.value = g.uri;
+    try {
+      return await bridge.playInternal(
+        g,
+        errorText: 'emu_load_failed'.tr,
+        showBottom: config.autoShowBottom && display.hasSecondaryDisplay,
+        config: config.encode(),
+        texts: {for (final k in emuMenuKeys) k: k.tr},
+      );
+    } on PlatformException {
+      return 'emu_copy_failed';
     } finally {
       launching.value = null;
     }

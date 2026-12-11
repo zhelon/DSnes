@@ -1,0 +1,267 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// DSnes look: a clean, modern dark theme in the colors of the 16-bit console
+/// it companions: charcoal and light gray from the shell, purple and lavender
+/// from the US buttons, and red / yellow / green / blue from the four face
+/// buttons of the Japanese and European models.
+///
+/// Dark backgrounds suit the AMOLED panels of the target handhelds.
+abstract final class Snes {
+  // Shell.
+  static const bg = Color(0xFF16151A);
+  static const surface = Color(0xFF221F27);
+  static const surfaceHigh = Color(0xFF2D2A34);
+  static const edge = Color(0xFF3F3B48);
+  static const shell = Color(0xFFD5D3DC);
+
+  // US buttons.
+  static const purple = Color(0xFF6C5FD3);
+  static const lavender = Color(0xFFB2ABE8);
+
+  // Face buttons.
+  static const red = Color(0xFFE5484D);
+  static const yellow = Color(0xFFF5C02E);
+  static const green = Color(0xFF3DBA6A);
+  static const blue = Color(0xFF4C7EE8);
+
+  static const text = Color(0xFFF1F0F5);
+  static const muted = Color(0xFF9D99A8);
+
+  static const radius = 14.0;
+  static const kofiUrl = 'https://ko-fi.com/sebappz';
+
+  /// Rounded card surface with a thin border.
+  static BoxDecoration panel({
+    Color color = surface,
+    Color border = edge,
+    double width = 1,
+  }) =>
+      BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: border, width: width),
+      );
+
+  static ThemeData theme() {
+    const scheme = ColorScheme.dark(
+      primary: purple,
+      onPrimary: Colors.white,
+      primaryContainer: Color(0xFF3B3378),
+      onPrimaryContainer: lavender,
+      secondary: lavender,
+      onSecondary: bg,
+      tertiary: yellow,
+      error: red,
+      surface: surface,
+      onSurface: text,
+      onSurfaceVariant: muted,
+      surfaceContainerLowest: bg,
+      surfaceContainerLow: surface,
+      surfaceContainer: surface,
+      surfaceContainerHigh: surfaceHigh,
+      surfaceContainerHighest: surfaceHigh,
+      outline: edge,
+      outlineVariant: edge,
+    );
+    final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
+    final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(100));
+    final base = ThemeData.dark().textTheme.apply(bodyColor: text, displayColor: text);
+    final tt = base.copyWith(
+      titleLarge: base.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+      titleMedium: base.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      titleSmall: base.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+      labelLarge: base.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+      bodySmall: base.bodySmall?.copyWith(color: muted),
+    );
+    final buttonShape = WidgetStatePropertyAll<OutlinedBorder>(pill);
+    const buttonPadding =
+        WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 14));
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(radius),
+      borderSide: const BorderSide(color: edge),
+    );
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: bg,
+      textTheme: tt,
+      appBarTheme: AppBarTheme(
+        backgroundColor: bg,
+        foregroundColor: text,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        titleTextStyle: tt.titleLarge,
+      ),
+      cardTheme: CardThemeData(
+        color: surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: rounded.copyWith(side: const BorderSide(color: edge)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: ButtonStyle(shape: buttonShape, padding: buttonPadding),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: ButtonStyle(
+          shape: buttonShape,
+          padding: buttonPadding,
+          side: const WidgetStatePropertyAll(BorderSide(color: lavender)),
+          foregroundColor: const WidgetStatePropertyAll(lavender),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: ButtonStyle(
+          shape: buttonShape,
+          foregroundColor: const WidgetStatePropertyAll(lavender),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        shape: pill,
+        side: const BorderSide(color: edge),
+        backgroundColor: surface,
+        selectedColor: const Color(0xFF3B3378),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: surface,
+        hintStyle: tt.bodyMedium?.copyWith(color: muted),
+        border: border,
+        enabledBorder: border,
+        focusedBorder: border.copyWith(borderSide: const BorderSide(color: lavender, width: 2)),
+      ),
+      dialogTheme: DialogThemeData(backgroundColor: surface, shape: rounded),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: rounded,
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(shape: buttonShape),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? Colors.white : muted),
+        trackColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? purple : surfaceHigh),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: lavender),
+      dividerColor: edge,
+      focusColor: lavender.withValues(alpha: 0.25),
+    );
+  }
+
+  static Future<void> openKofi() async {
+    await launchUrl(Uri.parse(kofiUrl), mode: LaunchMode.externalApplication);
+  }
+}
+
+/// The four face-button colors as small dots, a quiet brand mark.
+class ButtonDots extends StatelessWidget {
+  const ButtonDots({super.key, this.size = 8});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget dot(Color c) => Container(
+          width: size,
+          height: size,
+          margin: EdgeInsets.all(size / 5),
+          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+        );
+    return SizedBox(
+      width: size * 2.8,
+      height: size * 2.8,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [dot(Snes.blue), dot(Snes.red)]),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [dot(Snes.green), dot(Snes.yellow)]),
+        ],
+      ),
+    );
+  }
+}
+
+/// App bar title: the brand mark and the name.
+class AppTitle extends StatelessWidget {
+  const AppTitle({super.key, this.subtitle});
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const ButtonDots(size: 9),
+        const SizedBox(width: 12),
+        Text('DSnes', style: t.titleLarge?.copyWith(letterSpacing: 0.5)),
+        if (subtitle != null) ...[
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              subtitle!,
+              overflow: TextOverflow.ellipsis,
+              style: t.titleMedium?.copyWith(color: Snes.muted, fontWeight: FontWeight.w400),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Ko-fi donation button for app bars.
+class KofiButton extends StatelessWidget {
+  const KofiButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Tooltip(
+          message: 'kofi_tooltip'.tr,
+          child: FilledButton.tonalIcon(
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            ),
+            onPressed: Snes.openKofi,
+            icon: const Icon(Icons.coffee_rounded, size: 18),
+            label: Text('kofi'.tr),
+          ),
+        ),
+      );
+}
+
+/// Small rounded tag (ZIP, PATCH, MSU-1, ...).
+class InfoTag extends StatelessWidget {
+  const InfoTag(this.text, this.color, {super.key});
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(right: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          text,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: Snes.bg,
+            letterSpacing: 0.4,
+          ),
+        ),
+      );
+}
