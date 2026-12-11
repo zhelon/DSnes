@@ -19,7 +19,8 @@ android {
         applicationId = "com.sebappz.dsnes"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // 26: TYPE_APPLICATION_OVERLAY, startForegroundService, Display.mode.
+        minSdk = maxOf(26, flutter.minSdkVersion)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
