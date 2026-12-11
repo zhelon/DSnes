@@ -4,12 +4,21 @@ import 'package:get_storage/get_storage.dart';
 import '../i18n/app_translations.dart';
 import 'app_config.dart';
 import 'display_bridge.dart';
+import 'secret_store.dart';
 
 /// Owns the persisted [AppConfig] (top engine only).
+///
+/// Plain settings go to get_storage; the RetroAchievements web API key goes
+/// to [SecretStore] (Android Keystore) and is merged back in memory by
+/// [loadSecrets].
 class SettingsService extends GetxService {
+  SettingsService({this.secrets = const SecretStore()});
+
   static const _key = 'config';
 
+  final SecretStore secrets;
   final _box = GetStorage();
+  String? _legacyKey;
   late final Rx<AppConfig> config;
 
   @override
@@ -22,16 +31,36 @@ class SettingsService extends GetxService {
       config = AppConfig(localeTag: tag).obs;
     } else {
       final c = AppConfig.decode(saved);
+      // Versions before the Keystore kept the key in get_storage.
+      _legacyKey = c.raApiKey;
       config = c
           .copyWith(localeTag: AppLocales.tagOf(AppLocales.fromTag(c.localeTag)))
           .obs;
     }
   }
 
+  /// Reads the encrypted key (moving an old plain-text one first). Call once
+  /// at start-up, before the bottom screen is shown.
+  Future<void> loadSecrets() async {
+    final legacy = _legacyKey;
+    _legacyKey = null;
+    if (legacy != null && legacy.isNotEmpty) {
+      if (await secrets.write(SecretStore.raApiKey, legacy)) {
+        await _box.write(_key, config.value.encodeForStorage());
+      }
+      return;
+    }
+    final key = await secrets.read(SecretStore.raApiKey);
+    final c = config.value;
+    config.value = c.withRetroAchievements(c.raUser, key);
+  }
+
   Future<void> update(AppConfig next) async {
     final localeChanged = next.localeTag != config.value.localeTag;
+    final keyChanged = next.raApiKey != config.value.raApiKey;
     config.value = next;
-    await _box.write(_key, next.encode());
+    if (keyChanged) await secrets.write(SecretStore.raApiKey, next.raApiKey);
+    await _box.write(_key, next.encodeForStorage());
     if (localeChanged) {
       await Get.updateLocale(AppLocales.fromTag(next.localeTag));
     }

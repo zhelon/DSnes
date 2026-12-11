@@ -20,6 +20,7 @@ Future<void> main() async {
   await GetStorage.init();
   Get.put(DisplayBridge(), permanent: true);
   final settings = Get.put(SettingsService(), permanent: true);
+  await settings.loadSecrets();
   // The library marks compatible games with the same profiles the bottom
   // screen uses.
   Get.put(await ProfileRegistry.load(), permanent: true);
