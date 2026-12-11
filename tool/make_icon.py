@@ -1,80 +1,115 @@
-"""Draws the DSnes app icon as pixel art and writes every Android size.
+"""Draws the DSnes app icon and writes every Android size.
 
 Run from the repo root: python3 tool/make_icon.py
-Needs Pillow. The art is a 36x36 grid scaled with nearest neighbour, so the
-pixels stay sharp. The device is an original, generic dual-screen handheld.
+Needs Pillow.
+
+The icon is a generic dual-screen handheld in the app's colours: a light
+gray shell on a charcoal-to-purple background, a game on the top screen,
+the live panel bars on the bottom one, and four face buttons in red,
+yellow, green and blue. Shapes are drawn 4x larger and scaled down, so the
+edges are smooth at every size.
 """
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
-G = 36  # grid size; the adaptive-icon safe zone is the middle ~24 cells
+SS = 4  # supersampling factor
 
-PAL = {
-    'bg0': (43, 15, 84), 'bg1': (106, 27, 154), 'bg2': (194, 24, 122), 'bg3': (255, 46, 136),
-    'body': (42, 34, 80), 'edge': (74, 63, 130), 'dark': (20, 15, 40), 'hinge': (28, 22, 56),
-    'sky0': (12, 40, 90), 'sky1': (25, 120, 200), 'cyan': (25, 227, 255),
-    'sun': (255, 214, 10), 'mount': (255, 46, 136), 'mount2': (160, 30, 110),
-    'ground': (61, 255, 139), 'scr2': (14, 11, 31), 'bar': (255, 214, 10), 'bar2': (25, 227, 255),
-    'pad': (230, 225, 255), 'btnA': (255, 46, 136), 'btnB': (25, 227, 255),
-}
-
-
-def background(img):
-    # Retro sunset bands.
-    px = img.load()
-    for y in range(G):
-        band = 'bg0' if y < 9 else 'bg1' if y < 18 else 'bg2' if y < 27 else 'bg3'
-        for x in range(G):
-            px[x, y] = PAL[band]
-
-
-def rect(px, x0, y0, x1, y1, c):
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            px[x, y] = PAL[c] if isinstance(c, str) else c
+BG_TOP = (34, 30, 52)
+BG_BOTTOM = (76, 64, 168)
+SHELL = (213, 211, 220)
+SHELL_EDGE = (178, 175, 190)
+HINGE = (150, 146, 164)
+SCREEN = (22, 21, 26)
+SKY = (76, 126, 232)
+SKY_LOW = (178, 171, 232)
+HILL = (61, 186, 106)
+HILL_DARK = (40, 140, 78)
+SUN = (245, 192, 46)
+PANEL = (34, 31, 39)
+RED = (229, 72, 77)
+YELLOW = (245, 192, 46)
+GREEN = (61, 186, 106)
+BLUE = (76, 126, 232)
+PURPLE = (108, 95, 211)
 
 
-def device(img):
-    px = img.load()
-    # Shells with cut corners and a light top edge.
-    for (y0, y1) in ((6, 17), (19, 30)):
-        corners = [(x, y, px[x, y]) for (x, y) in ((7, y0), (28, y0), (7, y1), (28, y1))]
-        rect(px, 7, y0, 28, y1, 'body')
-        rect(px, 7, y0, 28, y0, 'edge')
-        for (x, y, under) in corners:  # cut corners: keep what was below
-            px[x, y] = under
-    rect(px, 9, 18, 26, 18, 'hinge')
-    # Top screen: sky, sun, mountains, ground.
-    rect(px, 9, 8, 26, 16, 'dark')
-    rect(px, 10, 9, 25, 15, 'sky0')
-    rect(px, 10, 12, 25, 13, 'sky1')
-    rect(px, 20, 10, 22, 11, 'sun')
-    rect(px, 21, 9, 21, 12, 'sun')
-    for i, h in enumerate([1, 2, 3, 4, 3, 2, 2, 3, 4, 5, 4, 3, 2, 1, 1, 2]):
-        x = 10 + i
-        rect(px, x, 15 - h + 1, x, 14, 'mount' if h > 2 else 'mount2')
-    rect(px, 10, 15, 25, 15, 'ground')
-    # Bottom screen: stat bars.
-    rect(px, 12, 20, 23, 25, 'dark')
-    rect(px, 13, 21, 22, 24, 'scr2')
-    rect(px, 14, 21, 20, 21, 'bar')
-    rect(px, 14, 23, 17, 23, 'bar2')
-    rect(px, 19, 23, 21, 23, 'bar2')
-    # D-pad and two buttons.
-    rect(px, 10, 27, 12, 27, 'pad')
-    rect(px, 11, 26, 11, 28, 'pad')
-    rect(px, 25, 26, 25, 26, 'btnA')
-    rect(px, 23, 28, 23, 28, 'btnB')
-    rect(px, 17, 28, 18, 28, 'edge')
+def _background(size):
+    img = Image.new('RGBA', (size, size))
+    d = ImageDraw.Draw(img)
+    for y in range(size):
+        t = y / (size - 1)
+        c = tuple(round(a + (b - a) * t) for a, b in zip(BG_TOP, BG_BOTTOM))
+        d.line([(0, y), (size, y)], fill=c + (255,))
+    return img
 
 
-def render(layers, size, scale_from=G):
-    img = Image.new('RGBA', (G, G), (0, 0, 0, 0))
-    for layer in layers:
-        layer(img)
-    return img.resize((size, size), Image.NEAREST) if size % scale_from == 0 else \
-        img.resize((size * 4, size * 4), Image.NEAREST).resize((size, size), Image.LANCZOS)
+def _device(size, scale=1.0):
+    """The handheld, centred, filling `scale` of the 108-unit adaptive canvas."""
+    s = size * SS
+    img = Image.new('RGBA', (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    u = s / 108 * scale  # one adaptive-icon unit
+    ox = oy = s / 2 - 54 * u  # top-left of the 108-unit box
+
+    def box(x0, y0, x1, y1):
+        return [ox + x0 * u, oy + y0 * u, ox + x1 * u, oy + y1 * u]
+
+    def rr(x0, y0, x1, y1, r, fill):
+        d.rounded_rectangle(box(x0, y0, x1, y1), radius=r * u, fill=fill)
+
+    # Upper shell and top screen (wide).
+    rr(26, 25, 82, 55, 6, SHELL_EDGE)
+    rr(26, 24, 82, 53.5, 6, SHELL)
+    rr(30, 28, 78, 50, 3, SCREEN)
+    # Game on the top screen (sky, sun, hills), clipped to the screen.
+    game = Image.new('RGBA', (s, s), (0, 0, 0, 0))
+    g = ImageDraw.Draw(game)
+    g.rectangle(box(32, 30, 76, 48), fill=SKY)
+    g.rectangle(box(32, 40, 76, 48), fill=SKY_LOW)
+    g.ellipse(box(62, 32, 69, 39), fill=SUN)
+    g.ellipse(box(26, 41, 54, 60), fill=HILL_DARK)
+    g.ellipse(box(44, 39, 80, 64), fill=HILL)
+    clip = Image.new('L', (s, s), 0)
+    ImageDraw.Draw(clip).rounded_rectangle(box(32, 30, 76, 48), radius=1.5 * u, fill=255)
+    img.paste(game, (0, 0), clip)
+
+    # Hinge.
+    rr(36, 54.5, 72, 57.5, 1.5, HINGE)
+
+    # Lower shell, bottom screen and controls.
+    rr(26, 59, 82, 86, 6, SHELL_EDGE)
+    rr(26, 58, 82, 84.5, 6, SHELL)
+    rr(41, 61.5, 67, 81, 2.5, SCREEN)
+    rr(43, 63.5, 65, 79, 1.5, PANEL)
+    # Panel bars: the live game info.
+    rr(45, 66, 61, 68.5, 1.2, YELLOW)
+    rr(45, 71, 55, 73.5, 1.2, PURPLE)
+    rr(45, 76, 58, 78.5, 1.2, GREEN)
+    # D-pad.
+    rr(29.5, 69, 38.5, 72, 1, SCREEN)
+    rr(32.5, 66, 35.5, 75, 1, SCREEN)
+    # Face buttons, diamond like the console's.
+    for cx, cy, c in ((75, 66.5, BLUE), (78.5, 70.5, RED), (75, 74.5, GREEN), (71.5, 70.5, YELLOW)):
+        d.ellipse(box(cx - 2.2, cy - 2.2, cx + 2.2, cy + 2.2), fill=c)
+
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def _icon(size, scale=1.0):
+    img = _background(size)
+    img.alpha_composite(_device(size, scale))
+    return img
+
+
+def _rounded(img, radius_frac=0.22):
+    s = img.width
+    mask = Image.new('L', (s * SS, s * SS), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, s * SS - 1, s * SS - 1],
+                                           radius=s * SS * radius_frac, fill=255)
+    out = img.copy()
+    out.putalpha(mask.resize((s, s), Image.LANCZOS))
+    return out
 
 
 def main():
@@ -83,10 +118,11 @@ def main():
     legacy = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
     adaptive = {'mdpi': 108, 'hdpi': 162, 'xhdpi': 216, 'xxhdpi': 324, 'xxxhdpi': 432}
     for d, s in legacy.items():
-        render([background, device], s).save(res / f'mipmap-{d}/ic_launcher.png')
+        # Legacy icons have no mask: draw the device larger on a rounded tile.
+        _rounded(_icon(s, scale=1.35)).save(res / f'mipmap-{d}/ic_launcher.png')
     for d, s in adaptive.items():
-        render([device], s).save(res / f'mipmap-{d}/ic_launcher_foreground.png')
-        render([background], s).save(res / f'mipmap-{d}/ic_launcher_background.png')
+        _device(s).save(res / f'mipmap-{d}/ic_launcher_foreground.png')
+        _background(s).save(res / f'mipmap-{d}/ic_launcher_background.png')
     any_dpi = res / 'mipmap-anydpi-v26'
     any_dpi.mkdir(exist_ok=True)
     (any_dpi / 'ic_launcher.xml').write_text(
@@ -98,8 +134,8 @@ def main():
         '</adaptive-icon>\n')
     branding = root / 'assets/branding'
     branding.mkdir(parents=True, exist_ok=True)
-    render([background, device], 1008).save(branding / 'icon.png')   # 28 px per cell
-    render([device], 288).save(branding / 'logo.png')               # app bar / bottom screen
+    _rounded(_icon(1024, scale=1.35)).save(branding / 'icon.png')
+    _device(288, scale=1.6).save(branding / 'logo.png')
 
 
 if __name__ == '__main__':
