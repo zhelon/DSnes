@@ -80,6 +80,8 @@ const Map<String, String> ptBR = {
   'level_progress': 'Progresso da fase',
   'yes': 'Sim',
   'no': 'Não',
+  'animal_tokens': 'Fichas de animais',
+  'bonus_rooms': 'Salas bônus',
   'addresses_pending': '@n de @total endereços de RAM ainda não confirmados',
   // DEV RAM tools
   'tab_hex': 'Hex',

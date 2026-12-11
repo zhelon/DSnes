@@ -65,7 +65,7 @@ For each game:
 4. Design the panel for the 1080×1240 screen, with true black backgrounds for AMOLED.
 
 * **DKC2**: KONG letters, DK Coin, Bonus done/total, Kremkoins, checkpoint, level progress. Profile scaffold exists; every address is still TODO.
-* **DKC1**: KONG letters, animal tokens, bonus rooms. *No DK Coin.*
+* **DKC1**: KONG letters, animal tokens (Rambi, Expresso, Winky, Enguarde), bonus rooms, checkpoint, level progress. *No DK Coin.* Profile scaffold and panel exist; every address is still TODO. Detection uses file names (USA revisions, EUR, JPN "Super Donkey Kong"), and DKC2/DKC3 names are excluded.
 * **DKC3**: KONG letters, DK Coin, Bonus/Bear Coins, level progress.
 
 ## Phase 4: International Superstar Soccer Deluxe

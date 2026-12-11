@@ -79,6 +79,8 @@ const Map<String, String> esES = {
   'level_progress': 'Progreso del nivel',
   'yes': 'Sí',
   'no': 'No',
+  'animal_tokens': 'Fichas de animales',
+  'bonus_rooms': 'Salas bonus',
   'addresses_pending': '@n de @total direcciones de RAM sin confirmar',
   // DEV RAM tools
   'tab_hex': 'Hex',

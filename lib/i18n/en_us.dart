@@ -80,6 +80,8 @@ const Map<String, String> enUS = {
   'level_progress': 'Level progress',
   'yes': 'Yes',
   'no': 'No',
+  'animal_tokens': 'Animal tokens',
+  'bonus_rooms': 'Bonus rooms',
   'addresses_pending': '@n of @total RAM addresses not confirmed yet',
   // DEV RAM tools
   'tab_hex': 'Hex',

@@ -1,0 +1,100 @@
+{
+  "id": "dkc1",
+  "title": "Donkey Kong Country",
+  "_comment": "Addresses are SNES bus addresses ($7E0000-$7FFFFF = WRAM). RetroAchievements code notes use $000000-$01FFFF for the same bytes: add 0x7E0000. Every address below is TODO until confirmed with the DEV RAM viewer / RAM search. Do NOT fill in addresses without a verifiable source. DKC1 has no DK Coin.",
+  "detect": {
+    "systems": [],
+    "crc32": [],
+    "nameContains": ["Donkey Kong Country", "Super Donkey Kong"],
+    "nameExcludes": [
+      "Donkey Kong Country 2",
+      "Donkey Kong Country 3",
+      "Diddy's Kong Quest",
+      "Dixie Kong's Double Trouble",
+      "Super Donkey Kong 2",
+      "Super Donkey Kong 3",
+      "DKC2",
+      "DKC3"
+    ],
+    "_todo": "crc32: add the CRC32 values RetroArch stable reports for the USA (Rev 0/1/2), EUR and JPN ('Super Donkey Kong') dumps. Name matching must not catch DKC2/DKC3: keep the excludes, and note that 'Rev 2' is a DKC1 revision, so do not exclude a bare '2'."
+  },
+  "watch": [
+    {
+      "id": "level_id",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Current level number",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country (SNES); Data Crystal 'Donkey Kong Country' RAM map"
+    },
+    {
+      "id": "kong_letters",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "KONG letters collected in the current level (expected: bit flags K/O/N/G, confirm bit order)",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country (SNES); confirm with DEV RAM search (filter 'Changed' after each letter)"
+    },
+    {
+      "id": "token_rambi",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Rambi animal tokens held (3 of a kind opens the animal bonus stage)",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country (SNES); confirm with DEV RAM search ('Increased' after picking a token)"
+    },
+    {
+      "id": "token_expresso",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Expresso animal tokens held",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country (SNES); DEV RAM search"
+    },
+    {
+      "id": "token_winky",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Winky animal tokens held",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country (SNES); DEV RAM search"
+    },
+    {
+      "id": "token_enguarde",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Enguarde animal tokens held",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country (SNES); DEV RAM search"
+    },
+    {
+      "id": "bonus_done",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Bonus rooms found in the current level (may be bit flags per room rather than a count)",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country (SNES); Data Crystal RAM map"
+    },
+    {
+      "id": "bonus_total",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Bonus rooms in the current level (likely a ROM table, not RAM: may become a per-level table in this JSON)",
+      "source": "Proposed: TCRF / Data Crystal / game guides for the per-level bonus room count"
+    },
+    {
+      "id": "checkpoint",
+      "address": "TODO",
+      "decoder": "boolean",
+      "todo": "Midpoint barrel reached in the current level",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country (SNES); DEV RAM search"
+    },
+    {
+      "id": "player_x",
+      "address": "TODO",
+      "decoder": "u16le",
+      "todo": "Player X position, for the level progress bar",
+      "source": "Proposed: own RAM search with the DEV tools (walk right: 16-bit 'Increased'; walk left: 'Decreased')"
+    },
+    {
+      "id": "level_width",
+      "address": "TODO",
+      "decoder": "u16le",
+      "todo": "Level length in pixels (camera limit), for the level progress bar",
+      "source": "Proposed: own RAM search with the DEV tools / Data Crystal"
+    }
+  ]
+}

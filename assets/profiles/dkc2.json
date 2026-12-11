@@ -5,7 +5,7 @@
   "detect": {
     "systems": [],
     "crc32": [],
-    "nameContains": ["Donkey Kong Country 2", "Diddy's Kong Quest", "DKC2"],
+    "nameContains": ["Donkey Kong Country 2", "Diddy's Kong Quest", "Super Donkey Kong 2", "DKC2"],
     "nameExcludes": [],
     "_todo": "crc32: add the CRC32 values RetroArch stable reports for the USA/EUR/JPN dumps (No-Intro DAT for the headerless dumps). systems: confirm the system id GET_STATUS reports for the snes9x / bsnes cores before filtering on it."
   },
