@@ -88,4 +88,34 @@ void main() {
       expect(values, {'a': 5, 'b': 0x1234, 'c': null});
     });
   });
+
+  test('array watches decode every element from one block', () {
+    const w = WatchedAddress(
+        id: 'px', address: 0x7E0100, decoder: Decoder.u16le, size: 2, count: 3, stride: 4);
+    expect(w.span, 10);
+    const p = GameProfile(
+      id: 't',
+      title: 'T',
+      detection: ProfileDetection(),
+      watches: [w, WatchedAddress(id: 'todo', address: null)],
+    );
+    expect(p.blocks.single, const MemoryBlock(0x7E0100, 10));
+    final data = Uint8List.fromList([1, 0, 9, 9, 2, 0, 9, 9, 0x34, 0x12]);
+    final v = p.decodeAll({p.blocks.single: data});
+    expect(v, {'px.0': 1, 'px.1': 2, 'px.2': 0x1234, 'todo': null});
+  });
+
+  test('constants: TODO is null, numbers decimal, strings hex', () {
+    final p = GameProfile.fromJson({
+      'id': 't',
+      'title': 'T',
+      'constants': {
+        '_comment': 'ignored',
+        'a': {'value': 'TODO', 'source': 'x'},
+        'b': 120,
+        'c': {'value': '0x1F0'},
+      },
+    });
+    expect(p.constants, {'a': null, 'b': 120, 'c': 0x1F0});
+  });
 }
