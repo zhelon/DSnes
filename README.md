@@ -37,6 +37,15 @@ DSnes does not include ROMs and never will. Use dumps of cartridges you own.
 * `GET_STATUS` reports the running game, which selects a **game profile**: a JSON list of RAM addresses plus a Flutter widget.
 * The bottom screen is an Android `Presentation` that hosts a second FlutterEngine. Its window is non-focusable, so the gamepad stays with RetroArch.
 
+## Game library
+
+DSnes opens on a grid of the games in a folder you choose (`.sfc`, `.smc` and `.zip`, up to 3 subfolders deep). DSnes ships no games.
+
+* A green check on a cover means DSnes has a bottom-screen profile for that game. For zips, DSnes also checks the name of the ROM inside the zip.
+* Box art comes first from an image next to the ROM with the same name (`Game.sfc` + `Game.png`). Otherwise it is downloaded from [libretro-thumbnails](https://github.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System) and cached. Box-art downloads can be turned off in Settings; they send game names to GitHub/libretro.
+* Search matches every word, in any order. A filter shows only compatible games.
+* Tapping a game shows the bottom screen (optional) and starts RetroArch with the chosen core (default `snes9x`). RetroArch needs a real file path, so choose a folder on internal storage or an SD card, not a cloud folder.
+
 ## Setup
 
 ### 1. Turn on RetroArch network commands
@@ -56,7 +65,7 @@ The **snes9x** and **bsnes** cores both publish a memory map, which `READ_CORE_M
    flutter run            # or: flutter build apk && adb install -r build/app/outputs/flutter-apk/app-release.apk
    ```
 5. Open DSnes and grant **Display over other apps** when asked. The recommended "overlay service" mode needs it.
-6. Tap **Show bottom screen**, then switch to RetroArch on the top screen and load a game.
+6. Choose your ROM folder and tap a game. You can also start the game in RetroArch yourself, then tap **Show bottom screen** in Settings.
 
 ### Testing without a second screen
 
@@ -99,6 +108,6 @@ DSnes is an independent project, not affiliated with any console maker or game p
 
 1. En RetroArch activa **Ajustes → Red → Comandos de red** (puerto 55355).
 2. Instala con `flutter run` por adb inalámbrico (pasos arriba).
-3. Abre DSnes, da el permiso **Mostrar sobre otras apps** y toca **Mostrar pantalla de abajo**.
+3. Abre DSnes, da el permiso **Mostrar sobre otras apps**, elige tu carpeta de ROMs (.sfc, .smc, .zip) y toca un juego. Los juegos con un check verde tienen pantalla de abajo. Las portadas se descargan de libretro-thumbnails; puedes desactivarlo en Ajustes.
 
 Idiomas: inglés, español, francés y portugués. No incluye ROMs. Hecho por Sebastian Orrego / Sebappz ([github.com/zhelon](https://github.com/zhelon), [ko-fi.com/sebappz](https://ko-fi.com/sebappz)).

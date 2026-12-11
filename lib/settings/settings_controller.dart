@@ -8,10 +8,12 @@ import '../core/display_bridge.dart';
 import '../core/memory/memory_source.dart';
 import '../core/memory/retroarch_udp_source.dart';
 import '../core/settings_service.dart';
+import '../library/library_bridge.dart';
+import '../library/library_controller.dart';
 
-/// Top screen: settings form, RetroArch connection probe (1 Hz) and the
-/// bottom screen toggle. The real polling happens in the bottom engine.
-class HomeController extends GetxController with WidgetsBindingObserver {
+/// Settings screen: library folder, RetroArch launch options, connection
+/// probe (1 Hz), bottom screen toggle and DEV options. The real polling happens in the bottom engine.
+class SettingsController extends GetxController with WidgetsBindingObserver {
   final settings = Get.find<SettingsService>();
   final display = Get.find<DisplayBridge>();
 
@@ -20,6 +22,10 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   late final hexStartCtrl =
       TextEditingController(text: config.hexStart.toRadixString(16).toUpperCase());
   late final hexLengthCtrl = TextEditingController(text: '${config.hexLength}');
+
+  final _library = const LibraryBridge();
+  late final corePathCtrl = TextEditingController(text: config.corePath ?? '');
+  final retroArchInstalls = <RetroArchInstall>[].obs;
 
   final version = RxnString();
   final status = CoreStatus.unknown.obs;
@@ -35,12 +41,46 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
     _startProbe();
+    _loadRetroArch();
   }
+
+  Future<void> _loadRetroArch() async =>
+      retroArchInstalls.assignAll(await _library.retroArchPackages());
+
+  Future<void> pickRomFolder() async {
+    final picked = await _library.pickFolder();
+    if (picked == null) return;
+    await settings.update(
+        config.withRomFolder(uri: picked.uri, path: picked.path, label: picked.label));
+    if (Get.isRegistered<LibraryController>()) {
+      await Get.find<LibraryController>().scan();
+    }
+  }
+
+  void setRetroArchPackage(String pkg) =>
+      settings.update(config.copyWith(retroarchPackage: pkg));
+
+  void setCore(String core) => settings.update(config.copyWith(core: core));
+
+  Future<void> saveCorePath() async {
+    final p = corePathCtrl.text.trim();
+    await settings.update(
+        p.isEmpty ? config.withoutCorePath() : config.copyWith(corePath: p));
+  }
+
+  void setDownloadCovers(bool v) =>
+      settings.update(config.copyWith(downloadCovers: v));
+
+  void setAutoShowBottom(bool v) =>
+      settings.update(config.copyWith(autoShowBottom: v));
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Coming back from RetroArch / the overlay settings screen.
-    if (state == AppLifecycleState.resumed) display.refresh();
+    if (state == AppLifecycleState.resumed) {
+      display.refresh();
+      _loadRetroArch();
+    }
   }
 
   void _startProbe() {
@@ -118,6 +158,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     portCtrl.dispose();
     hexStartCtrl.dispose();
     hexLengthCtrl.dispose();
+    corePathCtrl.dispose();
     super.onClose();
   }
 }

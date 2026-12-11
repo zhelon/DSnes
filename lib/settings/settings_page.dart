@@ -4,15 +4,15 @@ import 'package:get/get.dart';
 import '../core/app_config.dart';
 import '../core/status_text.dart';
 import '../i18n/app_translations.dart';
-import 'home_controller.dart';
+import 'settings_controller.dart';
 
-class HomePage extends GetView<HomeController> {
-  const HomePage({super.key});
+class SettingsPage extends GetView<SettingsController> {
+  const SettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('app_title'.tr)),
+      appBar: AppBar(title: Text('settings'.tr)),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1400),
@@ -22,9 +22,11 @@ class HomePage extends GetView<HomeController> {
               spacing: 16,
               runSpacing: 16,
               children: const [
+                _Section(titleKey: 'library', child: _LibrarySettings()),
+                _Section(titleKey: 'retroarch', child: _RetroArchSettings()),
                 _Section(titleKey: 'connection', child: _ConnectionStatus()),
                 _Section(titleKey: 'bottom_screen', child: _BottomScreenCard()),
-                _Section(titleKey: 'settings', child: _SettingsForm()),
+                _Section(titleKey: 'general', child: _SettingsForm()),
                 _Section(titleKey: 'dev_viewer', child: _DevSettings()),
               ],
             ),
@@ -62,7 +64,7 @@ class _Section extends StatelessWidget {
   }
 }
 
-class _ConnectionStatus extends GetView<HomeController> {
+class _ConnectionStatus extends GetView<SettingsController> {
   const _ConnectionStatus();
 
   @override
@@ -98,7 +100,7 @@ class _ConnectionStatus extends GetView<HomeController> {
   }
 }
 
-class _BottomScreenCard extends GetView<HomeController> {
+class _BottomScreenCard extends GetView<SettingsController> {
   const _BottomScreenCard();
 
   @override
@@ -169,7 +171,7 @@ class _BottomScreenCard extends GetView<HomeController> {
   }
 }
 
-class _SettingsForm extends GetView<HomeController> {
+class _SettingsForm extends GetView<SettingsController> {
   const _SettingsForm();
 
   @override
@@ -237,7 +239,7 @@ class _SettingsForm extends GetView<HomeController> {
   }
 }
 
-class _DevSettings extends GetView<HomeController> {
+class _DevSettings extends GetView<SettingsController> {
   const _DevSettings();
 
   @override
@@ -274,6 +276,111 @@ class _DevSettings extends GetView<HomeController> {
             FilledButton.tonal(
                 onPressed: controller.saveHexRange, child: Text('save'.tr)),
           ]),
+        ],
+      );
+    });
+  }
+}
+
+class _LibrarySettings extends GetView<SettingsController> {
+  const _LibrarySettings();
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final c = controller.settings.config.value;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(c.romTreeUri == null
+              ? 'no_folder'.tr
+              : 'rom_folder'.trParams({
+                  'path': c.romFolderPath ?? c.romFolderLabel ?? c.romTreeUri!,
+                })),
+          if (c.romTreeUri != null && c.romFolderPath == null)
+            Text('folder_no_path'.tr,
+                style: const TextStyle(color: Colors.orangeAccent)),
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            onPressed: controller.pickRomFolder,
+            icon: const Icon(Icons.folder),
+            label: Text(c.romTreeUri == null ? 'choose_folder'.tr : 'change_folder'.tr),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: c.downloadCovers,
+            onChanged: controller.setDownloadCovers,
+            title: Text('download_covers'.tr),
+            subtitle: Text('download_covers_desc'.tr),
+          ),
+        ],
+      );
+    });
+  }
+}
+
+class _RetroArchSettings extends GetView<SettingsController> {
+  const _RetroArchSettings();
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final c = controller.settings.config.value;
+      final installs = controller.retroArchInstalls;
+      final selected = installs.any((i) => i.package == c.retroarchPackage)
+          ? c.retroarchPackage
+          : (installs.isEmpty ? null : installs.first.package);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (installs.isEmpty)
+            Text('retroarch_not_installed'.tr,
+                style: const TextStyle(color: Colors.orangeAccent))
+          else
+            Row(children: [
+              Text('retroarch_build'.tr),
+              const SizedBox(width: 16),
+              DropdownButton<String>(
+                value: selected,
+                onChanged: (v) => v == null ? null : controller.setRetroArchPackage(v),
+                items: [
+                  for (final i in installs)
+                    DropdownMenuItem(value: i.package, child: Text(i.package)),
+                ],
+              ),
+            ]),
+          Row(children: [
+            Text('core'.tr),
+            const SizedBox(width: 16),
+            DropdownButton<String>(
+              value: AppConfig.knownCores.contains(c.core) ? c.core : null,
+              onChanged: (v) => v == null ? null : controller.setCore(v),
+              items: [
+                for (final core in AppConfig.knownCores)
+                  DropdownMenuItem(value: core, child: Text(core)),
+              ],
+            ),
+          ]),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                controller: controller.corePathCtrl,
+                decoration: InputDecoration(
+                  labelText: 'core_path'.tr,
+                  helperText: 'core_path_help'.tr,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            FilledButton.tonal(
+                onPressed: controller.saveCorePath, child: Text('save'.tr)),
+          ]),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: c.autoShowBottom,
+            onChanged: controller.setAutoShowBottom,
+            title: Text('auto_show_bottom'.tr),
+          ),
         ],
       );
     });
