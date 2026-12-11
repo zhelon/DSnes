@@ -16,10 +16,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/dual-screen-issd.jpg" width="520" alt="ISS Deluxe on the top screen, live scoreboard and radar on the bottom screen">
+  <img src="docs/images/dual-screen-issd.jpg" width="400" alt="ISS Deluxe on the top screen, live scoreboard and radar on the bottom screen">
+  <img src="docs/images/dual-screen-super-metroid.jpg" width="400" alt="Super Metroid on the top screen, energy, ammo and the explored map on the bottom screen">
 </p>
 
-The game runs on the top screen. DSnes reads the game's memory live and fills the bottom screen with things the game never had room for: a full-pitch radar for football, KONG letters, DK Coins and bonus rooms for Donkey Kong Country, your RetroAchievements, and more.
+The game runs on the top screen. DSnes reads the game's memory live and fills the bottom screen with things the game never had room for: a full-pitch radar for football, the explored map, items and bosses for Super Metroid, KONG letters, DK Coins and bonus rooms for Donkey Kong Country, your RetroAchievements, and more.
 
 Built for the **AYN Thor**, which has a 1920×1080 AMOLED on top and a 1080×1240 AMOLED below. Other Android devices with a second display should work too.
 
@@ -29,9 +30,10 @@ Built for the **AYN Thor**, which has a 1920×1080 AMOLED on top and a 1080×124
 - **Two ways to play:**
   - the built-in emulator (bsnes);
   - RetroArch, which DSnes talks to over its network commands.
+- **Fast-forward:** hold R2 in the built-in emulator to play at double speed.
 - **Game library** with box art, search, a "compatible only" filter, renaming, and a core choice per game. It also marks soft patches and MSU-1 packs.
 - **RetroAchievements tab** on the bottom screen, showing your progress in the running game.
-- **Controller setup:** test every button and remap it for DSnes.
+- **Controller setup:** test every button and remap it for DSnes and its built-in emulator.
 - **Dark and light themes** in English, Español, Français and Português.
 - **Update notice** when a new release is published here.
 - **Developer tools** for finding RAM addresses: a hex viewer, a RAM search and pinned values.
@@ -40,6 +42,7 @@ Built for the **AYN Thor**, which has a 1920×1080 AMOLED on top and a 1080×124
 
 | Game | Bottom screen |
 |---|---|
+| Super Metroid | Three pages: the explored map of the current area with Samus' position and a compact HUD (energy tanks, reserve, ammo, area, time); item % and every item and beam, found, switched off or missing; bosses and mini-bosses |
 | International Superstar Soccer Deluxe | Scoreboard with the game's own flags, clock, and a radar with all 22 players and the ball |
 | Donkey Kong Country 2 | Progress per world and level: bonus barrels, DK Coins, KONG letters, Kremkoins, Banana Coins and lives |
 | Donkey Kong Country 3 | Progress per world and level: bonus rooms, DK Coins, KONG letters, Bear Coins, Banana Birds and lives |
