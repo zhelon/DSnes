@@ -174,7 +174,12 @@ class _HexView extends GetView<ProfileEngine> {
     }
     spans.add(TextSpan(
         text: ' $ascii', style: const TextStyle(color: Colors.white38)));
-    return Text.rich(TextSpan(style: _mono, children: spans), softWrap: false);
+    // Scale the 16-byte row down to the screen width instead of clipping it.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text.rich(TextSpan(style: _mono, children: spans), softWrap: false),
+    );
   }
 }
 

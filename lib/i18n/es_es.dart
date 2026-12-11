@@ -30,7 +30,7 @@ const Map<String, String> esES = {
   'show_bottom': 'Mostrar pantalla de abajo',
   'hide_bottom': 'Ocultar pantalla de abajo',
   'no_secondary_display': 'No se encontró una pantalla secundaria',
-  'display_info': '@name · @w×@h · @hz Hz',
+  'display_info': '@name · @width×@height · @rate Hz',
   'display_mode': 'Modo de ventana',
   'mode_service': 'Servicio superpuesto',
   'mode_service_desc':

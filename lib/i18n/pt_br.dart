@@ -30,7 +30,7 @@ const Map<String, String> ptBR = {
   'show_bottom': 'Mostrar tela de baixo',
   'hide_bottom': 'Ocultar tela de baixo',
   'no_secondary_display': 'Nenhuma tela secundária encontrada',
-  'display_info': '@name · @w×@h · @hz Hz',
+  'display_info': '@name · @width×@height · @rate Hz',
   'display_mode': 'Modo de janela',
   'mode_service': 'Serviço sobreposto',
   'mode_service_desc':

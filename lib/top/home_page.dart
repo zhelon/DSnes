@@ -121,9 +121,9 @@ class _BottomScreenCard extends GetView<HomeController> {
             for (final x in secondary)
               Text('display_info'.trParams({
                 'name': x.name,
-                'w': '${x.width}',
-                'h': '${x.height}',
-                'hz': x.refreshRate.toStringAsFixed(0),
+                'width': '${x.width}',
+                'height': '${x.height}',
+                'rate': x.refreshRate.toStringAsFixed(0),
               })),
           const SizedBox(height: 12),
           Text('display_mode'.tr, style: Theme.of(context).textTheme.labelLarge),

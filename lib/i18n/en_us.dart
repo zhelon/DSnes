@@ -30,7 +30,7 @@ const Map<String, String> enUS = {
   'show_bottom': 'Show bottom screen',
   'hide_bottom': 'Hide bottom screen',
   'no_secondary_display': 'No secondary display found',
-  'display_info': '@name · @w×@h · @hz Hz',
+  'display_info': '@name · @width×@height · @rate Hz',
   'display_mode': 'Window mode',
   'mode_service': 'Overlay service',
   'mode_service_desc': 'Stays visible while RetroArch is in front (recommended)',

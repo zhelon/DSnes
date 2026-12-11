@@ -30,7 +30,7 @@ const Map<String, String> frFR = {
   'show_bottom': "Afficher l'écran du bas",
   'hide_bottom': "Masquer l'écran du bas",
   'no_secondary_display': 'Aucun écran secondaire trouvé',
-  'display_info': '@name · @w×@h · @hz Hz',
+  'display_info': '@name · @width×@height · @rate Hz',
   'display_mode': 'Mode de fenêtre',
   'mode_service': 'Service en superposition',
   'mode_service_desc':
