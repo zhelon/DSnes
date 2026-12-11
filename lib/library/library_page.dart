@@ -117,7 +117,7 @@ class _Library extends GetView<LibraryController> {
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: SizedBox(
                     width: 420,
-                    height: 34,
+                    height: 40,
                     child: TextField(
                       controller: controller.searchCtrl,
                       textInputAction: TextInputAction.search,
@@ -125,7 +125,7 @@ class _Library extends GetView<LibraryController> {
                       style: theme.textTheme.bodySmall?.copyWith(color: Snes.text),
                       decoration: InputDecoration(
                         isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         prefixIcon: const Icon(Icons.search, size: 18),
                         prefixIconConstraints: const BoxConstraints(minWidth: 36),
                         hintStyle: theme.textTheme.bodySmall?.copyWith(color: Snes.muted),
@@ -136,6 +136,15 @@ class _Library extends GetView<LibraryController> {
                           borderRadius: BorderRadius.circular(20),
                           borderSide: BorderSide.none,
                         ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: const BorderSide(color: Snes.edge),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: const BorderSide(color: Snes.lavender, width: 2),
+                        ),
+                        suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                         suffixIcon: controller.query.value.isEmpty
                             ? null
                             : IconButton(
@@ -150,8 +159,10 @@ class _Library extends GetView<LibraryController> {
                 ),
                 const SizedBox(width: 12),
                 FilterChip(
-                  visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+                  // Same 40 px height as the search field.
+                  visualDensity: const VisualDensity(horizontal: -2, vertical: 0),
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: const StadiumBorder(side: BorderSide(color: Snes.edge)),
                   labelStyle: theme.textTheme.bodySmall,
                   avatar: const Icon(Icons.star, color: Snes.green, size: 16),
                   label: Text('only_compatible'.tr),
