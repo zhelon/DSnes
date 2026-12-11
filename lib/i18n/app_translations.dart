@@ -10,11 +10,11 @@ import 'pt_br.dart';
 class AppTranslations extends Translations {
   @override
   Map<String, Map<String, String>> get keys => {
-        'en_US': enUS,
-        'es_ES': esES,
-        'fr_FR': frFR,
-        'pt_BR': ptBR,
-      };
+    'en_US': enUS,
+    'es_ES': esES,
+    'fr_FR': frFR,
+    'pt_BR': ptBR,
+  };
 }
 
 class AppLocales {

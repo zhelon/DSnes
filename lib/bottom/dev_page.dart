@@ -5,9 +5,11 @@ import 'package:get/get.dart';
 
 import '../core/status_text.dart';
 import '../profiles/profile_engine.dart';
+import 'ram_tools_view.dart';
 
-/// DEV mode: connection, detected game and a live hex view of a WRAM range,
-/// to find addresses while playing. Changed bytes flash for 2 s.
+/// DEV mode: connection, detected game and three tools to find addresses
+/// while playing: a live hex view (changed bytes flash for 2 s), a RAM
+/// search, and pinned addresses that export as profile JSON.
 class DevPage extends GetView<ProfileEngine> {
   const DevPage({super.key});
 
@@ -23,12 +25,52 @@ class DevPage extends GetView<ProfileEngine> {
           const SizedBox(height: 8),
           const _Info(),
           const SizedBox(height: 8),
-          const _Controls(),
-          const Divider(),
-          const Expanded(child: _HexView()),
+          const _Tabs(),
+          const SizedBox(height: 8),
+          Expanded(
+            child: Obx(() => switch (controller.devTab.value) {
+                  DevTab.hex => const Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _Controls(),
+                        Divider(),
+                        Expanded(child: _HexView()),
+                      ],
+                    ),
+                  DevTab.search => const RamSearchView(),
+                  DevTab.pinned => const PinnedView(),
+                }),
+          ),
         ],
       ),
     );
+  }
+}
+
+class _Tabs extends GetView<ProfileEngine> {
+  const _Tabs();
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() => SegmentedButton<DevTab>(
+          segments: [
+            ButtonSegment(
+                value: DevTab.hex,
+                icon: const Icon(Icons.grid_on),
+                label: Text('tab_hex'.tr)),
+            ButtonSegment(
+                value: DevTab.search,
+                icon: const Icon(Icons.search),
+                label: Text('tab_search'.tr)),
+            ButtonSegment(
+                value: DevTab.pinned,
+                icon: const Icon(Icons.push_pin),
+                label: Text('tab_pinned'.tr)),
+          ],
+          selected: {controller.devTab.value},
+          onSelectionChanged: (s) => controller.devTab.value = s.first,
+          showSelectedIcon: false,
+        ));
   }
 }
 
