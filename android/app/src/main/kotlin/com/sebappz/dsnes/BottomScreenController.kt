@@ -1,0 +1,162 @@
+package com.sebappz.dsnes
+
+import android.content.Context
+import android.hardware.display.DisplayManager
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.view.Display
+import io.flutter.FlutterInjector
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.dart.DartExecutor
+import io.flutter.plugin.common.MethodChannel
+
+/**
+ * Owns the bottom screen: a second FlutterEngine (Dart entry point
+ * `bottomScreenMain`) shown in an [android.app.Presentation] on the
+ * secondary display.
+ *
+ * Two hosts share this code:
+ *  - activity mode: the Presentation belongs to [MainActivity]. Simple, but
+ *    Android hides an activity's windows when the activity stops, which is
+ *    what happens once RetroArch is in front.
+ *  - service mode: [BottomScreenService] (a foreground service) owns the
+ *    bottom window, a TYPE_APPLICATION_OVERLAY window added through a window
+ *    context of the bottom display ([BottomOverlayWindow]). It needs
+ *    "display over other apps" but survives the activity stopping.
+ *
+ * All calls happen on the main thread.
+ */
+object BottomScreenController {
+    private const val TAG = "DSnesBottom"
+    const val ENTRY_POINT = "bottomScreenMain"
+
+    /** Channel to the top (main activity) engine; null while no activity. */
+    var mainChannel: MethodChannel? = null
+
+    private var engine: FlutterEngine? = null
+    private var bottomChannel: MethodChannel? = null
+    private var presentation: BottomWindow? = null
+    private var host: Context? = null
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Latest AppConfig JSON from Dart (entry-point arg for a new engine). */
+    var lastConfig: String = "{}"
+
+    val isShowing: Boolean get() = presentation?.visible() == true
+
+    /**
+     * The bottom display: one in the presentation category if Android
+     * reports it, otherwise any display that is not the default one.
+     */
+    fun findBottomDisplay(context: Context): Display? {
+        val dm = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        return dm.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).firstOrNull()
+            ?: dm.displays.firstOrNull { it.displayId != Display.DEFAULT_DISPLAY }
+    }
+
+    fun describeDisplays(context: Context): List<Map<String, Any>> {
+        val dm = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        val presentationIds = dm.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+            .map { it.displayId }.toSet()
+        return dm.displays.map { d ->
+            mapOf(
+                "id" to d.displayId,
+                "name" to d.name,
+                "width" to d.mode.physicalWidth,
+                "height" to d.mode.physicalHeight,
+                "refreshRate" to d.refreshRate.toDouble(),
+                "isDefault" to (d.displayId == Display.DEFAULT_DISPLAY),
+                "isPresentation" to presentationIds.contains(d.displayId),
+            )
+        }
+    }
+
+    /**
+     * Shows the bottom screen using [host] as the Presentation's context.
+     * Returns null on success or an error code (a translation key on the
+     * Dart side).
+     */
+    fun show(host: Context, overlay: Boolean): String? {
+        if (isShowing) return null
+        val display = findBottomDisplay(host) ?: return "no_secondary_display"
+        val eng = ensureEngine(host.applicationContext)
+        return try {
+            val p: BottomWindow = if (overlay) {
+                BottomOverlayWindow(host, display, eng)
+            } else {
+                BottomScreenPresentation(host, display, eng)
+            }
+            p.setOnDismissListener {
+                if (presentation === p) {
+                    presentation = null
+                    destroyEngine()
+                    notifyState(null)
+                }
+            }
+            p.show()
+            presentation = p
+            this.host = host
+            notifyState(null)
+            null
+        } catch (e: Exception) {
+            // BadTokenException / permission denied for the overlay type, etc.
+            Log.e(TAG, "Could not show bottom screen", e)
+            destroyEngine()
+            notifyState("bottom_failed")
+            "bottom_failed"
+        }
+    }
+
+    /** Activity mode: the Presentation cannot outlive its activity. */
+    fun hideIfHostedBy(context: Context) {
+        if (host === context) hide()
+    }
+
+    fun hide() {
+        val p = presentation
+        presentation = null
+        host = null
+        p?.dismiss()
+        destroyEngine()
+        notifyState(null)
+    }
+
+    fun sendConfig(json: String) {
+        lastConfig = json
+        bottomChannel?.invokeMethod("config", json)
+    }
+
+    fun notifyState(error: String?) {
+        main.post {
+            mainChannel?.invokeMethod(
+                "onBottomStateChanged",
+                mapOf("showing" to isShowing, "error" to error),
+            )
+        }
+    }
+
+    private fun ensureEngine(appContext: Context): FlutterEngine {
+        engine?.let { return it }
+        val loader = FlutterInjector.instance().flutterLoader()
+        if (!loader.initialized()) {
+            loader.startInitialization(appContext)
+        }
+        loader.ensureInitializationComplete(appContext, null)
+        // Plugins (get_storage's path_provider, ...) register automatically.
+        val eng = FlutterEngine(appContext)
+        bottomChannel = MethodChannel(eng.dartExecutor.binaryMessenger, "com.sebappz.dsnes/bottom")
+        eng.dartExecutor.executeDartEntrypoint(
+            DartExecutor.DartEntrypoint(loader.findAppBundlePath(), ENTRY_POINT),
+            listOf(lastConfig),
+        )
+        engine = eng
+        return eng
+    }
+
+    private fun destroyEngine() {
+        bottomChannel = null
+        engine?.destroy()
+        engine = null
+    }
+}
