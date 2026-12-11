@@ -322,7 +322,7 @@ const Map<String, String> enUS = {
   'controls_reset_confirm':
       'Go back to the default buttons? Your changes will be lost.',
   'controls_scope':
-      'This mapping is for DSnes (and the future built-in emulator). It does not change the buttons inside RetroArch.',
+      'This mapping is for DSnes and its built-in emulator. It does not change the buttons inside RetroArch.',
   'controls_no_gamepad': 'No controller detected',
   'controls_no_gamepad_help':
       'Connect a controller, or check that the handheld\'s built-in pad is in controller mode.',

@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
+import '../controls/controls_mapping.dart';
+import '../controls/controls_service.dart';
 import '../core/app_config.dart';
 import '../core/display_bridge.dart';
 import '../core/memory/memory_source.dart';
@@ -250,6 +252,9 @@ class LibraryController extends GetxController {
         config: config.encode(),
         texts: {for (final k in emuMenuKeys) k: k.tr},
         showStats: config.showEmuStats,
+        keys: Get.isRegistered<ControlsService>()
+            ? Get.find<ControlsService>().mapping.value.androidKeyBits()
+            : ControlsMapping.defaults.androidKeyBits(),
       );
     } on PlatformException {
       return 'emu_copy_failed';

@@ -84,6 +84,7 @@ class LibraryBridge {
     required String config,
     required Map<String, String> texts,
     bool showStats = false,
+    Map<int, int> keys = const {},
   }) =>
       _channel.invokeMethod<String>('playInternal', {
         'uri': g.uri,
@@ -93,5 +94,6 @@ class LibraryBridge {
         'config': config,
         'texts': texts,
         'showStats': showStats,
+        'keys': {for (final e in keys.entries) '${e.key}': e.value},
       });
 }
