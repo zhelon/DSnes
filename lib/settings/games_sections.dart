@@ -66,7 +66,16 @@ class _SupportedCard extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final g = game;
     return Container(
-      decoration: Snes.panel(color: Snes.surface, border: g != null ? Snes.green : Snes.edge),
+      decoration: BoxDecoration(
+        color: Snes.surface,
+        borderRadius: BorderRadius.circular(Snes.radius),
+      ),
+      // Border on top of the clipped content, so the box art does not
+      // cover it in the rounded corners.
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Snes.radius),
+        border: Border.all(color: g != null ? Snes.green : Snes.edge, width: g != null ? 2 : 1),
+      ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
