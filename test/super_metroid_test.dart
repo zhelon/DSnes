@@ -54,4 +54,20 @@ void main() {
     expect(s.defeated(smBosses.firstWhere((b) => b.name == 'Crocomire')), isTrue);
     expect(s.time, '1:05:09');
   });
+
+  test('explored map layout: pages, padding row, MSB first', () {
+    final m = SmMap(const {
+      'map_explored.4': 0x80, // (0, 0)
+      'map_explored.9': 0x01, // (15, 1): row 2, byte 1, bit 0
+      'map_explored.132': 0x40, // (33, 0): right page
+      'room_x': 3, 'room_y': 2, 'samus_x': 0x180, 'samus_y': 0x40,
+    });
+    expect(m.explored(0, 0), isTrue);
+    expect(m.explored(1, 0), isFalse);
+    expect(m.explored(0, 5), isNull);
+    expect(m.explored(15, 1), isTrue);
+    expect(m.explored(33, 0), isTrue);
+    expect(m.explored(32, 0), isFalse);
+    expect(m.samus, (4, 2));
+  });
 }

@@ -25,6 +25,8 @@ class SmPanel extends StatelessWidget {
       children: [
         _Status(s: s),
         const SizedBox(height: 14),
+        _MapCard(s: s, map: SmMap(values)),
+        const SizedBox(height: 14),
         _Ammo(s: s),
         const SizedBox(height: 14),
         _Items(s: s),
@@ -312,4 +314,159 @@ class _Bosses extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Explored tiles of the current area, drawn by DSnes from the explored bits
+/// (no game graphics), zoomed to what has been explored, with Samus' tile.
+class _MapCard extends StatelessWidget {
+  const _MapCard({required this.s, required this.map});
+  final SmState s;
+  final SmMap map;
+
+  static const room = Color(0xFFC8407E);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    Widget body;
+    if (!map.known) {
+      body = SizedBox(
+        height: 120,
+        child: Center(child: Text('?', style: t.headlineMedium?.copyWith(color: Snes.muted))),
+      );
+    } else {
+      var x0 = SmMap.width, y0 = SmMap.height, x1 = -1, y1 = -1;
+      void grow(int x, int y) {
+        if (x < x0) x0 = x;
+        if (y < y0) y0 = y;
+        if (x > x1) x1 = x;
+        if (y > y1) y1 = y;
+      }
+
+      for (var y = 0; y < SmMap.height; y++) {
+        for (var x = 0; x < SmMap.width; x++) {
+          if (map.explored(x, y) == true) grow(x, y);
+        }
+      }
+      final samus = map.samus;
+      if (samus != null) grow(samus.$1, samus.$2);
+      if (x1 < 0) {
+        x0 = 0;
+        y0 = 0;
+        x1 = 19;
+        y1 = 11;
+      }
+      // Some room around the explored part, at least 20 x 12 tiles.
+      const pad = 2;
+      x0 -= pad;
+      y0 -= pad;
+      x1 += pad;
+      y1 += pad;
+      while (x1 - x0 + 1 < 20) {
+        x0--;
+        x1++;
+      }
+      while (y1 - y0 + 1 < 12) {
+        y0--;
+        y1++;
+      }
+      final cols = x1 - x0 + 1, rows = y1 - y0 + 1;
+      body = LayoutBuilder(builder: (context, c) {
+        final tile = (c.maxWidth / cols).clamp(4.0, 28.0);
+        final h = (tile * rows).clamp(0.0, 360.0);
+        final size = (h / rows) < tile ? h / rows : tile;
+        return Center(
+          child: SizedBox(
+            width: size * cols,
+            height: size * rows,
+            child: CustomPaint(
+              painter: _MapPainter(
+                map: map,
+                x0: x0,
+                y0: y0,
+                cols: cols,
+                rows: rows,
+                samus: samus,
+                grid: Snes.edge,
+                room: room,
+                marker: SmPanel.orange,
+              ),
+            ),
+          ),
+        );
+      });
+    }
+    return _Card(
+      title: 'sm_map'.tr,
+      trailing: Text(s.area ?? '?', style: t.titleMedium?.copyWith(color: Snes.muted)),
+      child: body,
+    );
+  }
+}
+
+class _MapPainter extends CustomPainter {
+  _MapPainter({
+    required this.map,
+    required this.x0,
+    required this.y0,
+    required this.cols,
+    required this.rows,
+    required this.samus,
+    required this.grid,
+    required this.room,
+    required this.marker,
+  });
+
+  final SmMap map;
+  final int x0, y0, cols, rows;
+  final (int, int)? samus;
+  final Color grid, room, marker;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tile = size.width / cols;
+    final dot = Paint()..color = grid.withValues(alpha: 0.5);
+    final fill = Paint()..color = room;
+    final edge = Paint()
+      ..color = Colors.white.withValues(alpha: 0.85)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (tile / 8).clamp(1.0, 2.5);
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        final x = x0 + c, y = y0 + r;
+        final rect = Rect.fromLTWH(c * tile, r * tile, tile, tile);
+        if (map.explored(x, y) == true) {
+          canvas.drawRect(rect.deflate(0.5), fill);
+          // Outline only where the explored area ends.
+          final p = Path();
+          if (map.explored(x, y - 1) != true) p..moveTo(rect.left, rect.top)..lineTo(rect.right, rect.top);
+          if (map.explored(x, y + 1) != true) p..moveTo(rect.left, rect.bottom)..lineTo(rect.right, rect.bottom);
+          if (map.explored(x - 1, y) != true) p..moveTo(rect.left, rect.top)..lineTo(rect.left, rect.bottom);
+          if (map.explored(x + 1, y) != true) p..moveTo(rect.right, rect.top)..lineTo(rect.right, rect.bottom);
+          canvas.drawPath(p, edge);
+        } else {
+          canvas.drawCircle(rect.center, (tile / 14).clamp(0.6, 1.6), dot);
+        }
+      }
+    }
+    final s = samus;
+    if (s != null) {
+      final c = s.$1 - x0, r = s.$2 - y0;
+      if (c >= 0 && c < cols && r >= 0 && r < rows) {
+        final rect = Rect.fromLTWH(c * tile, r * tile, tile, tile);
+        canvas.drawCircle(rect.center, tile * 0.32, Paint()..color = marker);
+        canvas.drawCircle(
+          rect.center,
+          tile * 0.32,
+          Paint()
+            ..color = Colors.black
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = (tile / 10).clamp(1.0, 2.0),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MapPainter old) => true;
 }

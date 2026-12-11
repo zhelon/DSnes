@@ -143,3 +143,36 @@ class SmState {
   /// 0 none, 1 auto, 2 manual.
   int? get reserveMode => v['reserve_mode'];
 }
+
+/// Explored map of the current area ($07F7, 64x32 tiles) and Samus' tile.
+///
+/// Layout from PJBoy's RAM map: two 32x32 pages of 80h bytes, 4 bytes per
+/// row, most significant bit = leftmost tile, and a padding row first, so map
+/// tile (x, y) is byte 80h * (x / 32) + 4 * (y + 1) + (x % 32) / 8.
+class SmMap {
+  SmMap(this.v);
+
+  final Map<String, int?> v;
+
+  static const width = 64;
+  static const height = 31;
+
+  /// Null when the byte is unknown.
+  bool? explored(int x, int y) {
+    if (x < 0 || x >= width || y < 0 || y >= height) return false;
+    final i = 0x80 * (x >> 5) + 4 * (y + 1) + ((x & 31) >> 3);
+    final b = v['map_explored.$i'];
+    return b == null ? null : (b & (0x80 >> (x & 7))) != 0;
+  }
+
+  /// True once any byte of the map was read.
+  bool get known => v['map_explored.4'] != null;
+
+  /// Map tile Samus is in: the room's map position plus her position in the
+  /// room (one map tile is 256 pixels).
+  (int, int)? get samus {
+    final rx = v['room_x'], ry = v['room_y'], sx = v['samus_x'], sy = v['samus_y'];
+    if (rx == null || ry == null || sx == null || sy == null) return null;
+    return (rx + (sx >> 8), ry + (sy >> 8));
+  }
+}

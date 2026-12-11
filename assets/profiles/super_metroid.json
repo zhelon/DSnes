@@ -190,6 +190,37 @@
       "decoder": "u8",
       "count": 8,
       "source": "https://github.com/yuriks/pjboy-sm-bank-logs/blob/46869d769e2d96a372ad52a915a4d8004357b52c/RAM%20map.asm#L4015-4020 ($7E:D828..2F: Boss bits, indexed by area: 1 area boss, 2 mini-boss, 4 torizo); https://github.com/testyourmine/sm_rewrite/blob/523787384a7c912153883b21714f5edabf4e2406/src/ida_types.h#L1496-L1500; https://github.com/UNHchabo/AutoSplitters/blob/19ab800443c2aea0a59b10707fe70d034ce50df4/SuperMetroid/LiveSplit.SuperMetroid.asl#L569-588 (Kraid D829 0x1, Spore Spawn D829 0x2, Ridley D82A 0x1, Crocomire D82A 0x2, Golden Torizo D82A 0x4, Phantoon D82B 0x1, Draygon D82C 0x1, Botwoon D82C 0x2, Mother Brain D82D 0x2, Bomb Torizo D828 0x4)"
+    },
+    {
+      "id": "room_x",
+      "address": "0x7E07A1",
+      "decoder": "u16le",
+      "source": "https://github.com/yuriks/pjboy-sm-bank-logs/blob/46869d769e2d96a372ad52a915a4d8004357b52c/RAM%20map.asm#L890 ($07A1: Room X co-ordinate (on map))"
+    },
+    {
+      "id": "room_y",
+      "address": "0x7E07A3",
+      "decoder": "u16le",
+      "source": "https://github.com/yuriks/pjboy-sm-bank-logs/blob/46869d769e2d96a372ad52a915a4d8004357b52c/RAM%20map.asm#L891 ($07A3: Room Y co-ordinate (on map))"
+    },
+    {
+      "id": "samus_x",
+      "address": "0x7E0AF6",
+      "decoder": "u16le",
+      "source": "https://github.com/yuriks/pjboy-sm-bank-logs/blob/46869d769e2d96a372ad52a915a4d8004357b52c/RAM%20map.asm#L1902 ($0AF6: Samus X position, pixels in the room; one map tile = 100h pixels)"
+    },
+    {
+      "id": "samus_y",
+      "address": "0x7E0AFA",
+      "decoder": "u16le",
+      "source": "https://github.com/yuriks/pjboy-sm-bank-logs/blob/46869d769e2d96a372ad52a915a4d8004357b52c/RAM%20map.asm#L1904 ($0AFA: Samus Y position)"
+    },
+    {
+      "id": "map_explored",
+      "address": "0x7E07F7",
+      "decoder": "u8",
+      "count": 256,
+      "source": "https://github.com/yuriks/pjboy-sm-bank-logs/blob/46869d769e2d96a372ad52a915a4d8004357b52c/RAM%20map.asm#L959 ($07F7..08F6: Map tiles explored for the current area, laid out like a 64x32 1bpp tilemap: 2x1 pages of 32x32, 80h bytes per page, 4 bytes per row, MSB = leftmost tile; the first row is padding, so room (0, 0) is $07FB)"
     }
   ]
 }
