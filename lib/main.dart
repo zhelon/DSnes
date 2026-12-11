@@ -7,15 +7,23 @@ import 'bottom/bottom_main.dart';
 import 'core/display_bridge.dart';
 import 'core/settings_service.dart';
 import 'i18n/app_translations.dart';
-import 'top/home_binding.dart';
-import 'top/home_page.dart';
+import 'library/cover_service.dart';
+import 'library/library_binding.dart';
+import 'library/library_page.dart';
+import 'profiles/profile_registry.dart';
+import 'settings/settings_binding.dart';
+import 'settings/settings_page.dart';
 
-/// Top screen (main activity).
+/// Top screen (main activity): game library, settings.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await GetStorage.init();
   Get.put(DisplayBridge(), permanent: true);
   final settings = Get.put(SettingsService(), permanent: true);
+  // The library marks compatible games with the same profiles the bottom
+  // screen uses.
+  Get.put(await ProfileRegistry.load(), permanent: true);
+  Get.put(CoverService(), permanent: true);
 
   runApp(GetMaterialApp(
     debugShowCheckedModeBanner: false,
@@ -28,7 +36,9 @@ Future<void> main() async {
     theme: ThemeData(brightness: Brightness.dark, colorSchemeSeed: Colors.amber),
     initialRoute: '/',
     getPages: [
-      GetPage(name: '/', page: () => const HomePage(), binding: HomeBinding()),
+      GetPage(name: '/', page: () => const LibraryPage(), binding: LibraryBinding()),
+      GetPage(
+          name: '/settings', page: () => const SettingsPage(), binding: SettingsBinding()),
     ],
   ));
 }

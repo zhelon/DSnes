@@ -97,3 +97,8 @@ Replace RetroArch with our own libretro core, loaded through the NDK and called 
 4. Do RetroArch Android builds answer network commands on 127.0.0.1? Which version does the Thor ship with?
 5. What system id does `GET_STATUS` report for snes9x/bsnes? (`super_nes` is expected from core info but not yet seen on a device.)
 6. Do the bottom screen's 60 Hz refresh rate and the extra engine affect RetroArch's performance on the top screen?
+7. Launching from the library uses RetroArch's explicit `RetroActivityFuture` intent with `ROM`/`LIBRETRO`/`CONFIGFILE` extras (checked in v1.22.2 `pkg/android/phoenix`). Still unverified on a device:
+   * the core path `<dataDir>/cores/<core>_libretro_android.so` for Play Store builds;
+   * relaunching while RetroArch runs other content (RetroArch exits in `onNewIntent`, and DSnes resends the intent after 1.5 s), including Android's background-activity-start limits;
+   * whether `GET_STATUS` reports the zip name or the ROM inside the zip.
+8. `thumbnails.libretro.com` returned 404 for SNES box art (2026-12-10), so covers use GitHub raw first.
