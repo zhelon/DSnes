@@ -6,6 +6,7 @@ import '../core/status_text.dart';
 import '../i18n/app_translations.dart';
 import '../ui/app_theme.dart';
 import 'games_sections.dart';
+import 'ra_login.dart';
 import 'settings_controller.dart';
 
 /// One entry of the left menu.
@@ -519,68 +520,34 @@ class _RetroAchievementsSettings extends GetView<SettingsController> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final t = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('ra_explain'.tr),
-        const SizedBox(height: 12),
-        TextField(
-          controller: controller.raUserCtrl,
-          autocorrect: false,
-          decoration: InputDecoration(labelText: 'ra_username'.tr),
-        ),
-        Obx(() => TextField(
-              controller: controller.raKeyCtrl,
-              autocorrect: false,
-              enableSuggestions: false,
-              obscureText: !controller.raKeyVisible.value,
-              decoration: InputDecoration(
-                labelText: 'ra_api_key'.tr,
-                helperText: 'ra_api_key_help'.tr,
-                helperMaxLines: 3,
-                suffixIcon: IconButton(
-                  tooltip: 'ra_show_key'.tr,
-                  onPressed: () => controller.raKeyVisible.toggle(),
-                  icon: Icon(controller.raKeyVisible.value
-                      ? Icons.visibility_off
-                      : Icons.visibility),
-                ),
-              ),
-            )),
-        const SizedBox(height: 12),
-        Obx(() => Wrap(spacing: 12, runSpacing: 8, children: [
-              FilledButton.tonalIcon(
-                onPressed: controller.raChecking.value
-                    ? null
-                    : controller.saveRetroAchievements,
-                icon: const Icon(Icons.verified_user),
-                label: Text('ra_save_verify'.tr),
-              ),
-              if (controller.settings.config.value.hasRetroAchievements)
-                TextButton(
-                  onPressed: controller.clearRetroAchievements,
-                  child: Text('ra_remove'.tr),
-                ),
-            ])),
-        const SizedBox(height: 8),
+        Text('ra_intro'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
+        const SizedBox(height: 16),
         Obx(() {
-          if (controller.raChecking.value) return Text('ra_checking'.tr);
+          if (controller.raChecking.value) return const RaCheckingCard();
           final p = controller.raProfile.value;
-          if (p != null) {
-            return Text(
-              'ra_connected'.trParams({'user': p.user, 'points': '${p.totalPoints}'}),
-              style: const TextStyle(color: Colors.greenAccent),
-            );
+          if (p != null && controller.settings.config.value.hasRetroAchievements) {
+            return RaAccountCard(profile: p);
           }
-          final e = controller.raError.value;
-          if (e != null) {
-            return Text(e.tr, style: const TextStyle(color: Colors.orangeAccent));
-          }
-          return const SizedBox.shrink();
+          return const RaLoginForm();
         }),
-        const SizedBox(height: 12),
-        Text('ra_retroarch_steps'.tr, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 16),
+        Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            leading: const Icon(Icons.help_outline_rounded, color: Snes.lavender),
+            title: Text('ra_how_to_earn'.tr, style: t.titleSmall),
+            childrenPadding: const EdgeInsets.only(bottom: 8),
+            expandedAlignment: Alignment.topLeft,
+            children: [
+              Text('ra_retroarch_steps'.tr, style: t.bodySmall?.copyWith(color: Snes.muted)),
+            ],
+          ),
+        ),
       ],
     );
   }
