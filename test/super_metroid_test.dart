@@ -70,6 +70,15 @@ void main() {
     expect(s.time, '1:05:09');
   });
 
+  test('the map holds its last frame during a door transition', () {
+    final c = SmPanelController();
+    final before = {'game_state': 8, 'room_x': 3, 'samus_x': 0x80};
+    expect(c.mapValues(before), before);
+    expect(c.mapValues({'game_state': 0xB, 'room_x': 9, 'samus_x': 0x80}), before);
+    final after = {'game_state': 8, 'room_x': 9, 'samus_x': 0x10};
+    expect(c.mapValues(after), after);
+  });
+
   test('explored map layout: pages, padding row, MSB first', () {
     final m = SmMap(const {
       'map_explored.4': 0x80, // (0, 0)

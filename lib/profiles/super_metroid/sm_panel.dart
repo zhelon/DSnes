@@ -10,6 +10,19 @@ import 'sm_game.dart';
 class SmPanelController extends GetxController {
   final page = 0.obs;
 
+  /// Values of the last frame outside a door transition. During a door the
+  /// room position changes before Samus' position does, so the map would
+  /// jump (and re-zoom) for a moment; it shows this frame instead.
+  Map<String, int?>? stableMap;
+
+  /// Game states 9..Bh: door transition (PJBoy's RAM map, $0998).
+  static bool inDoor(int? state) => state != null && state >= 0x9 && state <= 0xB;
+
+  Map<String, int?> mapValues(Map<String, int?> values) {
+    if (inDoor(values['game_state']) && stableMap != null) return stableMap!;
+    return stableMap = values;
+  }
+
   static const pages = 3;
 
   void next() => page.value = (page.value + 1) % pages;
@@ -62,7 +75,7 @@ class SmPanel extends StatelessWidget {
               const SizedBox(height: 6),
               Expanded(
                 child: switch (page) {
-                  0 => _MapPage(s: s, map: SmMap(values)),
+                  0 => _MapPage(s: s, map: SmMap(c.mapValues(values))),
                   1 => _ItemsPage(s: s),
                   _ => _BossesPage(s: s),
                 },
