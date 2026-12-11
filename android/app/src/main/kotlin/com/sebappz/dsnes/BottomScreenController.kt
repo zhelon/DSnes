@@ -1,5 +1,7 @@
 package com.sebappz.dsnes
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.os.Handler
@@ -145,7 +147,20 @@ object BottomScreenController {
         loader.ensureInitializationComplete(appContext, null)
         // Plugins (get_storage's path_provider, ...) register automatically.
         val eng = FlutterEngine(appContext)
-        bottomChannel = MethodChannel(eng.dartExecutor.binaryMessenger, "com.sebappz.dsnes/bottom")
+        val channel = MethodChannel(eng.dartExecutor.binaryMessenger, "com.sebappz.dsnes/bottom")
+        // Flutter's Clipboard needs a PlatformPlugin, which only an activity
+        // sets up; this engine has none, so the bottom screen copies here.
+        channel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "copyText" -> {
+                    val cm = appContext.getSystemService(ClipboardManager::class.java)
+                    cm.setPrimaryClip(ClipData.newPlainText("DSnes", call.arguments as? String ?: ""))
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+        bottomChannel = channel
         eng.dartExecutor.executeDartEntrypoint(
             DartExecutor.DartEntrypoint(loader.findAppBundlePath(), ENTRY_POINT),
             listOf(lastConfig),

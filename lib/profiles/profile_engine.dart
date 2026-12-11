@@ -42,6 +42,13 @@ class ProfileEngine extends GetxService {
 
   bool get connected => version.value != null;
 
+  /// Current backend, for DEV tools that read on demand (RAM search).
+  /// Reads are serialized inside the source, so this is safe to share.
+  MemorySource? get source => _source;
+
+  /// Which DEV tool is on screen; the hex window is only polled on [DevTab.hex].
+  final devTab = DevTab.hex.obs;
+
   @override
   void onInit() {
     super.onInit();
@@ -91,7 +98,7 @@ class ProfileEngine extends GetxService {
 
       final sw = Stopwatch()..start();
       if (config.value.devMode || profile.value == null) {
-        await _readHex(src);
+        if (devTab.value == DevTab.hex) await _readHex(src);
       } else {
         await _readProfile(src, profile.value!);
       }
@@ -153,3 +160,5 @@ class ProfileEngine extends GetxService {
     super.onClose();
   }
 }
+
+enum DevTab { hex, search, pinned }

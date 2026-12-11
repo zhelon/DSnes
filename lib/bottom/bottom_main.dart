@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 
 import '../core/app_config.dart';
 import '../i18n/app_translations.dart';
 import '../profiles/profile_engine.dart';
 import '../profiles/profile_registry.dart';
 import 'bottom_page.dart';
+import 'ram_tools_controller.dart';
 
 /// Second FlutterEngine, shown on the bottom display by the native
 /// `BottomScreenController`. It has its own isolate, so GetX, translations
@@ -18,6 +20,9 @@ Future<void> runBottomScreen(List<String> args) async {
   final config = AppConfig.decode(args.isEmpty ? null : args.first);
   final registry = await ProfileRegistry.load();
   final engine = Get.put(ProfileEngine(registry, config), permanent: true);
+  // Own storage file: the top isolate writes the default container.
+  await GetStorage.init(RamToolsController.storageName);
+  Get.put(RamToolsController(), permanent: true);
 
   const channel = MethodChannel('com.sebappz.dsnes/bottom');
   channel.setMethodCallHandler((call) async {
