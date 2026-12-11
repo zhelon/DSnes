@@ -15,7 +15,7 @@ void main() {
   setUpAll(() async => registry = await ProfileRegistry.load());
 
   test('every profile has a widget and no invented addresses', () {
-    expect(registry.profiles.map((p) => p.id), containsAll(['dkc1', 'dkc2']));
+    expect(registry.profiles.map((p) => p.id), containsAll(['dkc1', 'dkc2', 'dkc3']));
     for (final p in registry.profiles) {
       expect(ProfileRegistry.buildWidget(p, const {}), isNotNull, reason: p.id);
       for (final w in p.watches) {
@@ -39,8 +39,8 @@ void main() {
       'Super Donkey Kong (Japan)': 'dkc1',
       "Donkey Kong Country 2 - Diddy's Kong Quest (USA) (En,Fr)": 'dkc2',
       'Super Donkey Kong 2 - Dixie & Diddy (Japan)': 'dkc2',
-      "Donkey Kong Country 3 - Dixie Kong's Double Trouble! (USA) (En,Fr)": null,
-      'Super Donkey Kong 3 - Nazo no Krems Shima (Japan)': null,
+      "Donkey Kong Country 3 - Dixie Kong's Double Trouble! (USA) (En,Fr)": 'dkc3',
+      'Super Donkey Kong 3 - Nazo no Krems Shima (Japan)': 'dkc3',
       'International Superstar Soccer Deluxe (USA)': null,
     };
     cases.forEach((name, id) {
@@ -49,7 +49,7 @@ void main() {
   });
 
   group('panels render without overflow (bottom screen, all languages)', () {
-    for (final p in ['dkc1', 'dkc2']) {
+    for (final p in ['dkc1', 'dkc2', 'dkc3']) {
       for (final locale in AppLocales.supported) {
         testWidgets('$p ${AppLocales.tagOf(locale)}', (tester) async {
           // 1080x1240 px at 1.5x (the emulator's overlay display density).

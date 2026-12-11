@@ -1,0 +1,84 @@
+{
+  "id": "dkc3",
+  "title": "Donkey Kong Country 3: Dixie Kong's Double Trouble!",
+  "_comment": "Addresses are SNES bus addresses ($7E0000-$7FFFFF = WRAM). RetroAchievements code notes use $000000-$01FFFF for the same bytes: add 0x7E0000. Every address below is TODO until confirmed with the DEV RAM viewer / RAM search. Do NOT fill in addresses without a verifiable source.",
+  "detect": {
+    "systems": [],
+    "crc32": [],
+    "nameContains": ["Donkey Kong Country 3", "Dixie Kong's Double Trouble", "Super Donkey Kong 3", "DKC3"],
+    "nameExcludes": [],
+    "_todo": "crc32: add the CRC32 values RetroArch stable reports for the USA, EUR and JPN ('Super Donkey Kong 3') dumps."
+  },
+  "watch": [
+    {
+      "id": "level_id",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Current level number",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country 3 (SNES); Data Crystal 'Donkey Kong Country 3: Dixie Kong's Double Trouble!' RAM map"
+    },
+    {
+      "id": "kong_letters",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "KONG letters collected in the current level (expected: bit flags K/O/N/G, confirm bit order)",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country 3 (SNES); DEV RAM search ('Changed' after each letter)"
+    },
+    {
+      "id": "dk_coin",
+      "address": "TODO",
+      "decoder": "boolean",
+      "todo": "DK Coin collected in the current level",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country 3 (SNES)"
+    },
+    {
+      "id": "bonus_done",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Bonus levels completed in the current level (may be bit flags per bonus)",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country 3 (SNES); Data Crystal RAM map"
+    },
+    {
+      "id": "bonus_total",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Bonus levels in the current level (may be a ROM table: could become a per-level table in this JSON)",
+      "source": "Proposed: TCRF / Data Crystal"
+    },
+    {
+      "id": "bonus_coins",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Bonus Coins total",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country 3 (SNES); DEV RAM search ('Increased' after winning a bonus)"
+    },
+    {
+      "id": "bear_coins",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Bear Coins total (may be BCD or 16-bit, confirm)",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country 3 (SNES); DEV RAM search"
+    },
+    {
+      "id": "checkpoint",
+      "address": "TODO",
+      "decoder": "boolean",
+      "todo": "Midpoint (star) barrel reached in the current level",
+      "source": "Proposed: RetroAchievements code notes for Donkey Kong Country 3 (SNES); DEV RAM search"
+    },
+    {
+      "id": "player_x",
+      "address": "TODO",
+      "decoder": "u16le",
+      "todo": "Player X position, for the level progress bar",
+      "source": "Proposed: own RAM search with the DEV tools (16-bit 'Increased' walking right)"
+    },
+    {
+      "id": "level_width",
+      "address": "TODO",
+      "decoder": "u16le",
+      "todo": "Level length in pixels (camera limit), for the level progress bar",
+      "source": "Proposed: own RAM search with the DEV tools / Data Crystal"
+    }
+  ]
+}
