@@ -32,7 +32,7 @@ import java.util.zip.CRC32
  * shows it; its profile engine reads work RAM through [EmuNative]. Buttons use
  * the default positional layout (bottom face button is SNES B, like
  * RetroArch); the DSnes mapping comes later. L2 (or Back) opens the pause
- * menu ([EmulatorMenu]): save / load state and exit. Hold SELECT + START to
+ * menu ([EmulatorMenu]): save / load state, restart the game and exit. Hold SELECT + START to
  * leave at once.
  */
 class EmulatorActivity : Activity(), SurfaceHolder.Callback {
@@ -91,6 +91,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         /** Blocks until the emulation thread has written / read [path]. */
         @JvmStatic private external fun nativeSaveState(path: String): Boolean
         @JvmStatic private external fun nativeLoadState(path: String): Boolean
+        @JvmStatic private external fun nativeReset(): Boolean
         /**
          * [state, fps, coreMs, frameWidth, frameHeight, audioOk, underruns];
          * state -1 = load failed.
@@ -285,6 +286,20 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         when (action) {
             EmulatorMenu.Action.RESUME -> closeMenu()
             EmulatorMenu.Action.EXIT -> finish()
+            EmulatorMenu.Action.RESET -> {
+                if (stateBusy) return
+                stateBusy = true
+                Thread {
+                    val ok = nativeReset()
+                    main.post {
+                        stateBusy = false
+                        if (!ok) {
+                            Toast.makeText(this, text("emu_reset_failed", "Could not restart the game"), Toast.LENGTH_SHORT).show()
+                        }
+                        closeMenu()
+                    }
+                }.start()
+            }
             EmulatorMenu.Action.SAVE, EmulatorMenu.Action.LOAD -> {
                 if (stateBusy) return
                 stateBusy = true

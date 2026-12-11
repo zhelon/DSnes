@@ -208,6 +208,8 @@ const Map<String, String> ptBR = {
   'emu_menu_save': "Salvar estado",
   'emu_menu_load': "Carregar estado",
   'emu_menu_exit': "Voltar à biblioteca",
+  'emu_menu_reset': "Reiniciar jogo",
+  'emu_reset_failed': "Não foi possível reiniciar o jogo",
   'emu_menu_slot': "Slot",
   'emu_menu_empty': "Vazio",
   'emu_menu_hint': "◀ ▶ slot  ·  A escolher  ·  B / L2 voltar",

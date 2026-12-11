@@ -206,6 +206,8 @@ const Map<String, String> enUS = {
   'emu_menu_save': "Save state",
   'emu_menu_load': "Load state",
   'emu_menu_exit': "Exit to library",
+  'emu_menu_reset': "Restart game",
+  'emu_reset_failed': "Could not restart the game",
   'emu_menu_slot': "Slot",
   'emu_menu_empty': "Empty",
   'emu_menu_hint': "◀ ▶ slot  ·  A select  ·  B / L2 back",

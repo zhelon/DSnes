@@ -207,6 +207,8 @@ const Map<String, String> esES = {
   'emu_menu_save': "Guardar estado",
   'emu_menu_load': "Cargar estado",
   'emu_menu_exit': "Salir a la biblioteca",
+  'emu_menu_reset': "Reiniciar juego",
+  'emu_reset_failed': "No se pudo reiniciar el juego",
   'emu_menu_slot': "Ranura",
   'emu_menu_empty': "Vacía",
   'emu_menu_hint': "◀ ▶ ranura  ·  A elegir  ·  B / L2 volver",

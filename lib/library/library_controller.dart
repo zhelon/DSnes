@@ -210,7 +210,8 @@ class LibraryController extends GetxController {
   /// Translation keys sent to the emulator's native pause menu.
   static const emuMenuKeys = [
     'emu_menu_title', 'emu_menu_resume', 'emu_menu_save', 'emu_menu_load',
-    'emu_menu_exit', 'emu_menu_slot', 'emu_menu_empty', 'emu_menu_hint',
+    'emu_menu_exit', 'emu_menu_reset', 'emu_reset_failed', 'emu_menu_slot',
+    'emu_menu_empty', 'emu_menu_hint',
     'emu_state_saved', 'emu_state_save_failed', 'emu_state_loaded',
     'emu_state_load_failed',
   ];

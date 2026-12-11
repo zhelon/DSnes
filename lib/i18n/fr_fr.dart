@@ -209,6 +209,8 @@ const Map<String, String> frFR = {
   'emu_menu_save': "Sauvegarder l'état",
   'emu_menu_load': "Charger l'état",
   'emu_menu_exit': "Retour à la bibliothèque",
+  'emu_menu_reset': "Redémarrer le jeu",
+  'emu_reset_failed': "Impossible de redémarrer le jeu",
   'emu_menu_slot': "Emplacement",
   'emu_menu_empty': "Vide",
   'emu_menu_hint': "◀ ▶ emplacement  ·  A choisir  ·  B / L2 retour",

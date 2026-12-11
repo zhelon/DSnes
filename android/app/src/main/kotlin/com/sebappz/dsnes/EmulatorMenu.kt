@@ -17,7 +17,8 @@ import java.util.Date
 
 /**
  * Pause menu of the in-app emulator, opened with L2: continue, save state,
- * load state (4 slots, picked with left / right) and exit to the library.
+ * load state (4 slots, picked with left / right), restart the game and exit
+ * to the library.
  *
  * Gamepad only: [move] / [changeSlot] / [activate] are called by
  * [EmulatorActivity]. Texts come translated from Dart ([texts], keys
@@ -31,7 +32,7 @@ class EmulatorMenu(
     private val onAction: (Action, slot: Int) -> Unit,
 ) : FrameLayout(context) {
 
-    enum class Action { RESUME, SAVE, LOAD, EXIT }
+    enum class Action { RESUME, SAVE, LOAD, RESET, EXIT }
 
     companion object {
         const val SLOTS = 4
@@ -120,6 +121,7 @@ class EmulatorMenu(
             Action.RESUME to t("emu_menu_resume", "Continue"),
             Action.SAVE to t("emu_menu_save", "Save state"),
             Action.LOAD to t("emu_menu_load", "Load state"),
+            Action.RESET to t("emu_menu_reset", "Restart game"),
             Action.EXIT to t("emu_menu_exit", "Exit to library"),
         )
         actions.forEach { a ->

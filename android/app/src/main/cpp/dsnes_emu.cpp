@@ -65,7 +65,7 @@ retro_pixel_format g_pixelFormat = RETRO_PIXEL_FORMAT_0RGB1555;
 
 // ---- save states ----
 
-enum class StateOp { None, Save, Load };
+enum class StateOp { None, Save, Load, Reset };
 std::mutex g_stateMutex;
 std::condition_variable g_stateCv;
 StateOp g_stateOp = StateOp::None;
@@ -104,9 +104,15 @@ bool loadState(const std::string& path) {
 void serviceStateRequest() {
   std::lock_guard<std::mutex> lock(g_stateMutex);
   if (g_stateOp == StateOp::None) return;
-  g_stateOk = g_stateOp == StateOp::Save ? saveState(g_statePath) : loadState(g_statePath);
-  LOGI("%s state %s: %s", g_stateOp == StateOp::Save ? "save" : "load", g_statePath.c_str(),
-       g_stateOk ? "ok" : "failed");
+  if (g_stateOp == StateOp::Reset) {
+    retro_reset();  // like the console's reset button
+    g_stateOk = true;
+    LOGI("reset");
+  } else {
+    g_stateOk = g_stateOp == StateOp::Save ? saveState(g_statePath) : loadState(g_statePath);
+    LOGI("%s state %s: %s", g_stateOp == StateOp::Save ? "save" : "load", g_statePath.c_str(),
+         g_stateOk ? "ok" : "failed");
+  }
   g_stateOp = StateOp::None;
   g_stateCv.notify_all();
 }
@@ -517,6 +523,11 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeLoadState(JNIEnv* env, jclass, jst
   std::string p(c);
   env->ReleaseStringUTFChars(path, c);
   return requestState(StateOp::Load, p) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_sebappz_dsnes_EmulatorActivity_nativeReset(JNIEnv*, jclass) {
+  return requestState(StateOp::Reset, std::string()) ? JNI_TRUE : JNI_FALSE;
 }
 
 // [state, fps, coreMs, frameWidth, frameHeight, audioOk, underruns]
