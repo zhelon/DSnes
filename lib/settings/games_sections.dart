@@ -1,14 +1,19 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../library/cover_service.dart';
+import '../library/game_entry.dart';
 import '../library/library_controller.dart';
+import '../profiles/game_profile.dart';
 import '../profiles/profile_registry.dart';
 import '../ui/app_theme.dart';
 import 'game_request.dart';
 import 'settings_controller.dart';
 
-/// Games with a bottom-screen panel, and whether the user has them.
+/// Games with a bottom-screen panel, as a grid of cards: box art (from the
+/// user's library when they have the game), title, what the panel shows.
 class SupportedGamesSection extends StatelessWidget {
   const SupportedGamesSection({super.key});
 
@@ -23,43 +28,102 @@ class SupportedGamesSection extends StatelessWidget {
       children: [
         Text('supported_games_intro'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
         const SizedBox(height: 16),
-        for (final p in registry.profiles)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: Snes.panel(color: Snes.surface),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 2),
-                    child: Icon(Icons.star_rounded, color: Snes.green),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(p.title, style: t.titleMedium),
-                        const SizedBox(height: 4),
-                        Text('game_desc_${p.id}'.tr,
-                            style: t.bodyMedium?.copyWith(color: Snes.muted)),
-                      ],
-                    ),
-                  ),
-                  if (library != null)
-                    Obx(() {
-                      final has = library.games.any((g) => g.profileId == p.id);
-                      return has ? InfoTag('in_library'.tr, Snes.green) : const SizedBox.shrink();
-                    }),
-                ],
-              ),
-            ),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 165,
+            mainAxisExtent: 285,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
           ),
+          itemCount: registry.profiles.length,
+          itemBuilder: (_, i) {
+            final p = registry.profiles[i];
+            return library == null
+                ? _SupportedCard(profile: p, game: null)
+                : Obx(() => _SupportedCard(
+                      profile: p,
+                      game: library.games.firstWhereOrNull((g) => g.profileId == p.id),
+                    ));
+          },
+        ),
       ],
     );
   }
+}
+
+class _SupportedCard extends StatelessWidget {
+  const _SupportedCard({required this.profile, required this.game});
+
+  final GameProfile profile;
+
+  /// The user's copy, if any (gives the box art).
+  final GameEntry? game;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final g = game;
+    return Container(
+      decoration: Snes.panel(color: Snes.surface, border: g != null ? Snes.green : Snes.edge),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 100,
+            child: ColoredBox(
+              color: Colors.black,
+              child: Stack(fit: StackFit.expand, children: [
+                if (g != null)
+                  FutureBuilder<Uint8List?>(
+                    future: Get.find<CoverService>().cover(g, download: false),
+                    builder: (_, snap) => snap.data == null
+                        ? const _NoCover()
+                        : Image.memory(snap.data!, fit: BoxFit.contain, gaplessPlayback: true),
+                  )
+                else
+                  const _NoCover(),
+                if (g != null)
+                  Positioned(
+                    right: 4,
+                    top: 6,
+                    child: Icon(Icons.check_circle_rounded, color: Snes.green, size: 22),
+                  ),
+              ]),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(profile.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.labelLarge?.copyWith(fontWeight: FontWeight.w600, height: 1.2)),
+                const SizedBox(height: 4),
+                Text('game_desc_${profile.id}'.tr,
+                    maxLines: 7,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.labelSmall?.copyWith(color: Snes.muted, height: 1.3)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoCover extends StatelessWidget {
+  const _NoCover();
+
+  @override
+  Widget build(BuildContext context) => const Center(
+        child: Icon(Icons.star_rounded, color: Snes.green, size: 48),
+      );
 }
 
 /// Opens a prefilled GitHub issue asking for a new game.
