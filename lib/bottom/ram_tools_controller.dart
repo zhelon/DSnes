@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -177,12 +178,28 @@ class RamToolsController extends GetxController {
     started.value = s?.started ?? false;
     count.value = s?.count ?? 0;
     steps.value = s?.steps ?? 0;
+    _logCandidates(s);
     if (s == null || s.count > listLimit) {
       rows.clear();
       return;
     }
     rows.assignAll(s.candidates.take(_shownRows).map(
         (off) => SearchRow(s.base + off, s.lastValue(off), _live[off])));
+  }
+
+  /// The bottom window shows few rows, so a short candidate list also goes
+  /// to the log (adb logcat -s flutter), with each value at this step.
+  void _logCandidates(RamSearch? s) {
+    if (s == null || !s.started || s.count > 2000) return;
+    final b = StringBuffer('dsnes_search step ${s.steps} count ${s.count}:');
+    for (final off in s.candidates) {
+      final v = s.lastValue(off);
+      b.write(' ${(s.base + off).toRadixString(16)}=${v.toRadixString(16)}');
+    }
+    final text = b.toString();
+    for (var i = 0; i < text.length; i += 800) {
+      debugPrint(text.substring(i, (i + 800).clamp(0, text.length)));
+    }
   }
 
   // ---- pins ----
