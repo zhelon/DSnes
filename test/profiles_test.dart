@@ -121,9 +121,16 @@ void main() {
       'Jikkyou World Soccer 2 - Fighting Eleven (Japan)': 'issd',
       'International Superstar Soccer (USA)': null,
       'Super Metroid (Japan, USA) (En,Ja)': 'super_metroid',
+      'Super Metroid (Europe) (En,Fr,De)': 'super_metroid',
     };
     cases.forEach((name, id) {
       test(name, () => expect(registry.match(playing(name))?.id, id));
+    });
+    test('Super Metroid by CRC (NTSC and PAL), whatever the file name', () {
+      for (final crc in [0xD63ED5F8, 0xAD2CBF9C]) {
+        final s = CoreStatus(state: CoreState.playing, system: 'super_nes', gameName: 'sm', crc32: crc);
+        expect(registry.match(s)?.id, 'super_metroid');
+      }
     });
   });
 
