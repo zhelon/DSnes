@@ -17,7 +17,7 @@ void main() {
   setUpAll(() async => registry = await ProfileRegistry.load());
 
   test('every profile has a widget and no invented addresses', () {
-    expect(registry.profiles.map((p) => p.id), containsAll(['dkc1', 'dkc2', 'dkc3', 'issd']));
+    expect(registry.profiles.map((p) => p.id), containsAll(['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid']));
     for (final p in registry.profiles) {
       expect(ProfileRegistry.buildWidget(p, const {}), isNotNull, reason: p.id);
       for (final w in p.watches) {
@@ -120,6 +120,7 @@ void main() {
       'International Superstar Soccer Deluxe (Europe)': 'issd',
       'Jikkyou World Soccer 2 - Fighting Eleven (Japan)': 'issd',
       'International Superstar Soccer (USA)': null,
+      'Super Metroid (Japan, USA) (En,Ja)': 'super_metroid',
     };
     cases.forEach((name, id) {
       test(name, () => expect(registry.match(playing(name))?.id, id));
@@ -127,7 +128,7 @@ void main() {
   });
 
   group('panels render without overflow (bottom screen, all languages)', () {
-    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd']) {
+    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid']) {
       for (final locale in AppLocales.supported) {
         testWidgets('$p ${AppLocales.tagOf(locale)}', (tester) async {
           // 1080x1240 px at 1.5x (the emulator's overlay display density).
