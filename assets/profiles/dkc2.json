@@ -1,0 +1,77 @@
+{
+  "id": "dkc2",
+  "title": "Donkey Kong Country 2: Diddy's Kong Quest",
+  "_comment": "Addresses are SNES bus addresses ($7E0000-$7FFFFF = WRAM). RetroAchievements code notes use $000000-$01FFFF for the same bytes: add 0x7E0000. Every address below is TODO until confirmed with the DEV RAM viewer. Do NOT fill in addresses without a verifiable source.",
+  "detect": {
+    "systems": [],
+    "crc32": [],
+    "nameContains": ["Donkey Kong Country 2", "Diddy's Kong Quest", "DKC2"],
+    "nameExcludes": [],
+    "_todo": "crc32: add the CRC32 values RetroArch stable reports for the USA/EUR/JPN dumps (No-Intro DAT for the headerless dumps). systems: confirm the system id GET_STATUS reports for the snes9x / bsnes cores before filtering on it."
+  },
+  "watch": [
+    {
+      "id": "level_id",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Current level number",
+      "source": "Proposed: RetroAchievements code notes for DKC2 (SNES); Data Crystal 'Donkey Kong Country 2: Diddy's Kong Quest' RAM map"
+    },
+    {
+      "id": "kong_letters",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "KONG letters collected in the current level (expected: bit flags K/O/N/G, confirm bit order)",
+      "source": "Proposed: RetroAchievements code notes for DKC2 (SNES)"
+    },
+    {
+      "id": "dk_coin",
+      "address": "TODO",
+      "decoder": "boolean",
+      "todo": "DK Coin collected in the current level",
+      "source": "Proposed: RetroAchievements code notes for DKC2 (SNES)"
+    },
+    {
+      "id": "bonus_done",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Bonus levels completed in the current level",
+      "source": "Proposed: RetroAchievements code notes for DKC2 (SNES); Data Crystal RAM map"
+    },
+    {
+      "id": "bonus_total",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Bonus levels in the current level (may be a ROM table instead of RAM)",
+      "source": "Proposed: TCRF / Data Crystal; may need a per-level table in this JSON"
+    },
+    {
+      "id": "kremkoins",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Kremkoins total",
+      "source": "Proposed: RetroAchievements code notes for DKC2 (SNES)"
+    },
+    {
+      "id": "checkpoint",
+      "address": "TODO",
+      "decoder": "boolean",
+      "todo": "Star barrel (midpoint) reached in the current level",
+      "source": "Proposed: RetroAchievements code notes for DKC2 (SNES)"
+    },
+    {
+      "id": "player_x",
+      "address": "TODO",
+      "decoder": "u16le",
+      "todo": "Player X position, for the level progress bar",
+      "source": "Proposed: own RAM search with the DEV viewer (walk right, watch increasing 16-bit value)"
+    },
+    {
+      "id": "level_width",
+      "address": "TODO",
+      "decoder": "u16le",
+      "todo": "Level length in pixels (camera limit), for the level progress bar",
+      "source": "Proposed: own RAM search with the DEV viewer / Data Crystal"
+    }
+  ]
+}
