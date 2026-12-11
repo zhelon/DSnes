@@ -13,6 +13,14 @@ class AppConfig {
     this.hexLength = 256,
     this.devMode = true,
     this.displayMode = DisplayMode.service,
+    this.romTreeUri,
+    this.romFolderPath,
+    this.romFolderLabel,
+    this.retroarchPackage,
+    this.core = 'snes9x',
+    this.corePath,
+    this.downloadCovers = true,
+    this.autoShowBottom = true,
   });
 
   final String host;
@@ -31,6 +39,38 @@ class AppConfig {
 
   final DisplayMode displayMode;
 
+  /// ROM folder chosen with the system folder picker (persisted SAF grant).
+  final String? romTreeUri;
+
+  /// Same folder as a filesystem path, which RetroArch needs; null for
+  /// providers without one (cloud folders).
+  final String? romFolderPath;
+  final String? romFolderLabel;
+
+  /// RetroArch build to launch (com.retroarch / .aarch64 / .ra32); null =
+  /// first one installed.
+  final String? retroarchPackage;
+
+  /// libretro core name, launched as `<dataDir>/cores/<core>_libretro_android.so`.
+  final String core;
+
+  /// Full core path, overriding [core] when RetroArch keeps cores elsewhere.
+  final String? corePath;
+
+  /// Fetch missing box art from the libretro-thumbnails project.
+  final bool downloadCovers;
+
+  /// Show the bottom screen when a game is launched from the library.
+  final bool autoShowBottom;
+
+  static const knownCores = [
+    'snes9x',
+    'snes9x2010',
+    'bsnes',
+    'bsnes_hd_beta',
+    'mesen-s',
+  ];
+
   static const minPollHz = 1;
   static const maxPollHz = 30;
   static const maxHexLength = 1024;
@@ -44,6 +84,14 @@ class AppConfig {
     int? hexLength,
     bool? devMode,
     DisplayMode? displayMode,
+    String? romTreeUri,
+    String? romFolderPath,
+    String? romFolderLabel,
+    String? retroarchPackage,
+    String? core,
+    String? corePath,
+    bool? downloadCovers,
+    bool? autoShowBottom,
   }) =>
       AppConfig(
         host: host ?? this.host,
@@ -54,7 +102,32 @@ class AppConfig {
         hexLength: hexLength ?? this.hexLength,
         devMode: devMode ?? this.devMode,
         displayMode: displayMode ?? this.displayMode,
+        romTreeUri: romTreeUri ?? this.romTreeUri,
+        romFolderPath: romFolderPath ?? this.romFolderPath,
+        romFolderLabel: romFolderLabel ?? this.romFolderLabel,
+        retroarchPackage: retroarchPackage ?? this.retroarchPackage,
+        core: core ?? this.core,
+        corePath: corePath ?? this.corePath,
+        downloadCovers: downloadCovers ?? this.downloadCovers,
+        autoShowBottom: autoShowBottom ?? this.autoShowBottom,
       );
+
+  /// Changes the ROM folder; [path] may legitimately be null (no filesystem
+  /// path), which [copyWith] cannot express.
+  AppConfig withRomFolder({
+    required String uri,
+    required String? path,
+    required String? label,
+  }) =>
+      AppConfig.fromJson({
+        ...toJson(),
+        'romTreeUri': uri,
+        'romFolderPath': path,
+        'romFolderLabel': label,
+      });
+
+  /// Clears the custom core path (back to [core] in the default directory).
+  AppConfig withoutCorePath() => AppConfig.fromJson({...toJson(), 'corePath': null});
 
   Map<String, dynamic> toJson() => {
         'host': host,
@@ -65,6 +138,14 @@ class AppConfig {
         'hexLength': hexLength,
         'devMode': devMode,
         'displayMode': displayMode.name,
+        'romTreeUri': romTreeUri,
+        'romFolderPath': romFolderPath,
+        'romFolderLabel': romFolderLabel,
+        'retroarchPackage': retroarchPackage,
+        'core': core,
+        'corePath': corePath,
+        'downloadCovers': downloadCovers,
+        'autoShowBottom': autoShowBottom,
       };
 
   factory AppConfig.fromJson(Map<String, dynamic> j) {
@@ -82,6 +163,14 @@ class AppConfig {
       displayMode: DisplayMode.values.firstWhere(
           (m) => m.name == j['displayMode'],
           orElse: () => d.displayMode),
+      romTreeUri: j['romTreeUri'] as String?,
+      romFolderPath: j['romFolderPath'] as String?,
+      romFolderLabel: j['romFolderLabel'] as String?,
+      retroarchPackage: j['retroarchPackage'] as String?,
+      core: j['core'] as String? ?? d.core,
+      corePath: j['corePath'] as String?,
+      downloadCovers: j['downloadCovers'] as bool? ?? d.downloadCovers,
+      autoShowBottom: j['autoShowBottom'] as bool? ?? d.autoShowBottom,
     );
   }
 
