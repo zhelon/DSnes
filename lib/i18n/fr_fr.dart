@@ -163,4 +163,64 @@ const Map<String, String> frFR = {
       'Ce jeu n\'a pas de chemin de fichier que RetroArch puisse ouvrir.',
   'launch_failed': 'Android n\'a pas permis d\'ouvrir RetroArch.',
   'launch_error_title': 'Impossible de lancer le jeu',
+  // RetroAchievements, graphics and mods
+  'retroachievements': 'RetroAchievements',
+  'graphics': 'Graphismes et mods',
+  'tab_panel': 'Panneau',
+  'tab_achievements': 'Succès',
+  'retry': 'Réessayer',
+  'ra_explain':
+      'C\'est RetroArch qui débloque les succès pendant que vous jouez : connectez-vous aussi dans RetroArch (étapes ci-dessous). DSnes utilise votre nom d\'utilisateur et votre clé Web API pour afficher votre progression sur l\'écran du bas. Votre mot de passe n\'est jamais enregistré ici.',
+  'ra_username': 'Nom d\'utilisateur RetroAchievements',
+  'ra_api_key': 'Clé Web API',
+  'ra_api_key_help':
+      'retroachievements.org → Paramètres → Keys. Traitez-la comme un mot de passe : elle n\'est enregistrée que sur cet appareil.',
+  'ra_show_key': 'Afficher ou masquer la clé',
+  'ra_save_verify': 'Enregistrer et vérifier',
+  'ra_remove': 'Retirer le compte',
+  'ra_checking': 'Vérification…',
+  'ra_connected': 'Connecté en tant que @user · @points points',
+  'ra_error_unauthorized':
+      'RetroAchievements a refusé le nom d\'utilisateur ou la clé Web API.',
+  'ra_error_network':
+      'Impossible de joindre RetroAchievements. Vérifiez la connexion internet.',
+  'ra_error_server':
+      'RetroAchievements n\'a pas répondu comme prévu. Réessayez plus tard.',
+  'ra_retroarch_steps':
+      'Pour débloquer des succès, dans RetroArch : Paramètres → Succès → activez les succès et saisissez-y votre nom d\'utilisateur et votre mot de passe. Le mode Hardcore désactive les sauvegardes instantanées et le rembobinage, et compte double sur votre profil.',
+  'ra_loading': 'Chargement des succès…',
+  'ra_waiting_game': 'Lancez un jeu dans RetroArch pour voir ses succès.',
+  'ra_no_game':
+      'Ce jeu n\'a pas de succès sur RetroAchievements, ou son nom n\'a pas été reconnu.',
+  'ra_no_achievements': 'Ce jeu n\'a pas encore de succès.',
+  'ra_progress': '@earned / @total succès · @points / @max points',
+  'ra_missable': 'Peut être manqué',
+  'not_compatible': 'Pas encore de panneau d\'écran du bas pour ce jeu.',
+  'mod_patch':
+      'Patch à côté de la ROM (@files) : RetroArch l\'applique au chargement, sans modifier la ROM.',
+  'mod_msu1':
+      'Pack MSU-1 (audio qualité CD) : nécessite le cœur bsnes ou snes9x.',
+  'mod_msu1_zip':
+      'Cette ROM est dans un .zip : MSU-1 ne fonctionne que si la ROM est décompressée à côté de ses fichiers .msu et .pcm.',
+  'game_core': 'Cœur pour ce jeu',
+  'core_default': 'Par défaut (@core)',
+  'game_core_help':
+      'Par exemple bsnes_hd_beta pour le Mode 7 HD et le grand écran dans les jeux en Mode 7. Le cœur doit être installé dans RetroArch (Mise à jour en ligne → Télécharger des cœurs).',
+  'gfx_intro':
+      'RetroArch dessine le jeu sur l\'écran du haut, donc ces options se trouvent dans RetroArch. Les jeux SNES tournent en 256×224 ; il n\'existe pas de packs de textures HD, mais ceci aide :',
+  'gfx_shaders_title': 'Shaders (CRT, xBRZ, ScaleFX)',
+  'gfx_shaders_body':
+      'Dans RetroArch : Menu rapide → Shaders → Charger un préréglage. Les préréglages CRT imitent un téléviseur avec des lignes de balayage ; xBRZ et ScaleFX redessinent les pixels en formes lisses. Enregistrez avec « Enregistrer le préréglage » pour le jeu ou le cœur.',
+  'gfx_integer_title': 'Mise à l\'échelle entière',
+  'gfx_integer_body':
+      'Paramètres → Vidéo → Mise à l\'échelle → Échelle entière : chaque pixel SNES devient le même nombre de pixels d\'écran, l\'image reste nette (4× = 1024×896 sur l\'écran 1080p).',
+  'gfx_hd_title': 'Mode 7 HD et grand écran (bsnes_hd_beta)',
+  'gfx_hd_body':
+      'Le cœur bsnes_hd_beta redessine le Mode 7 (le sol qui tourne dans F-Zero, Mario Kart, Pilotwings) en plus haute résolution et peut l\'élargir en 16:9. À régler dans Menu rapide → Options du cœur. Les Donkey Kong Country et ISS Deluxe utilisent peu le Mode 7. Choisissez le cœur par jeu avec un appui long dans la bibliothèque.',
+  'gfx_patches_title': 'ROM hacks et traductions (patchs)',
+  'gfx_patches_body':
+      'Placez le fichier .ips, .bps ou .ups à côté de la ROM avec le même nom (Jeu.sfc + Jeu.bps). RetroArch l\'applique au chargement et la ROM n\'est pas modifiée. La bibliothèque marque ces jeux avec PATCH.',
+  'gfx_msu_title': 'MSU-1 (musique qualité CD)',
+  'gfx_msu_body':
+      'Les packs MSU-1 remplacent la musique par un audio de qualité CD (il en existe pour les Donkey Kong Country). Décompressez la ROM et placez Jeu.msu et les fichiers Jeu-N.pcm à côté, puis utilisez le cœur bsnes ou snes9x. La bibliothèque marque ces jeux avec MSU-1.',
 };

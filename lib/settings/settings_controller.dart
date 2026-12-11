@@ -8,6 +8,8 @@ import '../core/display_bridge.dart';
 import '../core/memory/memory_source.dart';
 import '../core/memory/retroarch_udp_source.dart';
 import '../core/settings_service.dart';
+import '../core/retroachievements/ra_client.dart';
+import '../core/retroachievements/ra_models.dart';
 import '../library/library_bridge.dart';
 import '../library/library_controller.dart';
 
@@ -27,6 +29,13 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   late final corePathCtrl = TextEditingController(text: config.corePath ?? '');
   final retroArchInstalls = <RetroArchInstall>[].obs;
 
+  late final raUserCtrl = TextEditingController(text: config.raUser ?? '');
+  late final raKeyCtrl = TextEditingController(text: config.raApiKey ?? '');
+  final raProfile = Rxn<RaProfile>();
+  final raError = RxnString();
+  final raChecking = false.obs;
+  final raKeyVisible = false.obs;
+
   final version = RxnString();
   final status = CoreStatus.unknown.obs;
   final formError = RxnString();
@@ -42,6 +51,7 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _startProbe();
     _loadRetroArch();
+    verifyRetroAchievements();
   }
 
   Future<void> _loadRetroArch() async =>
@@ -73,6 +83,36 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
 
   void setAutoShowBottom(bool v) =>
       settings.update(config.copyWith(autoShowBottom: v));
+
+  /// Saves the RetroAchievements account and checks it with the API.
+  Future<void> saveRetroAchievements() async {
+    await settings.update(
+        config.withRetroAchievements(raUserCtrl.text, raKeyCtrl.text));
+    await verifyRetroAchievements();
+  }
+
+  Future<void> verifyRetroAchievements() async {
+    raProfile.value = null;
+    raError.value = null;
+    final c = config;
+    if (!c.hasRetroAchievements) return;
+    raChecking.value = true;
+    try {
+      raProfile.value = await RaClient(user: c.raUser!, apiKey: c.raApiKey!).profile();
+    } on RaException catch (e) {
+      raError.value = e.error.key;
+    } finally {
+      raChecking.value = false;
+    }
+  }
+
+  Future<void> clearRetroAchievements() async {
+    raUserCtrl.clear();
+    raKeyCtrl.clear();
+    raProfile.value = null;
+    raError.value = null;
+    await settings.update(config.withRetroAchievements(null, null));
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -159,6 +199,8 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
     hexStartCtrl.dispose();
     hexLengthCtrl.dispose();
     corePathCtrl.dispose();
+    raUserCtrl.dispose();
+    raKeyCtrl.dispose();
     super.onClose();
   }
 }

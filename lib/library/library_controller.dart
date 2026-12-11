@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 
 import '../core/app_config.dart';
 import '../core/display_bridge.dart';
@@ -27,6 +28,25 @@ class LibraryController extends GetxController {
   final loading = false.obs;
   final error = RxnString();
   final launching = RxnString(); // uri of the game being launched
+
+  /// Per-game core ("bsnes_hd_beta" for one game, the default for the rest),
+  /// keyed by the game's content URI.
+  final coreOverrides = <String, String>{}.obs;
+  final _box = GetStorage();
+  static const _coresKey = 'coreOverrides';
+
+  /// Core used for [g]: its own, else the default from Settings.
+  String coreFor(GameEntry g) => coreOverrides[g.uri] ?? config.core;
+
+  /// null = back to the default core.
+  void setCore(GameEntry g, String? core) {
+    if (core == null) {
+      coreOverrides.remove(g.uri);
+    } else {
+      coreOverrides[g.uri] = core;
+    }
+    _box.write(_coresKey, Map.of(coreOverrides));
+  }
 
   AppConfig get config => settings.config.value;
   bool get hasFolder => config.romTreeUri != null;
@@ -60,6 +80,8 @@ class LibraryController extends GetxController {
   void onInit() {
     super.onInit();
     searchCtrl.addListener(() => query.value = searchCtrl.text);
+    final saved = _box.read<Map>(_coresKey);
+    if (saved != null) coreOverrides.assignAll(saved.map((k, v) => MapEntry('$k', '$v')));
     if (hasFolder) scan();
   }
 
@@ -124,11 +146,14 @@ class LibraryController extends GetxController {
             config.displayMode == DisplayMode.activity || display.canDrawOverlays.value;
         if (canShow) await display.show(config);
       }
+      // A per-game core uses RetroArch's core folder; the custom core path
+      // from Settings only applies to the default core.
+      final own = coreOverrides[g.uri];
       return await bridge.launch(
         path: path,
         package: pkg,
-        core: config.core,
-        corePath: config.corePath,
+        core: own ?? config.core,
+        corePath: own == null ? config.corePath : null,
       );
     } finally {
       launching.value = null;

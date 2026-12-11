@@ -8,6 +8,7 @@ import '../core/app_config.dart';
 import '../i18n/app_translations.dart';
 import '../profiles/profile_engine.dart';
 import '../profiles/profile_registry.dart';
+import 'achievements_controller.dart';
 import 'bottom_page.dart';
 import 'ram_tools_controller.dart';
 
@@ -23,6 +24,8 @@ Future<void> runBottomScreen(List<String> args) async {
   // Own storage file: the top isolate writes the default container.
   await GetStorage.init(RamToolsController.storageName);
   Get.put(RamToolsController(), permanent: true);
+  await GetStorage.init(AchievementsController.storageName);
+  Get.put(AchievementsController(engine), permanent: true);
 
   const channel = MethodChannel('com.sebappz.dsnes/bottom');
   channel.setMethodCallHandler((call) async {

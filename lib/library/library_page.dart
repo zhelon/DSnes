@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../core/app_config.dart';
 import 'cover_service.dart';
 import 'game_entry.dart';
 import 'library_controller.dart';
@@ -205,6 +206,12 @@ class _GameTile extends GetView<LibraryController> {
     }
   }
 
+  void _showDetails(BuildContext context) {
+    Get.bottomSheet(_GameSheet(game: game),
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+        isScrollControlled: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -212,6 +219,7 @@ class _GameTile extends GetView<LibraryController> {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: launching ? null : _launch,
+        onLongPress: () => _showDetails(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -235,6 +243,16 @@ class _GameTile extends GetView<LibraryController> {
                         ),
                         child: const Text('ZIP', style: TextStyle(fontSize: 11)),
                       ),
+                    ),
+                  if (game.hasMods)
+                    Positioned(
+                      left: 6,
+                      bottom: 6,
+                      child: Row(children: [
+                        if (game.patches.isNotEmpty) const _Tag('PATCH', Colors.purple),
+                        if (game.msu1)
+                          _Tag('MSU-1', game.msu1NeedsUnzip ? Colors.orange : Colors.teal),
+                      ]),
                     ),
                   if (game.isCompatible)
                     Positioned(
@@ -310,4 +328,83 @@ class _Placeholder extends StatelessWidget {
   Widget build(BuildContext context) => const Center(
         child: Icon(Icons.videogame_asset, size: 56, color: Colors.white24),
       );
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.text, this.color);
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(right: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.85),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Text(text,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+      );
+}
+
+/// Long-press sheet: file details, mods, and the core for this game.
+class _GameSheet extends GetView<LibraryController> {
+  const _GameSheet({required this.game});
+  final GameEntry game;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final defaultCore = controller.config.core;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(game.title, style: t.titleLarge),
+            const SizedBox(height: 4),
+            Text(game.innerName == null
+                ? game.fileName
+                : '${game.fileName} → ${game.innerName}',
+                style: t.bodySmall),
+            const SizedBox(height: 12),
+            Text(game.isCompatible
+                ? 'compatible_with'.trParams({'name': game.profileTitle ?? ''})
+                : 'not_compatible'.tr),
+            if (game.patches.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('mod_patch'.trParams({'files': game.patches.map((e) => '.$e').join(', ')})),
+            ],
+            if (game.msu1) ...[
+              const SizedBox(height: 8),
+              Text('mod_msu1'.tr),
+              if (game.msu1NeedsUnzip)
+                Text('mod_msu1_zip'.tr, style: const TextStyle(color: Colors.orangeAccent)),
+            ],
+            const SizedBox(height: 16),
+            Text('game_core'.tr, style: t.titleSmall),
+            Obx(() {
+              final own = controller.coreOverrides[game.uri];
+              return DropdownButton<String?>(
+                isExpanded: true,
+                value: own,
+                onChanged: (v) => controller.setCore(game, v),
+                items: [
+                  DropdownMenuItem(
+                      value: null,
+                      child: Text('core_default'.trParams({'core': defaultCore}))),
+                  for (final core in AppConfig.knownCores)
+                    DropdownMenuItem(value: core, child: Text(core)),
+                ],
+              );
+            }),
+            Text('game_core_help'.tr, style: t.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
 }
