@@ -292,6 +292,11 @@ class _GameTile extends GetView<LibraryController> {
     Get.bottomSheet(
       _GameSheet(game: game),
       isScrollControlled: true,
+      // GetX makes sheets transparent by default.
+      backgroundColor: Snes.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
     );
   }
 
@@ -368,7 +373,7 @@ class _GameTile extends GetView<LibraryController> {
                 Container(
                   padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
                   child: Text(
-                    game.title,
+                    controller.nameOf(game),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(height: 1.2, fontWeight: FontWeight.w500, color: Snes.text),
@@ -482,6 +487,45 @@ class _GameSheet extends GetView<LibraryController> {
     }
   }
 
+  Future<void> _rename() async {
+    final current = controller.nameOf(game);
+    // All selected, so typing replaces the name right away.
+    final ctrl = TextEditingController(text: current)
+      ..selection = TextSelection(baseOffset: 0, extentOffset: current.length);
+    final name = await Get.dialog<String>(AlertDialog(
+      title: Text('rename_game'.tr),
+      content: SizedBox(
+        width: 520,
+        child: TextField(
+          controller: ctrl,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          onSubmitted: (v) => Get.back(result: v),
+          decoration: InputDecoration(
+            labelText: 'rename_label'.tr,
+            helperText: 'rename_help'.trParams({'name': game.title}),
+            helperMaxLines: 2,
+            suffixIcon: IconButton(
+              tooltip: 'rename_clear'.tr,
+              onPressed: ctrl.clear,
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Get.back(result: game.title),
+          child: Text('rename_restore'.tr),
+        ),
+        TextButton(onPressed: () => Get.back(), child: Text('cancel'.tr)),
+        FilledButton(onPressed: () => Get.back(result: ctrl.text), child: Text('save'.tr)),
+      ],
+    ));
+    ctrl.dispose();
+    if (name != null) controller.rename(game, name);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -489,46 +533,79 @@ class _GameSheet extends GetView<LibraryController> {
     final dsnesDefault = controller.config.emulator == Emulator.dsnes;
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(28, 12, 28, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(game.title, style: t.titleLarge?.copyWith(color: Snes.yellow)),
-            const SizedBox(height: 8),
-            Text(
-              game.innerName == null
-                  ? game.fileName
-                  : '${game.fileName} → ${game.innerName}',
-              style: t.bodySmall,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              game.isCompatible
-                  ? 'compatible_with'.trParams({
-                      'name': game.profileTitle ?? '',
-                    })
-                  : 'not_compatible'.tr,
-              style: TextStyle(color: game.isCompatible ? Snes.green : Snes.muted),
-            ),
-            if (game.patches.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                'mod_patch'.trParams({
-                  'files': game.patches.map((e) => '.$e').join(', '),
-                }),
+            Center(
+              child: Container(
+                width: 44,
+                height: 5,
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(color: Snes.edge, borderRadius: BorderRadius.circular(3)),
               ),
-            ],
-            if (game.msu1) ...[
-              const SizedBox(height: 8),
-              Text('mod_msu1'.tr),
-              if (game.msu1NeedsUnzip)
-                Text(
-                  'mod_msu1_zip'.tr,
-                  style: const TextStyle(color: Snes.yellow),
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: 150,
+                    height: 130,
+                    color: Snes.bg,
+                    child: _Cover(game: game, download: false),
+                  ),
                 ),
-            ],
-            const SizedBox(height: 20),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Expanded(
+                          child: Obx(() => Text(
+                                controller.nameOf(game),
+                                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+                              )),
+                        ),
+                        IconButton.filledTonal(
+                          tooltip: 'rename_game'.tr,
+                          onPressed: _rename,
+                          icon: const Icon(Icons.edit_rounded),
+                        ),
+                      ]),
+                      const SizedBox(height: 4),
+                      Text(
+                        game.innerName == null ? game.fileName : '${game.fileName} → ${game.innerName}',
+                        style: t.bodySmall?.copyWith(color: Snes.muted),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(spacing: 8, runSpacing: 6, children: [
+                        InfoTag(
+                          game.isCompatible
+                              ? 'compatible_with'.trParams({'name': game.profileTitle ?? ''})
+                              : 'not_compatible'.tr,
+                          game.isCompatible ? Snes.green : Snes.muted,
+                        ),
+                        if (game.patches.isNotEmpty)
+                          InfoTag(
+                            'mod_patch'.trParams({'files': game.patches.map((e) => '.$e').join(', ')}),
+                            Snes.lavender,
+                          ),
+                        if (game.msu1) InfoTag('mod_msu1'.tr, Snes.lavender),
+                      ]),
+                      if (game.msu1NeedsUnzip) ...[
+                        const SizedBox(height: 6),
+                        Text('mod_msu1_zip'.tr, style: t.bodySmall?.copyWith(color: Snes.yellow)),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
             Text('open_with'.tr, style: t.titleSmall),
             const SizedBox(height: 10),
             Obx(() {
@@ -551,7 +628,7 @@ class _GameSheet extends GetView<LibraryController> {
                 children: dsnesDefault ? [dsnes, ra] : [ra, dsnes],
               );
             }),
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
             Text('game_core'.tr, style: t.titleSmall),
             Obx(() {
               final own = controller.coreOverrides[game.uri];
@@ -569,7 +646,7 @@ class _GameSheet extends GetView<LibraryController> {
                 ],
               );
             }),
-            Text('game_core_help'.tr, style: t.bodySmall),
+            Text('game_core_help'.tr, style: t.bodySmall?.copyWith(color: Snes.muted)),
           ],
         ),
       ),

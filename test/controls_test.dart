@@ -105,13 +105,14 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.gameButtonA);
       await tester.pump();
       expect(c.isPressed(SnesButton.b), isTrue);
-      expect(find.text('Last button pressed: A'), findsOneWidget);
+      expect(find.text('Last button pressed'), findsOneWidget);
+      expect(find.text('A'), findsWidgets); // shown as the last key
       await tester.sendKeyUpEvent(LogicalKeyboardKey.gameButtonA);
       await tester.pump();
       expect(c.isPressed(SnesButton.b), isFalse);
 
       // Tap SNES A on the pad, then press the bottom button.
-      await tester.tap(find.text('A').first);
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^A, assigned to')));
       await tester.pump();
       expect(c.capturing.value, SnesButton.a);
       await tester.sendKeyDownEvent(LogicalKeyboardKey.gameButtonA);

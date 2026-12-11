@@ -288,6 +288,11 @@ const Map<String, String> enUS = {
   // Controls
   'controls': 'Controls',
   'cancel': 'Cancel',
+  'rename_game': "Rename",
+  'rename_label': "Name in the library",
+  'rename_help': "File name: @name. Covers still use the file name.",
+  'rename_restore': "Use file name",
+  'rename_clear': "Clear",
   'controls_settings_desc':
       'Test the handheld\'s buttons and choose which one does what in DSnes.',
   'controls_open': 'Set up controls',
@@ -297,8 +302,7 @@ const Map<String, String> enUS = {
       'Press the buttons on your console: they light up on the pad. Tap a button on the pad to change which physical button does it.',
   'controls_press_for':
       'Press the button you want for @button…  (tap it again to cancel)',
-  'controls_last_key': 'Last button pressed: @key',
-  'controls_no_key': 'No button pressed yet.',
+  'controls_last_key_label': "Last button pressed",
   'controls_reset': 'Undo all changes',
   'controls_reset_confirm':
       'Go back to the default buttons? Your changes will be lost.',

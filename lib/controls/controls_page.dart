@@ -55,55 +55,93 @@ class ControlsPage extends GetView<ControlsController> {
       appBar: AppBar(
         toolbarHeight: 64,
         title: AppTitle(subtitle: 'controls'.tr),
-        actions: const [KofiButton()],
+        actions: const [KofiButton(), SizedBox(width: 12)],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Obx(() => _Gamepads(pads: c.gamepads.toList())),
-          const SizedBox(height: 16),
-          Obx(() {
-            final b = c.capturing.value;
-            return Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: b == null ? Colors.white10 : Colors.amber.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(8),
+      // Wide screens: info on the left, the pad scaled to the room left on
+      // the right, all on one screen. Narrow screens: one scrolling column.
+      body: LayoutBuilder(builder: (context, box) {
+        final info = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Obx(() => _Gamepads(pads: c.gamepads.toList())),
+            const SizedBox(height: 12),
+            Obx(() {
+              final b = c.capturing.value;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.all(14),
+                decoration: Snes.panel(
+                  color: b == null ? Snes.surface : Snes.yellow.withValues(alpha: 0.14),
+                  border: b == null ? Snes.edge : Snes.yellow,
+                ),
+                child: Row(children: [
+                  Icon(b == null ? Icons.touch_app_rounded : Icons.keyboard_rounded,
+                      color: b == null ? Snes.lavender : Snes.yellow),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      b == null
+                          ? 'controls_help'.tr
+                          : 'controls_press_for'.trParams({'button': b.label}),
+                      style: t.bodyMedium,
+                    ),
+                  ),
+                ]),
+              );
+            }),
+            const SizedBox(height: 12),
+            Obx(() {
+              final k = c.lastKey.value;
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: Snes.panel(color: Snes.surface),
+                child: Row(children: [
+                  Expanded(
+                    child: Text('controls_last_key_label'.tr,
+                        style: t.bodyMedium?.copyWith(color: Snes.muted)),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    k == null ? '—' : ControlsMapping.keyName(k),
+                    style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ]),
+              );
+            }),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Obx(() => FilledButton.tonalIcon(
+                    onPressed: c.mapping.value.isDefault ? null : controller.confirmReset,
+                    icon: const Icon(Icons.restore),
+                    label: Text('controls_reset'.tr),
+                  )),
+            ),
+            const SizedBox(height: 14),
+            Text('controls_scope'.tr, style: t.bodySmall?.copyWith(color: Snes.muted)),
+          ],
+        );
+        if (box.maxWidth < 700) {
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [info, const SizedBox(height: 16), const FittedBox(child: _Pad())],
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: (box.maxWidth * 0.4).clamp(280.0, 440.0),
+                child: SingleChildScrollView(child: info),
               ),
-              child: Text(
-                b == null
-                    ? 'controls_help'.tr
-                    : 'controls_press_for'.trParams({'button': b.label}),
-                textAlign: TextAlign.center,
-                style: t.bodyLarge,
-              ),
-            );
-          }),
-          const SizedBox(height: 16),
-          const FittedBox(child: _Pad()),
-          const SizedBox(height: 12),
-          Obx(() {
-            final k = c.lastKey.value;
-            return Text(
-              k == null
-                  ? 'controls_no_key'.tr
-                  : 'controls_last_key'.trParams({'key': ControlsMapping.keyName(k)}),
-              textAlign: TextAlign.center,
-              style: t.bodySmall,
-            );
-          }),
-          const SizedBox(height: 16),
-          Center(
-            child: Obx(() => FilledButton.tonalIcon(
-                  onPressed: c.mapping.value.isDefault ? null : controller.confirmReset,
-                  icon: const Icon(Icons.restore),
-                  label: Text('controls_reset'.tr),
-                )),
+              const SizedBox(width: 20),
+              const Expanded(child: Center(child: FittedBox(child: _Pad()))),
+            ],
           ),
-          const SizedBox(height: 24),
-          Text('controls_scope'.tr, style: t.bodySmall),
-        ],
-      ),
+        );
+      }),
     );
   }
 }
@@ -114,23 +152,38 @@ class _Gamepads extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (pads.isEmpty) {
-      return ListTile(
-        leading: const Icon(Icons.gamepad_outlined),
-        title: Text('controls_no_gamepad'.tr),
-        subtitle: Text('controls_no_gamepad_help'.tr),
-      );
-    }
-    return Column(children: [
-      for (final p in pads)
-        ListTile(
-          leading: const Icon(Icons.sports_esports, color: Colors.greenAccent),
-          title: Text(p.name),
-          subtitle: Text(p.external == false
-              ? 'controls_builtin'.tr
-              : (p.external == true ? 'controls_external'.tr : 'controls_connected'.tr)),
-        ),
-    ]);
+    final t = Theme.of(context).textTheme;
+    Widget row(IconData icon, Color color, String title, String sub) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(children: [
+            Icon(icon, color: color),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(sub, style: t.bodySmall?.copyWith(color: Snes.muted)),
+              ]),
+            ),
+          ]),
+        );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: Snes.panel(color: Snes.surface),
+      child: pads.isEmpty
+          ? row(Icons.gamepad_outlined, Snes.muted, 'controls_no_gamepad'.tr,
+              'controls_no_gamepad_help'.tr)
+          : Column(children: [
+              for (final p in pads)
+                row(
+                  Icons.sports_esports_rounded,
+                  Snes.green,
+                  p.name,
+                  p.external == false
+                      ? 'controls_builtin'.tr
+                      : (p.external == true ? 'controls_external'.tr : 'controls_connected'.tr),
+                ),
+            ]),
+    );
   }
 }
 
@@ -148,10 +201,23 @@ class _Pad extends StatelessWidget {
           top: 30,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: const Color(0xFF2A2A2E),
+              color: Snes.shell,
               borderRadius: BorderRadius.circular(130),
-              border: Border.all(color: Colors.white24, width: 2),
+              border: Border.all(color: const Color(0xFFB2AFBE), width: 3),
             ),
+          ),
+        ),
+        // Dark wells under the D-pad and the face buttons.
+        Positioned(
+          left: 34, top: 76, width: 192, height: 192,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: const Color(0xFFC4C1CD), shape: BoxShape.circle),
+          ),
+        ),
+        Positioned(
+          left: 414, top: 66, width: 212, height: 212,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: const Color(0xFF8E86C4), borderRadius: BorderRadius.circular(106)),
           ),
         ),
         const Positioned(left: 40, top: 0, child: _Btn(SnesButton.l, w: 150, h: 44)),
@@ -182,10 +248,10 @@ class _Btn extends GetView<ControlsController> {
   final bool round;
 
   static const _colors = {
-    SnesButton.a: Color(0xFFD7263D),
-    SnesButton.b: Color(0xFFF2C14E),
-    SnesButton.x: Color(0xFF2E86DE),
-    SnesButton.y: Color(0xFF2BAE66),
+    SnesButton.a: Snes.red,
+    SnesButton.b: Snes.yellow,
+    SnesButton.x: Snes.blue,
+    SnesButton.y: Snes.green,
   };
 
   @override
@@ -195,7 +261,7 @@ class _Btn extends GetView<ControlsController> {
       final down = c.isPressed(button);
       final waiting = c.capturing.value == button;
       final key = c.mapping.value.keys[button];
-      final base = _colors[button] ?? const Color(0xFF55555C);
+      final base = _colors[button] ?? const Color(0xFF3A3742);
       return Semantics(
         button: true,
         label: 'controls_button_semantics'.trParams({
@@ -213,7 +279,7 @@ class _Btn extends GetView<ControlsController> {
               shape: round ? BoxShape.circle : BoxShape.rectangle,
               borderRadius: round ? null : BorderRadius.circular(10),
               border: Border.all(
-                color: waiting ? Colors.amberAccent : Colors.black54,
+                color: waiting ? Snes.lavender : Colors.black38,
                 width: waiting ? 4 : 2,
               ),
               boxShadow: down

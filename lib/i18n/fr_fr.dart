@@ -292,6 +292,11 @@ const Map<String, String> frFR = {
   // Controls
   'controls': 'Commandes',
   'cancel': 'Annuler',
+  'rename_game': "Renommer",
+  'rename_label': "Nom dans la bibliothèque",
+  'rename_help': "Nom du fichier : @name. Les jaquettes utilisent toujours le nom du fichier.",
+  'rename_restore': "Utiliser le nom du fichier",
+  'rename_clear': "Effacer",
   'controls_settings_desc':
       'Testez les boutons de la console et choisissez le rôle de chacun dans DSnes.',
   'controls_open': 'Configurer les commandes',
@@ -301,8 +306,7 @@ const Map<String, String> frFR = {
       'Appuyez sur les boutons de votre console : ils s\'allument sur la manette. Touchez un bouton de la manette pour changer le bouton physique qui l\'active.',
   'controls_press_for':
       'Appuyez sur le bouton voulu pour @button…  (touchez-le à nouveau pour annuler)',
-  'controls_last_key': 'Dernier bouton appuyé : @key',
-  'controls_no_key': 'Aucun bouton appuyé pour l\'instant.',
+  'controls_last_key_label': "Dernier bouton pressé",
   'controls_reset': 'Annuler toutes les modifications',
   'controls_reset_confirm':
       'Revenir aux boutons par défaut ? Vos modifications seront perdues.',

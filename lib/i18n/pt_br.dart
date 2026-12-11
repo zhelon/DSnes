@@ -291,6 +291,11 @@ const Map<String, String> ptBR = {
   // Controls
   'controls': 'Controles',
   'cancel': 'Cancelar',
+  'rename_game': "Renomear",
+  'rename_label': "Nome na biblioteca",
+  'rename_help': "Nome do arquivo: @name. As capas continuam usando o nome do arquivo.",
+  'rename_restore': "Usar nome do arquivo",
+  'rename_clear': "Limpar",
   'controls_settings_desc':
       'Teste os botões do console e escolha o que cada um faz no DSnes.',
   'controls_open': 'Configurar controles',
@@ -300,8 +305,7 @@ const Map<String, String> ptBR = {
       'Aperte os botões do seu console: eles acendem no controle. Toque em um botão do controle para trocar qual botão físico o aciona.',
   'controls_press_for':
       'Aperte o botão que você quer para @button…  (toque de novo para cancelar)',
-  'controls_last_key': 'Último botão apertado: @key',
-  'controls_no_key': 'Nenhum botão apertado ainda.',
+  'controls_last_key_label': "Último botão pressionado",
   'controls_reset': 'Desfazer todas as mudanças',
   'controls_reset_confirm':
       'Voltar aos botões padrão? Suas mudanças serão perdidas.',

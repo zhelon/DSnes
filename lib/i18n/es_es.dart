@@ -290,6 +290,11 @@ const Map<String, String> esES = {
   // Controls
   'controls': 'Controles',
   'cancel': 'Cancelar',
+  'rename_game': "Renombrar",
+  'rename_label': "Nombre en la biblioteca",
+  'rename_help': "Nombre del archivo: @name. Las carátulas siguen usando el nombre del archivo.",
+  'rename_restore': "Usar nombre del archivo",
+  'rename_clear': "Borrar",
   'controls_settings_desc':
       'Prueba los botones de la consola y elige qué hace cada uno en DSnes.',
   'controls_open': 'Configurar controles',
@@ -299,8 +304,7 @@ const Map<String, String> esES = {
       'Presiona los botones de tu consola: se iluminan en el control. Toca un botón del control para cambiar qué botón físico lo activa.',
   'controls_press_for':
       'Presiona el botón que quieres para @button…  (tócalo otra vez para cancelar)',
-  'controls_last_key': 'Último botón presionado: @key',
-  'controls_no_key': 'Aún no has presionado ningún botón.',
+  'controls_last_key_label': "Último botón presionado",
   'controls_reset': 'Deshacer todos los cambios',
   'controls_reset_confirm':
       '¿Volver a los botones predeterminados? Se perderán tus cambios.',
