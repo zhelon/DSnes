@@ -1,17 +1,18 @@
 {
   "id": "super_metroid",
   "title": "Super Metroid",
-  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM). Sources cover the NTSC cartridge \"Super Metroid (Japan, USA)\" (one ROM for both regions, CRC32 D63ED5F8). The PAL version is not covered by any source: it is not matched by CRC and its addresses are unverified. Every value here is a 16-bit word unless noted. Item % is computed from the maxima and the item/beam bits (14 energy tanks, 4 reserve tanks, 46 missile, 10 super and 10 power bomb packs of 5, 16 items and beams = 100).",
+  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM). Sources cover the NTSC cartridge \"Super Metroid (Japan, USA)\" (one ROM for both regions, CRC32 D63ED5F8). The PAL cartridge \"Super Metroid (Europe) (En,Fr,De)\" (CRC32 AD2CBF9C) uses the same addresses: checked on an AYN Thor with the built-in emulator on 2026-12-11 (area, game time, energy and tanks, reserve, ammo, items and beams, bosses, explored map and Samus' tile all matched the game). Every value here is a 16-bit word unless noted. Item % is computed from the maxima and the item/beam bits (14 energy tanks, 4 reserve tanks, 46 missile, 10 super and 10 power bomb packs of 5, 16 items and beams = 100).",
   "detect": {
     "systems": [],
     "crc32": [
-      "D63ED5F8"
+      "D63ED5F8",
+      "AD2CBF9C"
     ],
     "nameContains": [
       "Super Metroid"
     ],
     "nameExcludes": [],
-    "_source": "https://github.com/libretro/libretro-database/blob/c6bfd134a1161805429f1cd28c7a981d25df7b78/metadat/no-intro/Nintendo%20-%20Super%20Nintendo%20Entertainment%20System.dat#L15452-L15461 (Super Metroid (Japan, USA) (En,Ja): crc D63ED5F8; Europe: AD2CBF9C, not listed because unverified)"
+    "_source": "https://github.com/libretro/libretro-database/blob/c6bfd134a1161805429f1cd28c7a981d25df7b78/metadat/no-intro/Nintendo%20-%20Super%20Nintendo%20Entertainment%20System.dat#L15452-L15461 (Super Metroid (Japan, USA) (En,Ja): crc D63ED5F8); #L15440-L15443 (Super Metroid (Europe) (En,Fr,De): crc AD2CBF9C)"
   },
   "scene": {
     "_comment": "Panel while a save is being played: game state 7..12h (fade-in, gameplay, doors, pause), 13h..19h (death), 1Bh (reserve tanks), 1Fh..26h (Ceres, escape). Title, menus, loading, game over, intro, credits and demos ($0998 = 0-6, 1Ah, 1Eh, 27h-2Ch) show the box art. No source has a \"save loaded\" flag: this range is read from the game state list in PJBoy RAM map L1086-1131.",
