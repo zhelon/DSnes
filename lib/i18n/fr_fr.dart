@@ -57,6 +57,7 @@ const Map<String, String> frFR = {
   'sm_reserve_auto': "auto",
   'sm_reserve_manual': "manuelle",
   'sm_map': "Carte",
+  'sm_items_bosses': "Objets et boss",
   'sm_items': "Objets",
   'sm_equipment': "Équipement",
   'sm_beams': "Rayons",
