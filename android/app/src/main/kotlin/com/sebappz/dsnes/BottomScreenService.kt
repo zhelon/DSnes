@@ -26,12 +26,25 @@ class BottomScreenService : Service() {
         const val EXTRA_HIDE = "hide"
         private const val ACTION_HIDE = "com.sebappz.dsnes.HIDE_BOTTOM"
 
+        private var lastTexts = Triple("", "", "")
+
         fun start(context: Context, title: String, text: String, hide: String) {
+            lastTexts = Triple(title, text, hide)
             val i = Intent(context, BottomScreenService::class.java)
                 .putExtra(EXTRA_TITLE, title)
                 .putExtra(EXTRA_TEXT, text)
                 .putExtra(EXTRA_HIDE, hide)
             context.startForegroundService(i)
+        }
+
+        /**
+         * Posts the notification again once the user allows notifications:
+         * the one posted before that was dropped by Android.
+         */
+        fun repostNotification(context: Context) {
+            if (!BottomScreenController.isShowing) return
+            val (title, text, hide) = lastTexts
+            start(context, title, text, hide)
         }
 
         fun stop(context: Context) {
