@@ -33,7 +33,7 @@ Built for the **AYN Thor**, which has a 1920×1080 AMOLED on top and a 1080×124
   - RetroArch, which DSnes talks to over its network commands.
 - **Fast-forward:** hold R2 in the built-in emulator to play at double speed.
 - **Advanced view** for split-screen games (Super Mario Kart): the top screen shows only the race, without the game's HUD, and the bottom screen shows the rest.
-- **Swap screens** for devices whose main display is the lower one, such as the AYANEO Pocket DS.
+- **Panel screen choice**: put the panel on any display, for devices whose main display is the lower one, such as the AYANEO Pocket DS.
 - **Game library** with box art, search, a "compatible only" filter, renaming, and a core choice per game. It also marks soft patches and MSU-1 packs.
 - **RetroAchievements tab** on the bottom screen, showing your progress in the running game.
 - **Controller setup:** test every button and remap it for DSnes and its built-in emulator.
