@@ -31,7 +31,7 @@ const Map<String, String> esES = {
   'hide_bottom': 'Ocultar pantalla de abajo',
   'no_secondary_display': 'No se encontró una pantalla secundaria',
   'panel_display': 'Pantalla del panel',
-  'panel_display_help': 'El juego va en otra pantalla. En equipos cuya pantalla principal es la de abajo (p. ej. AYANEO Pocket DS), elige la principal.',
+  'panel_display_help': 'El juego va en otra pantalla. Si el panel aparece en la pantalla del juego, elige aquí la otra pantalla.',
   'panel_display_auto': 'Automática (la pantalla que no es la principal)',
   'display_main': 'principal',
   'display_presentation': 'presentación',
@@ -50,6 +50,7 @@ const Map<String, String> esES = {
   'bottom_error': 'Error: @error',
   'notif_title': 'Pantalla de abajo de DSnes',
   'notif_text': 'Mostrando información del juego en la segunda pantalla',
+  'notif_hide': 'Ocultar',
   // Ajustes
   'host': 'IP de RetroArch',
   'port': 'Puerto',

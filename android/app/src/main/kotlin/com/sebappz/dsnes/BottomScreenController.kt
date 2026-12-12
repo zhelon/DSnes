@@ -50,9 +50,9 @@ object BottomScreenController {
 
     /**
      * Display id chosen for the panel in the Dart settings, or [AUTO_DISPLAY]
-     * for the display that is not the default one. Devices whose main
-     * (default) display is the lower one, such as the AYANEO Pocket DS, pick
-     * the default display here and the game goes on the other one.
+     * for the display that is not the default one. With the default display
+     * picked, the game goes on the other one (devices whose main display is
+     * the lower one).
      */
     @Volatile var panelDisplayId = AUTO_DISPLAY
 
@@ -61,10 +61,13 @@ object BottomScreenController {
     /**
      * The display that is not the main one: one in the presentation category
      * if Android reports it, otherwise any display that is not the default.
+     * The AYANEO Pocket DS lists its main (top) display in the presentation
+     * category too, so the default display is always skipped.
      */
     fun findSecondaryDisplay(context: Context): Display? {
         val dm = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
-        return dm.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).firstOrNull()
+        return dm.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+            .firstOrNull { it.displayId != Display.DEFAULT_DISPLAY }
             ?: dm.displays.firstOrNull { it.displayId != Display.DEFAULT_DISPLAY }
     }
 
@@ -93,10 +96,7 @@ object BottomScreenController {
      */
     fun gameDisplayId(context: Context): Int {
         if (!panelOnDefaultDisplay(context)) return Display.DEFAULT_DISPLAY
-        val dm = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
-        return (dm.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).firstOrNull()
-            ?: dm.displays.firstOrNull { it.displayId != Display.DEFAULT_DISPLAY })
-            ?.displayId ?: Display.DEFAULT_DISPLAY
+        return findSecondaryDisplay(context)?.displayId ?: Display.DEFAULT_DISPLAY
     }
 
     fun describeDisplays(context: Context): List<Map<String, Any>> {
@@ -191,6 +191,12 @@ object BottomScreenController {
         notifyState(null)
     }
 
+    /** Closes the panel and its foreground service, if any. */
+    fun hideAll(context: Context) {
+        BottomScreenService.stop(context)
+        hide()
+    }
+
     fun sendConfig(json: String) {
         lastConfig = json
         bottomChannel?.invokeMethod("config", json)
@@ -223,6 +229,12 @@ object BottomScreenController {
                     val cm = appContext.getSystemService(ClipboardManager::class.java)
                     cm.setPrimaryClip(ClipData.newPlainText("DSnes", call.arguments as? String ?: ""))
                     result.success(null)
+                }
+                "hideSelf" -> {
+                    // No game for a while (see PanelIdleWatch): close the
+                    // panel and, in service mode, its service.
+                    result.success(null)
+                    main.post { hideAll(appContext) }
                 }
                 else -> result.notImplemented()
             }

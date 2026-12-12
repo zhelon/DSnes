@@ -81,8 +81,8 @@ class AppConfig {
 
   /// Android display id for the panel, or [autoPanelDisplay] for the display
   /// that is not the main one. The game goes on another display: the main one,
-  /// or with the panel there, the other one (e.g. AYANEO Pocket DS, whose main
-  /// display is the lower one).
+  /// or with the panel there, the other one (devices whose main display is
+  /// the lower one).
   final int panelDisplayId;
 
   /// [panelDisplayId] value that lets DSnes pick the panel's display.

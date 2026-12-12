@@ -23,11 +23,14 @@ class BottomScreenService : Service() {
         private const val NOTIFICATION_ID = 1
         const val EXTRA_TITLE = "title"
         const val EXTRA_TEXT = "text"
+        const val EXTRA_HIDE = "hide"
+        private const val ACTION_HIDE = "com.sebappz.dsnes.HIDE_BOTTOM"
 
-        fun start(context: Context, title: String, text: String) {
+        fun start(context: Context, title: String, text: String, hide: String) {
             val i = Intent(context, BottomScreenService::class.java)
                 .putExtra(EXTRA_TITLE, title)
                 .putExtra(EXTRA_TEXT, text)
+                .putExtra(EXTRA_HIDE, hide)
             context.startForegroundService(i)
         }
 
@@ -39,10 +42,16 @@ class BottomScreenService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_HIDE) {
+            // "Hide" button in the notification.
+            stopSelf()
+            return START_NOT_STICKY
+        }
         // Texts come translated from Dart (see DisplayBridge.show).
         val title = intent?.getStringExtra(EXTRA_TITLE) ?: ""
         val text = intent?.getStringExtra(EXTRA_TEXT) ?: ""
-        val notification = buildNotification(title, text)
+        val hide = intent?.getStringExtra(EXTRA_HIDE) ?: ""
+        val notification = buildNotification(title, text, hide)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(
                 NOTIFICATION_ID, notification,
@@ -62,7 +71,7 @@ class BottomScreenService : Service() {
         super.onDestroy()
     }
 
-    private fun buildNotification(title: String, text: String): Notification {
+    private fun buildNotification(title: String, text: String, hide: String): Notification {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(
@@ -73,12 +82,20 @@ class BottomScreenService : Service() {
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        return Notification.Builder(this, CHANNEL_ID)
+        val builder = Notification.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(text)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentIntent(open)
             .setOngoing(true)
-            .build()
+        if (hide.isNotEmpty()) {
+            val stop = PendingIntent.getService(
+                this, 1,
+                Intent(this, BottomScreenService::class.java).setAction(ACTION_HIDE),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+            builder.addAction(Notification.Action.Builder(null, hide, stop).build())
+        }
+        return builder.build()
     }
 }

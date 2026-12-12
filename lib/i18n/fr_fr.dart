@@ -31,7 +31,7 @@ const Map<String, String> frFR = {
   'hide_bottom': "Masquer l'écran du bas",
   'no_secondary_display': 'Aucun écran secondaire trouvé',
   'panel_display': 'Écran du panneau',
-  'panel_display_help': "Le jeu va sur un autre écran. Sur les appareils dont l'écran principal est celui du bas (ex. AYANEO Pocket DS), choisissez l'écran principal.",
+  'panel_display_help': "Le jeu va sur un autre écran. Si le panneau s'affiche sur l'écran du jeu, choisissez l'autre écran ici.",
   'panel_display_auto': "Automatique (l'écran qui n'est pas le principal)",
   'display_main': 'principal',
   'display_presentation': 'présentation',
@@ -51,6 +51,7 @@ const Map<String, String> frFR = {
   'bottom_error': 'Erreur : @error',
   'notif_title': 'Écran du bas DSnes',
   'notif_text': 'Infos du jeu affichées sur le second écran',
+  'notif_hide': 'Masquer',
   // Réglages
   'host': 'IP de RetroArch',
   'port': 'Port',

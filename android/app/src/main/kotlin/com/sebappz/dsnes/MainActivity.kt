@@ -89,6 +89,7 @@ class MainActivity : FlutterActivity() {
                             this,
                             call.argument<String>("notificationTitle") ?: "",
                             call.argument<String>("notificationText") ?: "",
+                            call.argument<String>("notificationHide") ?: "",
                         )
                         null
                     }
