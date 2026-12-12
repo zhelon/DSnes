@@ -92,8 +92,8 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
 
   /// Moves the panel to the other display; a panel already shown is shown
   /// again there.
-  Future<void> setSwapScreens(bool v) async {
-    await settings.update(config.copyWith(swapScreens: v));
+  Future<void> setPanelDisplay(int id) async {
+    await settings.update(config.copyWith(panelDisplayId: id));
     if (display.bottomShowing.value) {
       await display.hide();
       await display.show(config);

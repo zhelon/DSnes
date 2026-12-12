@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../core/app_config.dart';
+import '../core/display_bridge.dart';
 import '../core/status_text.dart';
 import '../i18n/app_translations.dart';
 import '../ui/app_theme.dart';
@@ -222,6 +223,20 @@ class _ConnectionStatus extends GetView<SettingsController> {
   }
 }
 
+String _displayDetails(DisplayInfo x) {
+  final parts = [
+    'display_info'.trParams({
+      'id': '${x.id}',
+      'width': '${x.width}',
+      'height': '${x.height}',
+      'rate': x.refreshRate.toStringAsFixed(0),
+    }),
+    if (x.isDefault) 'display_main'.tr,
+    if (x.isPresentation) 'display_presentation'.tr,
+  ];
+  return parts.join(' · ');
+}
+
 class _BottomScreenCard extends GetView<SettingsController> {
   const _BottomScreenCard();
 
@@ -233,6 +248,7 @@ class _BottomScreenCard extends GetView<SettingsController> {
       final needsPermission =
           mode == DisplayMode.service && !d.canDrawOverlays.value;
       final secondary = d.displays.where((x) => !x.isDefault).toList();
+      final panelId = controller.settings.config.value.panelDisplayId;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -241,21 +257,31 @@ class _BottomScreenCard extends GetView<SettingsController> {
           if (secondary.isEmpty)
             Text('no_secondary_display'.tr,
                 style: const TextStyle(color: Colors.orangeAccent))
-          else
-            for (final x in secondary)
-              Text('display_info'.trParams({
-                'name': x.name,
-                'width': '${x.width}',
-                'height': '${x.height}',
-                'rate': x.refreshRate.toStringAsFixed(0),
-              })),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: controller.settings.config.value.swapScreens,
-            onChanged: controller.setSwapScreens,
-            title: Text('swap_screens'.tr),
-            subtitle: Text('swap_screens_help'.tr),
-          ),
+          else ...[
+            Text('panel_display'.tr,
+                style: Theme.of(context).textTheme.labelLarge),
+            Text('panel_display_help'.tr,
+                style: Theme.of(context).textTheme.bodySmall),
+            RadioGroup<int>(
+              groupValue: panelId,
+              onChanged: (id) =>
+                  id == null ? null : controller.setPanelDisplay(id),
+              child: Column(children: [
+                RadioListTile<int>(
+                  value: AppConfig.autoPanelDisplay,
+                  title: Text('panel_display_auto'.tr),
+                ),
+                // Every display Android reports, so a screenshot of this
+                // list tells how an unknown device numbers its screens.
+                for (final x in d.displays)
+                  RadioListTile<int>(
+                    value: x.id,
+                    title: Text(x.name),
+                    subtitle: Text(_displayDetails(x)),
+                  ),
+              ]),
+            ),
+          ],
           const SizedBox(height: 12),
           Text('display_mode'.tr, style: Theme.of(context).textTheme.labelLarge),
           RadioGroup<DisplayMode>(

@@ -58,8 +58,9 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "getDisplays" -> result.success(BottomScreenController.describeDisplays(this))
                 "isBottomShowing" -> result.success(BottomScreenController.isShowing)
-                "setSwapScreens" -> {
-                    BottomScreenController.swapScreens = call.argument<Boolean>("swap") ?: false
+                "setPanelDisplay" -> {
+                    BottomScreenController.panelDisplayId =
+                        call.argument<Int>("id") ?: BottomScreenController.AUTO_DISPLAY
                     result.success(null)
                 }
                 "appVersion" -> result.success(

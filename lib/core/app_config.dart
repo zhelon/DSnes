@@ -24,7 +24,7 @@ class AppConfig {
     this.corePath,
     this.downloadCovers = true,
     this.autoShowBottom = true,
-    this.swapScreens = false,
+    this.panelDisplayId = autoPanelDisplay,
     this.raUser,
     this.raApiKey,
   });
@@ -79,9 +79,17 @@ class AppConfig {
   /// Show the bottom screen when a game is launched from the library.
   final bool autoShowBottom;
 
-  /// Panel on the default (main) display and the game on the other one, for
-  /// devices whose main display is the lower one (e.g. AYANEO Pocket DS).
-  final bool swapScreens;
+  /// Android display id for the panel, or [autoPanelDisplay] for the display
+  /// that is not the main one. The game goes on another display: the main one,
+  /// or with the panel there, the other one (e.g. AYANEO Pocket DS, whose main
+  /// display is the lower one).
+  final int panelDisplayId;
+
+  /// [panelDisplayId] value that lets DSnes pick the panel's display.
+  static const autoPanelDisplay = -1;
+
+  /// Android's main display (`Display.DEFAULT_DISPLAY`).
+  static const mainDisplay = 0;
 
   /// RetroAchievements username and web API key (read-only progress). The
   /// password is never stored: achievements are awarded by RetroArch.
@@ -123,7 +131,7 @@ class AppConfig {
     String? corePath,
     bool? downloadCovers,
     bool? autoShowBottom,
-    bool? swapScreens,
+    int? panelDisplayId,
   }) =>
       AppConfig(
         host: host ?? this.host,
@@ -145,7 +153,7 @@ class AppConfig {
         corePath: corePath ?? this.corePath,
         downloadCovers: downloadCovers ?? this.downloadCovers,
         autoShowBottom: autoShowBottom ?? this.autoShowBottom,
-        swapScreens: swapScreens ?? this.swapScreens,
+        panelDisplayId: panelDisplayId ?? this.panelDisplayId,
         raUser: raUser,
         raApiKey: raApiKey,
       );
@@ -195,7 +203,7 @@ class AppConfig {
         'corePath': corePath,
         'downloadCovers': downloadCovers,
         'autoShowBottom': autoShowBottom,
-        'swapScreens': swapScreens,
+        'panelDisplayId': panelDisplayId,
         'raUser': raUser,
         'raApiKey': raApiKey,
       };
@@ -228,7 +236,10 @@ class AppConfig {
       corePath: j['corePath'] as String?,
       downloadCovers: j['downloadCovers'] as bool? ?? d.downloadCovers,
       autoShowBottom: j['autoShowBottom'] as bool? ?? d.autoShowBottom,
-      swapScreens: j['swapScreens'] as bool? ?? d.swapScreens,
+      // 0.3.0 had a "swap screens" switch: on meant the panel on the main
+      // display.
+      panelDisplayId: (j['panelDisplayId'] as num?)?.toInt() ??
+          (j['swapScreens'] == true ? mainDisplay : d.panelDisplayId),
       raUser: j['raUser'] as String?,
       raApiKey: j['raApiKey'] as String?,
     );

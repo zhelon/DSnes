@@ -69,7 +69,7 @@ class SettingsService extends GetxService {
     }
     if (themeChanged) applyTheme(next.lightTheme);
     final display = Get.find<DisplayBridge>();
-    await display.setSwapScreens(next.swapScreens);
+    await display.setPanelDisplay(next.panelDisplayId);
     await display.sendConfig(next);
   }
 }

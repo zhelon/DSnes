@@ -30,7 +30,12 @@ const Map<String, String> ptBR = {
   'show_bottom': 'Mostrar tela de baixo',
   'hide_bottom': 'Ocultar tela de baixo',
   'no_secondary_display': 'Nenhuma tela secundária encontrada',
-  'display_info': '@name · @width×@height · @rate Hz',
+  'panel_display': 'Tela do painel',
+  'panel_display_help': 'O jogo vai em outra tela. Em aparelhos cuja tela principal é a de baixo (ex.: AYANEO Pocket DS), escolha a principal.',
+  'panel_display_auto': 'Automática (a tela que não é a principal)',
+  'display_main': 'principal',
+  'display_presentation': 'apresentação',
+  'display_info': '#@id · @width×@height · @rate Hz',
   'display_mode': 'Modo de janela',
   'mode_service': 'Serviço sobreposto',
   'mode_service_desc':
@@ -217,8 +222,6 @@ const Map<String, String> ptBR = {
   'core_path_help':
       'Deixe vazio para usar <RetroArch>/cores/<núcleo>_libretro_android.so',
   'auto_show_bottom': 'Mostrar a tela de baixo ao iniciar um jogo',
-  'swap_screens': 'Trocar as telas',
-  'swap_screens_help': 'O painel na tela principal e o jogo na outra. Ative se a tela principal do seu aparelho for a de baixo (ex.: AYANEO Pocket DS).',
   'retroarch_not_installed': 'O RetroArch não está instalado.',
   'launch_no_path':
       'Este jogo não tem um caminho de arquivo que o RetroArch consiga abrir.',

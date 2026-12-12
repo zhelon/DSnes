@@ -75,7 +75,7 @@ class DisplayBridge extends GetxService {
 
   Future<void> show(AppConfig config) async {
     lastError.value = null;
-    await setSwapScreens(config.swapScreens);
+    await setPanelDisplay(config.panelDisplayId);
     try {
       await channel.invokeMethod('showBottom', {
         'mode': config.displayMode.name,
@@ -108,9 +108,10 @@ class DisplayBridge extends GetxService {
   }
 
   /// Tells Android code which display gets the panel and which the game.
-  Future<void> setSwapScreens(bool swap) async {
+  /// [AppConfig.autoPanelDisplay] lets Android code pick.
+  Future<void> setPanelDisplay(int id) async {
     try {
-      await channel.invokeMethod('setSwapScreens', {'swap': swap});
+      await channel.invokeMethod('setPanelDisplay', {'id': id});
     } on MissingPluginException {
       // tests
     }

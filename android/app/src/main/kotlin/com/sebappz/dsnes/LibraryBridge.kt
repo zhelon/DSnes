@@ -342,10 +342,10 @@ class LibraryBridge(private val activity: Activity) {
         val intent = Intent(activity, EmulatorActivity::class.java)
             .putExtras(extras)
             .putExtra(EmulatorActivity.EXTRA_ROM, rom.absolutePath)
-        // With swapped screens the game goes on the other display: in its own
-        // task (see its taskAffinity), or Android moves DSnes there with it and
-        // the panel can no longer be shown on the main display.
-        if (BottomScreenController.swapScreens) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // With the panel on the main display the game goes on the other one:
+        // in its own task (see its taskAffinity), or Android moves DSnes there
+        // with it and the panel can no longer be shown on the main display.
+        if (BottomScreenController.panelOnDefaultDisplay(activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val options = ActivityOptions.makeBasic()
             .setLaunchDisplayId(BottomScreenController.gameDisplayId(activity)).toBundle()
         main.post { activity.startActivity(intent, options) }

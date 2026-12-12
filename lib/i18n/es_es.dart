@@ -30,7 +30,12 @@ const Map<String, String> esES = {
   'show_bottom': 'Mostrar pantalla de abajo',
   'hide_bottom': 'Ocultar pantalla de abajo',
   'no_secondary_display': 'No se encontró una pantalla secundaria',
-  'display_info': '@name · @width×@height · @rate Hz',
+  'panel_display': 'Pantalla del panel',
+  'panel_display_help': 'El juego va en otra pantalla. En equipos cuya pantalla principal es la de abajo (p. ej. AYANEO Pocket DS), elige la principal.',
+  'panel_display_auto': 'Automática (la pantalla que no es la principal)',
+  'display_main': 'principal',
+  'display_presentation': 'presentación',
+  'display_info': '#@id · @width×@height · @rate Hz',
   'display_mode': 'Modo de ventana',
   'mode_service': 'Servicio superpuesto',
   'mode_service_desc': 'Sigue visible con RetroArch al frente (recomendado)',
@@ -216,8 +221,6 @@ const Map<String, String> esES = {
   'core_path_help':
       'Déjala vacía para usar <RetroArch>/cores/<núcleo>_libretro_android.so',
   'auto_show_bottom': 'Mostrar la pantalla de abajo al iniciar un juego',
-  'swap_screens': 'Intercambiar pantallas',
-  'swap_screens_help': 'El panel en la pantalla principal y el juego en la otra. Actívalo si la pantalla principal de tu equipo es la de abajo (p. ej. AYANEO Pocket DS).',
   'retroarch_not_installed': 'RetroArch no está instalado.',
   'launch_no_path':
       'Este juego no tiene una ruta de archivo que RetroArch pueda abrir.',
