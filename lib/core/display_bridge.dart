@@ -84,6 +84,7 @@ class DisplayBridge extends GetxService {
         // already translated.
         'notificationTitle': 'notif_title'.tr,
         'notificationText': 'notif_text'.tr,
+        'notificationHide': 'notif_hide'.tr,
       });
     } on PlatformException catch (e) {
       lastError.value = e.code;

@@ -31,7 +31,7 @@ const Map<String, String> enUS = {
   'hide_bottom': 'Hide bottom screen',
   'no_secondary_display': 'No secondary display found',
   'panel_display': 'Panel screen',
-  'panel_display_help': 'The game goes on another screen. On devices whose main screen is the lower one (e.g. AYANEO Pocket DS), pick the main screen.',
+  'panel_display_help': "The game goes on another screen. If the panel shows up on the game's screen, pick the other screen here.",
   'panel_display_auto': 'Automatic (the screen that is not the main one)',
   'display_main': 'main',
   'display_presentation': 'presentation',
@@ -51,6 +51,7 @@ const Map<String, String> enUS = {
   'bottom_error': 'Error: @error',
   'notif_title': 'DSnes bottom screen',
   'notif_text': 'Showing game info on the second screen',
+  'notif_hide': 'Hide',
   // Settings
   'host': 'RetroArch IP',
   'port': 'Port',

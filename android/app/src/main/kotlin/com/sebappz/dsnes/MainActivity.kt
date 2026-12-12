@@ -1,6 +1,8 @@
 package com.sebappz.dsnes
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.view.View
@@ -13,6 +15,9 @@ import io.flutter.plugin.common.MethodChannel
 
 /** Top screen. Bridges Dart's DisplayBridge to [BottomScreenController]. */
 class MainActivity : FlutterActivity() {
+    companion object {
+        private const val REQUEST_NOTIFICATIONS = 4202
+    }
 
     private lateinit var library: LibraryBridge
 
@@ -85,10 +90,12 @@ class MainActivity : FlutterActivity() {
                     } else if (BottomScreenController.findBottomDisplay(this) == null) {
                         "no_secondary_display"
                     } else {
+                        requestNotificationPermission()
                         BottomScreenService.start(
                             this,
                             call.argument<String>("notificationTitle") ?: "",
                             call.argument<String>("notificationText") ?: "",
+                            call.argument<String>("notificationHide") ?: "",
                         )
                         null
                     }
@@ -105,6 +112,32 @@ class MainActivity : FlutterActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    /**
+     * Android 13+ hides the service notification (and its Hide button)
+     * until the user allows notifications; the service runs either way.
+     * Android stops asking after the user declines twice.
+     */
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_NOTIFICATIONS &&
+            grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+        ) {
+            BottomScreenService.repostNotification(this)
         }
     }
 

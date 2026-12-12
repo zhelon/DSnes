@@ -31,7 +31,7 @@ const Map<String, String> ptBR = {
   'hide_bottom': 'Ocultar tela de baixo',
   'no_secondary_display': 'Nenhuma tela secundária encontrada',
   'panel_display': 'Tela do painel',
-  'panel_display_help': 'O jogo vai em outra tela. Em aparelhos cuja tela principal é a de baixo (ex.: AYANEO Pocket DS), escolha a principal.',
+  'panel_display_help': 'O jogo vai em outra tela. Se o painel aparecer na tela do jogo, escolha a outra tela aqui.',
   'panel_display_auto': 'Automática (a tela que não é a principal)',
   'display_main': 'principal',
   'display_presentation': 'apresentação',
@@ -51,6 +51,7 @@ const Map<String, String> ptBR = {
   'bottom_error': 'Erro: @error',
   'notif_title': 'Tela de baixo do DSnes',
   'notif_text': 'Mostrando informações do jogo na segunda tela',
+  'notif_hide': 'Ocultar',
   // Configurações
   'host': 'IP do RetroArch',
   'port': 'Porta',

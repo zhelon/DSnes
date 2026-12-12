@@ -273,7 +273,10 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         EmuNative.cropLines = 0
         nativeStop()  // unloads the game, which writes the battery save
         nativeSetSurface(null)
-        BottomScreenController.hideIfHostedBy(this)
+        // Leaving the game closes the panel, also an overlay one (service
+        // mode); a recreated activity keeps it.
+        if (isFinishing) BottomScreenController.hideAll(this)
+        else BottomScreenController.hideIfHostedBy(this)
         super.onDestroy()
     }
 

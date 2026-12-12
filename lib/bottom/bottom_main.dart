@@ -13,6 +13,7 @@ import '../profiles/profile_registry.dart';
 import '../ui/app_theme.dart';
 import 'achievements_controller.dart';
 import 'bottom_page.dart';
+import 'panel_idle_watch.dart';
 import 'ram_tools_controller.dart';
 import 'screen_capture_controller.dart';
 import 'top_crop_controller.dart';
@@ -52,6 +53,7 @@ Future<void> runBottomScreen(List<String> args) async {
     }
     return null;
   });
+  Get.put(PanelIdleWatch(engine, channel), permanent: true);
 
   runApp(GetMaterialApp(
     debugShowCheckedModeBanner: false,
