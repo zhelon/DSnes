@@ -30,7 +30,12 @@ const Map<String, String> enUS = {
   'show_bottom': 'Show bottom screen',
   'hide_bottom': 'Hide bottom screen',
   'no_secondary_display': 'No secondary display found',
-  'display_info': '@name · @width×@height · @rate Hz',
+  'panel_display': 'Panel screen',
+  'panel_display_help': 'The game goes on another screen. On devices whose main screen is the lower one (e.g. AYANEO Pocket DS), pick the main screen.',
+  'panel_display_auto': 'Automatic (the screen that is not the main one)',
+  'display_main': 'main',
+  'display_presentation': 'presentation',
+  'display_info': '#@id · @width×@height · @rate Hz',
   'display_mode': 'Window mode',
   'mode_service': 'Overlay service',
   'mode_service_desc':
@@ -216,8 +221,6 @@ const Map<String, String> enUS = {
   'core_path_help':
       'Leave empty to use <RetroArch>/cores/<core>_libretro_android.so',
   'auto_show_bottom': 'Show the bottom screen when a game starts',
-  'swap_screens': 'Swap screens',
-  'swap_screens_help': "Panel on the main screen and the game on the other one. Turn on if your device's main screen is the lower one (e.g. AYANEO Pocket DS).",
   'retroarch_not_installed': 'RetroArch is not installed.',
   'launch_no_path': 'This game has no file path RetroArch can open.',
   'launch_failed': 'Android did not allow opening RetroArch.',

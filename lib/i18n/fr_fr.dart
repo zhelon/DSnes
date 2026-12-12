@@ -30,7 +30,12 @@ const Map<String, String> frFR = {
   'show_bottom': "Afficher l'écran du bas",
   'hide_bottom': "Masquer l'écran du bas",
   'no_secondary_display': 'Aucun écran secondaire trouvé',
-  'display_info': '@name · @width×@height · @rate Hz',
+  'panel_display': 'Écran du panneau',
+  'panel_display_help': "Le jeu va sur un autre écran. Sur les appareils dont l'écran principal est celui du bas (ex. AYANEO Pocket DS), choisissez l'écran principal.",
+  'panel_display_auto': "Automatique (l'écran qui n'est pas le principal)",
+  'display_main': 'principal',
+  'display_presentation': 'présentation',
+  'display_info': '#@id · @width×@height · @rate Hz',
   'display_mode': 'Mode de fenêtre',
   'mode_service': 'Service en superposition',
   'mode_service_desc':
@@ -218,8 +223,6 @@ const Map<String, String> frFR = {
   'core_path_help':
       'Laissez vide pour utiliser <RetroArch>/cores/<cœur>_libretro_android.so',
   'auto_show_bottom': 'Afficher l\'écran du bas au lancement d\'un jeu',
-  'swap_screens': 'Inverser les écrans',
-  'swap_screens_help': 'Le panneau sur l\'écran principal et le jeu sur l\'autre. À activer si l\'écran principal de votre appareil est celui du bas (ex. AYANEO Pocket DS).',
   'retroarch_not_installed': 'RetroArch n\'est pas installé.',
   'launch_no_path':
       'Ce jeu n\'a pas de chemin de fichier que RetroArch puisse ouvrir.',
