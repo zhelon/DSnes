@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../ui/app_theme.dart';
+import '../common/crop_toggle.dart';
 import '../common/dkc_widgets.dart' show PendingAddressesNote;
 import '../game_profile.dart';
 
@@ -78,6 +79,7 @@ class Cv4Panel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
+          const CropToggle(),
           PendingAddressesNote(profile: profile),
         ],
       ),

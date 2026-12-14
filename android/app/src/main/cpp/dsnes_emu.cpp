@@ -34,8 +34,8 @@
 #include "target-libretro/libretro.h"
 
 extern "C" const unsigned char* dsnes_wram();
-extern "C" void dsnes_clean_top(int lines, int hideBg, int objPalette, int objNameselect,
-                                bool keepColorMath);
+extern "C" void dsnes_clean_top(int lines, int hideBg, int bgModes, int objPalette,
+                                int objNameselect, bool keepColorMath);
 extern "C" unsigned dsnes_wram_size();
 extern "C" unsigned char* dsnes_wram_mut();
 extern "C" bool dsnes_read_bg_tiles(int bg, int bpp, int cols, int rows, const int* entries,
@@ -66,6 +66,9 @@ std::atomic<int> g_cropY{0}, g_cropH{0};
 // HUD hidden in the cropped lines (see top_clean.cpp); set with the crop.
 std::atomic<bool> g_cleanOn{false}, g_cleanKeepMath{true};
 std::atomic<int> g_cleanBg{0}, g_cleanObjPalette{-1}, g_cleanObjName{0};
+// BG modes the hidden layer applies on (bit n = mode n), and the last line
+// redrawn (0 = every shown line).
+std::atomic<int> g_cleanModes{1}, g_cleanLines{0};
 
 // Stats, read from Kotlin.
 std::atomic<float> g_fps{0};          // frames presented per second
@@ -369,8 +372,10 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
     // Advanced view: redraw the shown lines without the game's HUD (it is on
     // the bottom screen). This rewrites the core's picture behind data.
     if (g_cleanOn.load()) {
-      dsnes_clean_top(cy + ch, g_cleanBg.load(), g_cleanObjPalette.load(), g_cleanObjName.load(),
-                      g_cleanKeepMath.load());
+      int last = g_cleanLines.load();
+      if (last <= 0 || last > cy + ch) last = cy + ch;
+      dsnes_clean_top(last, g_cleanBg.load(), g_cleanModes.load(), g_cleanObjPalette.load(),
+                      g_cleanObjName.load(), g_cleanKeepMath.load());
     }
   }
 
@@ -643,10 +648,13 @@ Java_com_sebappz_dsnes_EmuNative_nativeState(JNIEnv*, jclass) {
 // which HUD parts to hide in it (see top_clean.cpp).
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmuNative_nativeSetCrop(JNIEnv*, jclass, jint y, jint h, jboolean clean,
-                                              jint hideBg, jint objPalette, jint objNameselect,
+                                              jint hideBg, jint bgModes, jint cleanLines,
+                                              jint objPalette, jint objNameselect,
                                               jboolean keepColorMath) {
   g_cleanOn = false;
   g_cleanBg = hideBg;
+  g_cleanModes = bgModes;
+  g_cleanLines = cleanLines;
   g_cleanObjPalette = objPalette;
   g_cleanObjName = objNameselect;
   g_cleanKeepMath = keepColorMath;

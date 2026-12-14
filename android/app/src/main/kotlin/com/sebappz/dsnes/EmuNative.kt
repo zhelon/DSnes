@@ -22,7 +22,8 @@ object EmuNative {
     @JvmStatic external fun nativeReadWram(offset: Int, length: Int): ByteArray?
     @JvmStatic external fun nativeWriteWram(offset: Int, data: ByteArray): Boolean
     @JvmStatic external fun nativeSetCrop(
-        y: Int, h: Int, clean: Boolean, hideBg: Int, objPalette: Int, objNameselect: Int, keepColorMath: Boolean,
+        y: Int, h: Int, clean: Boolean, hideBg: Int, bgModes: Int, cleanLines: Int,
+        objPalette: Int, objNameselect: Int, keepColorMath: Boolean,
     )
 
     /** Lines of the 224 shown on the top screen (0 = all), for its layout. */
@@ -77,6 +78,8 @@ object EmuNative {
                     y, h,
                     call.argument<Boolean>("clean") ?: false,
                     call.argument<Int>("hideBg") ?: 0,
+                    call.argument<Int>("bgModes") ?: 1,
+                    call.argument<Int>("cleanLines") ?: 0,
                     call.argument<Int>("objPalette") ?: -1,
                     call.argument<Int>("objNameselect") ?: 0,
                     call.argument<Boolean>("keepColorMath") ?: true,

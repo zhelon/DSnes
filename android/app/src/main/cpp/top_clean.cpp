@@ -12,11 +12,13 @@
 using namespace SuperFamicom;
 
 // lines: last scanline to redraw (1-based, as the PPU counts them).
-// hideBg: background (1-4) to hide on mode 0 lines, 0 for none.
+// hideBg: background (1-4) to hide, 0 for none, on lines whose BG mode is in
+// bgModes (bit n = mode n; SMK's HUD is BG2 on mode 0 lines, Super
+// Castlevania IV's a layer of its mode 1 status bar).
 // objPalette / objNameselect: sprites using both are hidden (-1: none).
 // keepColorMath: false turns color math off on mode 7 lines.
-extern "C" void dsnes_clean_top(int lines, int hideBg, int objPalette, int objNameselect,
-                                bool keepColorMath) {
+extern "C" void dsnes_clean_top(int lines, int hideBg, int bgModes, int objPalette,
+                                int objNameselect, bool keepColorMath) {
   if (lines <= 0 || lines > 224 || ppufast.latch.hd || ppufast.latch.ss) return;
   uint8 savedY[128];
   for (int i = 0; i < 128; ++i) {
@@ -28,7 +30,7 @@ extern "C" void dsnes_clean_top(int lines, int hideBg, int objPalette, int objNa
     auto& line = ppufast.lines[y];
     if (line.y != (uint)y || line.io.displayDisable) continue;
     auto saved = line.io;
-    if (line.io.bgMode == 0 && hideBg >= 1 && hideBg <= 4) {
+    if ((bgModes >> line.io.bgMode & 1) && hideBg >= 1 && hideBg <= 4) {
       auto& bg = hideBg == 1 ? line.io.bg1 : hideBg == 2 ? line.io.bg2 : hideBg == 3 ? line.io.bg3 : line.io.bg4;
       bg.aboveEnable = false;
       bg.belowEnable = false;

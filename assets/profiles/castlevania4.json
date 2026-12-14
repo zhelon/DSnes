@@ -1,7 +1,7 @@
 {
   "id": "castlevania4",
   "title": "Super Castlevania IV",
-  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM; RetroAchievements gives WRAM offsets, add 7E0000h). Sources: the RetroAchievements code notes of the SNES set (game 562), which supports the USA and Japanese ROMs, and the TASVideos BizHawk RAM watch file (system bus, bank 00 mirrors the first 8 KiB of WRAM). The European version is not covered by either source and is not matched. Value meanings marked todo still need a check with the DEV RAM viewer on the AYN Thor. HUD: a strip at the top (base lines 0-31) drawn over the scene; hiding it needs a mode 1 BG3 rule in top_clean.cpp, not done yet.",
+  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM; RetroAchievements gives WRAM offsets, add 7E0000h). Sources: the RetroAchievements code notes of the SNES set (game 562), which supports the USA and Japanese ROMs, and the TASVideos BizHawk RAM watch file (system bus, bank 00 mirrors the first 8 KiB of WRAM). The European version is not covered by either source and is not matched. Value meanings marked todo still need a check with the DEV RAM viewer on the AYN Thor.",
   "detect": {
     "systems": [],
     "crc32": [],
@@ -15,11 +15,33 @@
     "_todo": "crc32 of the USA and Japanese dumps (RetroAchievements lists their MD5s: USA 094f035993e9724647b61ddcba1e9a7a, Japan 3470065e780b127323da7bf950306f9e at https://retroachievements.org/game/562/hashes)."
   },
   "scene": {
-    "_comment": "Panel while playing ($0032 = 04h); the Konami logo, title, intro, password and ending show the box art.",
-    "watch": "game_state",
-    "levelValues": [
-      "4"
+    "_comment": "Panel while playing a block: $0032 = 04h and the timer running. 04h alone also covers the name entry screen and the castle gate scene before Block 1-1, where the timer is 000 (measured on the AYN Thor).",
+    "all": [
+      {
+        "watch": "game_state",
+        "levelValues": [
+          "4"
+        ]
+      },
+      {
+        "watch": "time",
+        "menuValues": [
+          "0"
+        ]
+      }
     ]
+  },
+  "topCrop": {
+    "_comment": "Advanced view: the whole picture, with the HUD strip at the top (score, PLAYER and ENEMY bars, sub-weapon box, block, hearts, lives, time) hidden; it is on the bottom screen panel instead. Found on the AYN Thor by redrawing a Block 1-1 frame without one layer at a time: the HUD is BG3 on mode 1 lines and ends by line 32; the scene goes on behind it.",
+    "y": 0,
+    "h": 224,
+    "hide": {
+      "bg": 3,
+      "bgModes": [
+        1
+      ],
+      "lines": 32
+    }
   },
   "watch": [
     {

@@ -63,6 +63,8 @@ class TopCropController extends GetxService {
         'h': w?.h ?? 0,
         'clean': w?.cleans ?? false,
         'hideBg': w?.hideBg ?? 0,
+        'bgModes': w?.hideBgModes ?? 1,
+        'cleanLines': w?.cleanLines ?? 0,
         'objPalette': w?.objPalette ?? -1,
         'objNameselect': w?.objNameselect ?? 0,
         'keepColorMath': w?.keepColorMath ?? true,

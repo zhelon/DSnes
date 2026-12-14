@@ -86,6 +86,18 @@ void main() {
     });
   });
 
+  test('HUD hiding: SMK on mode 0 lines, Super Castlevania IV on a mode 1 strip', () {
+    final smk = registry.profiles.firstWhere((p) => p.id == 'smk').topCrop!;
+    expect((smk.hideBg, smk.hideBgModes, smk.cleanLines), (2, 1, 0));
+    final cv4 = registry.profiles.firstWhere((p) => p.id == 'castlevania4');
+    final c = cv4.topCrop!;
+    expect((c.y, c.h, c.hideBg, c.hideBgModes, c.cleanLines), (0, 224, 3, 2, 32));
+    // In a block only while the timer runs (not on the name entry screen).
+    expect(cv4.inLevel({'game_state': 4, 'time': 439}), isTrue);
+    expect(cv4.inLevel({'game_state': 4, 'time': 0}), isFalse);
+    expect(cv4.inLevel({'game_state': 1, 'time': 439}), isFalse);
+  });
+
   test('DKC1 has no DK Coin', () {
     final dkc1 = registry.profiles.firstWhere((p) => p.id == 'dkc1');
     expect(dkc1.watches.map((w) => w.id), isNot(contains('dk_coin')));

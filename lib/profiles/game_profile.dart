@@ -166,6 +166,8 @@ class TopCrop {
     required this.y,
     required this.h,
     this.hideBg = 0,
+    this.hideBgModes = 1,
+    this.cleanLines = 0,
     this.objPalette = -1,
     this.objNameselect = 0,
     this.keepColorMath = true,
@@ -176,8 +178,15 @@ class TopCrop {
   final int y;
   final int h;
 
-  /// Background layer (1-4) hidden on mode 0 lines; 0 for none.
+  /// Background layer (1-4) hidden; 0 for none.
   final int hideBg;
+
+  /// BG modes [hideBg] applies on, bit n = mode n (mode 0 by default).
+  final int hideBgModes;
+
+  /// Last line redrawn without the HUD (base lines, 1-based); 0 = every
+  /// shown line. For a HUD strip over the picture (Super Castlevania IV).
+  final int cleanLines;
 
   /// Sprites with this palette and name table are hidden; -1 for none.
   final int objPalette;
@@ -201,7 +210,13 @@ class TopCrop {
     return TopCrop(
       y: (j['y'] as num).toInt(),
       h: (j['h'] as num).toInt(),
-      hideBg: (hide['bgMode0'] as num?)?.toInt() ?? 0,
+      // "bgMode0": n hides BGn on mode 0 lines (SMK); "bg" with "bgModes"
+      // hides it on lines of those modes.
+      hideBg: (hide['bg'] as num?)?.toInt() ?? (hide['bgMode0'] as num?)?.toInt() ?? 0,
+      hideBgModes: hide['bgModes'] is List
+          ? (hide['bgModes'] as List).fold<int>(0, (m, e) => m | 1 << (e as num).toInt())
+          : 1,
+      cleanLines: (hide['lines'] as num?)?.toInt() ?? 0,
       objPalette: (hide['objPalette'] as num?)?.toInt() ?? -1,
       objNameselect: (hide['objNameselect'] as num?)?.toInt() ?? 0,
       keepColorMath: hide['colorMathMode7'] != true,
