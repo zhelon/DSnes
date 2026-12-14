@@ -7,6 +7,8 @@ body:
     attributes:
       value: |
         Thanks! Please name one game per request. Do not attach ROMs or links to ROMs.
+
+        DSnes is free and made in my spare time. Each game takes hours of work: finding its RAM addresses, checking them on a real game and designing its panel. If you'd like to see your game sooner, please consider supporting development on [Ko-fi](https://ko-fi.com/sebappz). Every coffee helps keep new games coming.
   - type: input
     id: game
     attributes:
