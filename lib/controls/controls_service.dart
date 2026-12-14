@@ -4,14 +4,17 @@ import 'package:get_storage/get_storage.dart';
 
 import 'controls_mapping.dart';
 
-/// A connected game controller, as Android reports it.
+/// A connected game controller or physical keyboard, as Android reports it.
 class Gamepad {
-  const Gamepad({required this.id, required this.name, this.external});
+  const Gamepad({required this.id, required this.name, this.external, this.keyboard = false});
   final int id;
   final String name;
 
   /// null when Android is older than 10 (cannot tell).
   final bool? external;
+
+  /// A USB or Bluetooth keyboard, or a pad in keyboard mode.
+  final bool keyboard;
 }
 
 /// Gamepad state for the top engine: the SNES button mapping (persisted),
@@ -72,11 +75,15 @@ class ControlsService extends GetxService {
             id: (m['id'] as num).toInt(),
             name: '${m['name']}',
             external: m['external'] as bool?,
+            keyboard: m['keyboard'] as bool? ?? false,
           )));
+      if (!canAssign) capturing.value = null;
     } on MissingPluginException {
       gamepads.clear();
+      capturing.value = null;
     } on PlatformException {
       gamepads.clear();
+      capturing.value = null;
     }
   }
 
@@ -100,7 +107,15 @@ class ControlsService extends GetxService {
     return testing.value;
   }
 
-  void capture(SnesButton b) => capturing.value = capturing.value == b ? null : b;
+  /// Buttons can only be reassigned with a controller (built-in or USB /
+  /// Bluetooth) or a physical keyboard connected: the on-screen touch
+  /// controls of one-screen phones have no keys to assign.
+  bool get canAssign => gamepads.isNotEmpty;
+
+  void capture(SnesButton b) {
+    if (!canAssign) return;
+    capturing.value = capturing.value == b ? null : b;
+  }
 
   void cancelCapture() => capturing.value = null;
 

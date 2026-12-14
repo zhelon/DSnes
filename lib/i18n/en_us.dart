@@ -411,6 +411,8 @@ const Map<String, String> enUS = {
       'These buttons control DSnes (library: D-pad to move, A to play, B to go back, Y for details, SELECT to filter, START for Settings). Games read the pad in RetroArch: to change buttons in a game, open RetroArch → Quick Menu → Controls → Port 1 Controls, then Manage Remap Files → Save Game Remap File.',
   'controls_help':
       'Press the buttons on your console: they light up on the pad. Tap a button on the pad to change which physical button does it.',
+  'controls_help_no_gamepad':
+      'Connect a controller or keyboard (USB or Bluetooth) to reassign buttons. The on-screen touch controls can\'t be reassigned.',
   'controls_press_for':
       'Press the button you want for @button…  (tap it again to cancel)',
   'controls_last_key_label': "Last button pressed",
@@ -423,6 +425,8 @@ const Map<String, String> enUS = {
   'controls_no_gamepad': 'No controller detected',
   'controls_no_gamepad_help':
       'Connect a controller, or check that the handheld\'s built-in pad is in controller mode.',
+  'controls_no_gamepad_phone': 'Connect a USB or Bluetooth controller or keyboard.',
+  'controls_keyboard': 'Physical keyboard',
   'controls_builtin': 'Built-in controller',
   'controls_external': 'External controller',
   'controls_connected': 'Connected',

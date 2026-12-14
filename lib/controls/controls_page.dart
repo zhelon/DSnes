@@ -3,12 +3,21 @@ import 'package:get/get.dart';
 
 import 'controls_mapping.dart';
 import 'controls_service.dart';
+import '../core/display_bridge.dart';
 import '../ui/app_theme.dart';
 
 /// Settings → Controls: press the handheld's buttons to see them light up
 /// on the pad; tap a pad button, then press a physical button to assign it.
 class ControlsController extends GetxController {
   final controls = Get.find<ControlsService>();
+
+  /// A phone with one screen: no built-in pad, so only a USB or Bluetooth
+  /// controller can show up. An empty display list (tests) is not a phone.
+  bool get onPhone {
+    if (!Get.isRegistered<DisplayBridge>()) return false;
+    final d = Get.find<DisplayBridge>().displays;
+    return d.isNotEmpty && d.every((x) => x.isDefault);
+  }
 
   @override
   void onInit() {
@@ -63,10 +72,11 @@ class ControlsPage extends GetView<ControlsController> {
         final info = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Obx(() => _Gamepads(pads: c.gamepads.toList())),
+            Obx(() => _Gamepads(pads: c.gamepads.toList(), onPhone: controller.onPhone)),
             const SizedBox(height: 12),
             Obx(() {
               final b = c.capturing.value;
+              c.gamepads.length; // rebuild when controllers come and go
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
                 padding: const EdgeInsets.all(14),
@@ -80,9 +90,9 @@ class ControlsPage extends GetView<ControlsController> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      b == null
-                          ? 'controls_help'.tr
-                          : 'controls_press_for'.trParams({'button': b.label}),
+                      b != null
+                          ? 'controls_press_for'.trParams({'button': b.label})
+                          : (c.canAssign ? 'controls_help'.tr : 'controls_help_no_gamepad'.tr),
                       style: t.bodyMedium,
                     ),
                   ),
@@ -149,8 +159,9 @@ class ControlsPage extends GetView<ControlsController> {
 }
 
 class _Gamepads extends StatelessWidget {
-  const _Gamepads({required this.pads});
+  const _Gamepads({required this.pads, required this.onPhone});
   final List<Gamepad> pads;
+  final bool onPhone;
 
   @override
   Widget build(BuildContext context) {
@@ -173,16 +184,18 @@ class _Gamepads extends StatelessWidget {
       decoration: Snes.panel(color: Snes.surface),
       child: pads.isEmpty
           ? row(Icons.gamepad_outlined, Snes.muted, 'controls_no_gamepad'.tr,
-              'controls_no_gamepad_help'.tr)
+              (onPhone ? 'controls_no_gamepad_phone' : 'controls_no_gamepad_help').tr)
           : Column(children: [
               for (final p in pads)
                 row(
-                  Icons.sports_esports_rounded,
+                  p.keyboard ? Icons.keyboard_rounded : Icons.sports_esports_rounded,
                   Snes.green,
                   p.name,
-                  p.external == false
-                      ? 'controls_builtin'.tr
-                      : (p.external == true ? 'controls_external'.tr : 'controls_connected'.tr),
+                  p.keyboard
+                      ? 'controls_keyboard'.tr
+                      : p.external == false
+                          ? 'controls_builtin'.tr
+                          : (p.external == true ? 'controls_external'.tr : 'controls_connected'.tr),
                 ),
             ]),
     );
@@ -263,44 +276,50 @@ class _Btn extends GetView<ControlsController> {
       final down = c.isPressed(button);
       final waiting = c.capturing.value == button;
       final key = c.mapping.value.keys[button];
+      final enabled = c.canAssign;
       final base = _colors[button] ?? const Color(0xFF3A3742);
       return Semantics(
         button: true,
+        enabled: enabled,
         label: 'controls_button_semantics'.trParams({
           'button': button.label,
           'key': key == null ? '—' : ControlsMapping.keyName(key),
         }),
         child: GestureDetector(
-          onTap: () => c.capture(button),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 80),
-            width: w,
-            height: h,
-            decoration: BoxDecoration(
-              color: down ? Colors.white : base.withValues(alpha: waiting ? 1 : 0.85),
-              shape: round ? BoxShape.circle : BoxShape.rectangle,
-              borderRadius: round ? null : BorderRadius.circular(10),
-              border: Border.all(
-                color: waiting ? Snes.lavender : Colors.black38,
-                width: waiting ? 4 : 2,
+          onTap: enabled ? () => c.capture(button) : null,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 150),
+            opacity: enabled ? 1 : 0.55,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 80),
+              width: w,
+              height: h,
+              decoration: BoxDecoration(
+                color: down ? Colors.white : base.withValues(alpha: waiting ? 1 : 0.85),
+                shape: round ? BoxShape.circle : BoxShape.rectangle,
+                borderRadius: round ? null : BorderRadius.circular(10),
+                border: Border.all(
+                  color: waiting ? Snes.lavender : Colors.black38,
+                  width: waiting ? 4 : 2,
+                ),
+                boxShadow: down
+                    ? const [BoxShadow(color: Colors.white70, blurRadius: 16)]
+                    : null,
               ),
-              boxShadow: down
-                  ? const [BoxShadow(color: Colors.white70, blurRadius: 16)]
-                  : null,
-            ),
-            child: FittedBox(
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(button.label,
-                      style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: down ? Colors.black : Colors.white)),
-                  Text(
-                    waiting ? '…' : (key == null ? '—' : ControlsMapping.keyName(key)),
-                    style: TextStyle(fontSize: 10, color: down ? Colors.black54 : Colors.white70),
-                  ),
-                ]),
+              child: FittedBox(
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(button.label,
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: down ? Colors.black : Colors.white)),
+                    Text(
+                      waiting ? '…' : (key == null ? '—' : ControlsMapping.keyName(key)),
+                      style: TextStyle(fontSize: 10, color: down ? Colors.black54 : Colors.white70),
+                    ),
+                  ]),
+                ),
               ),
             ),
           ),

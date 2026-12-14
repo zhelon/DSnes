@@ -415,6 +415,8 @@ const Map<String, String> frFR = {
       'Ces boutons contrôlent DSnes (bibliothèque : croix pour se déplacer, A pour jouer, B pour revenir, Y pour les détails, SELECT pour filtrer, START pour les Paramètres). Les jeux lisent la manette dans RetroArch : pour changer les boutons d\'un jeu, ouvrez RetroArch → Menu rapide → Commandes → Commandes du port 1, puis Gérer les fichiers de remappage → Enregistrer le remappage du jeu.',
   'controls_help':
       'Appuyez sur les boutons de votre console : ils s\'allument sur la manette. Touchez un bouton de la manette pour changer le bouton physique qui l\'active.',
+  'controls_help_no_gamepad':
+      'Connectez une manette ou un clavier (USB ou Bluetooth) pour réattribuer les boutons. Les commandes tactiles à l\'écran ne se réattribuent pas.',
   'controls_press_for':
       'Appuyez sur le bouton voulu pour @button…  (touchez-le à nouveau pour annuler)',
   'controls_last_key_label': "Dernier bouton pressé",
@@ -427,6 +429,8 @@ const Map<String, String> frFR = {
   'controls_no_gamepad': 'Aucune manette détectée',
   'controls_no_gamepad_help':
       'Connectez une manette, ou vérifiez que la manette intégrée de la console est en mode manette.',
+  'controls_no_gamepad_phone': 'Connectez une manette ou un clavier USB ou Bluetooth.',
+  'controls_keyboard': 'Clavier physique',
   'controls_builtin': 'Manette intégrée',
   'controls_external': 'Manette externe',
   'controls_connected': 'Connectée',

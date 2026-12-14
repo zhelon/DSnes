@@ -2,6 +2,7 @@ import 'package:dsnes/controls/controls_mapping.dart';
 import 'package:dsnes/controls/controls_page.dart';
 import 'package:dsnes/controls/controls_service.dart';
 import 'package:dsnes/controls/controls_shortcuts.dart';
+import 'package:dsnes/core/display_bridge.dart';
 import 'package:dsnes/i18n/app_translations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -95,16 +96,35 @@ void main() {
   group('ControlsPage', () {
     late Map<String, int>? saved;
 
-    Future<ControlsService> pump(WidgetTester tester, Locale locale) async {
+    const channel = MethodChannel('test/input');
+
+    /// [pads]: the controllers the native side reports (the Thor's built-in
+    /// pad by default; none on a one-screen phone without a controller).
+    Future<ControlsService> pump(WidgetTester tester, Locale locale,
+        {List<Map<String, Object?>> pads = const [
+          {'id': 1, 'name': 'Thor Controller', 'external': false},
+        ],
+        bool phone = false}) async {
       saved = null;
       Get.reset();
+      if (phone) {
+        // One screen, the default one.
+        Get.put(DisplayBridge()).displays.assignAll(const [
+          DisplayInfo(
+              id: 0, name: 'phone', width: 1080, height: 2340,
+              refreshRate: 60, isDefault: true, isPresentation: false),
+        ]);
+      }
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel, (call) async => call.method == 'listGamepads' ? pads : null);
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.5;
       addTearDown(tester.view.reset);
       final service = Get.put(ControlsService(
         read: () => null,
         write: (m) => saved = m,
-        channel: const MethodChannel('test/input'),
+        channel: channel,
       ));
       await tester.pumpWidget(GetMaterialApp(
         translations: AppTranslations(),
@@ -158,6 +178,37 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Undo all changes').last);
       await tester.pumpAndSettle();
       expect(c.mapping.value.isDefault, isTrue);
+    });
+
+    testWidgets('without a controller (touch controls only) nothing can be reassigned', (tester) async {
+      final c = await pump(tester, const Locale('en', 'US'), pads: const [], phone: true);
+      expect(find.text('Connect a USB or Bluetooth controller or keyboard.'), findsOneWidget);
+      expect(find.textContaining('built-in pad'), findsNothing);
+      expect(c.canAssign, isFalse);
+      expect(find.textContaining('Connect a controller or keyboard (USB or Bluetooth)'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^A, assigned to')));
+      await tester.pump();
+      expect(c.capturing.value, isNull);
+      c.capture(SnesButton.a);
+      expect(c.capturing.value, isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a physical keyboard is enough to reassign', (tester) async {
+      final c = await pump(tester, const Locale('en', 'US'), phone: true, pads: const [
+        {'id': 7, 'name': 'BT Keyboard', 'external': true, 'keyboard': true},
+      ]);
+      expect(c.canAssign, isTrue);
+      expect(c.gamepads.single.keyboard, isTrue);
+      expect(find.text('Physical keyboard'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^A, assigned to')));
+      await tester.pump();
+      expect(c.capturing.value, SnesButton.a);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyK);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyK);
+      await tester.pump();
+      expect(c.mapping.value.keys[SnesButton.a], LogicalKeyboardKey.keyK.keyId);
     });
   });
 }

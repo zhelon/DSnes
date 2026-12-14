@@ -413,6 +413,8 @@ const Map<String, String> esES = {
       'Estos botones controlan DSnes (biblioteca: cruceta para moverte, A para jugar, B para volver, Y para ver detalles, SELECT para filtrar, START para Ajustes). Los juegos leen el control en RetroArch: para cambiar botones dentro de un juego, abre RetroArch → Menú rápido → Controles → Controles del puerto 1, y luego Gestionar archivos de reasignación → Guardar reasignación del juego.',
   'controls_help':
       'Presiona los botones de tu consola: se iluminan en el control. Toca un botón del control para cambiar qué botón físico lo activa.',
+  'controls_help_no_gamepad':
+      'Conecta un control o un teclado (USB o Bluetooth) para reasignar botones. Los controles táctiles en pantalla no se reasignan.',
   'controls_press_for':
       'Presiona el botón que quieres para @button…  (tócalo otra vez para cancelar)',
   'controls_last_key_label': "Último botón presionado",
@@ -425,6 +427,8 @@ const Map<String, String> esES = {
   'controls_no_gamepad': 'No se detectó ningún control',
   'controls_no_gamepad_help':
       'Conecta un control, o revisa que el control integrado de la consola esté en modo control.',
+  'controls_no_gamepad_phone': 'Conecta un control o teclado USB o Bluetooth.',
+  'controls_keyboard': 'Teclado físico',
   'controls_builtin': 'Control integrado',
   'controls_external': 'Control externo',
   'controls_connected': 'Conectado',
