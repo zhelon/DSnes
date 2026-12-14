@@ -61,8 +61,8 @@ class Cv4Panel extends StatelessWidget {
                     icon: Icons.auto_fix_high_rounded,
                     iconColor: Snes.lavender,
                     label: 'cv4_subweapon'.tr,
-                    value: _n(values['subweapon']),
-                    extra: _shot(values['shot']),
+                    value: cv4SubweaponName(values['subweapon']),
+                    extra: cv4ShotLabel(values['shot']),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -71,7 +71,7 @@ class Cv4Panel extends StatelessWidget {
                     icon: Icons.gesture_rounded,
                     iconColor: playerColor,
                     label: 'cv4_whip'.tr,
-                    value: _n(values['whip']),
+                    value: cv4WhipName(values['whip']),
                   ),
                 ),
               ],
@@ -84,9 +84,43 @@ class Cv4Panel extends StatelessWidget {
     );
   }
 
-  /// Raw multiplier value until its meanings are confirmed on a real game.
-  static String? _shot(int? v) => v == null || v == 0 ? null : '×$v';
 }
+
+/// Sub-weapon in the HUD box ($008E), as measured on a real game: 1 dagger,
+/// 2 axe, 3 holy water, 4 cross, 5 stopwatch. Names stay as in the game.
+String cv4SubweaponName(int? v) => switch (v) {
+      null => '?',
+      0 => '—',
+      1 => 'Dagger',
+      2 => 'Axe',
+      3 => 'Holy Water',
+      4 => 'Cross',
+      5 => 'Stopwatch',
+      _ => '?',
+    };
+
+/// Shot multiplier icon next to the HUD ($0090): 1 = II, 2 = III.
+String? cv4ShotLabel(int? v) => switch (v) {
+      1 => 'II',
+      2 => 'III',
+      _ => null,
+    };
+
+/// Whip level ($0092): 0 leather, 1 chain, 2 morning star.
+String cv4WhipName(int? v) => switch (v) {
+      null => '?',
+      0 => 'Leather',
+      1 => 'Chain',
+      2 => 'Morning Star',
+      _ => '?',
+    };
+
+/// Score as the HUD shows it: the BCD bytes count tens, nine digits.
+String cv4Score(int? bcd) =>
+    bcd == null ? '?' : ((bcd * 10) % 1000000000).toString().padLeft(9, '0');
+
+/// Lives as the HUD's "P=" shows them: one less than $007C.
+String cv4Lives(int? v) => v == null ? '?' : '${v > 0 ? v - 1 : 0}';
 
 String _n(int? v) => v == null ? '?' : '$v';
 
@@ -118,15 +152,17 @@ class _Header extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: cell('cv4_score'.tr,
-              score == null ? '?' : (score % 1000000).toString().padLeft(6, '0')),
+          flex: 4,
+          child: cell('cv4_score'.tr, cv4Score(score)),
         ),
         Expanded(
+          flex: 2,
           child: cell('cv4_time'.tr, time == null ? '?' : time.toString().padLeft(3, '0'),
               color: Snes.yellow, align: TextAlign.center),
         ),
         Expanded(
-          child: cell('cv4_lives'.tr, _n(values['lives']), align: TextAlign.end),
+          flex: 2,
+          child: cell('cv4_lives'.tr, cv4Lives(values['lives']), align: TextAlign.end),
         ),
       ],
     );
@@ -203,7 +239,10 @@ class _Tile extends StatelessWidget {
           Icon(icon, color: iconColor, size: 30),
           const SizedBox(height: 6),
           Text(value,
-              style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700, fontFeatures: _tabular)),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              style: (value.length > 6 ? t.titleLarge : t.headlineSmall)
+                  ?.copyWith(fontWeight: FontWeight.w700, fontFeatures: _tabular)),
           if (extra != null)
             Text(extra!, style: t.titleSmall?.copyWith(color: Snes.yellow)),
           const SizedBox(height: 4),

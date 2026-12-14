@@ -1,7 +1,7 @@
 {
   "id": "castlevania4",
   "title": "Super Castlevania IV",
-  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM; RetroAchievements gives WRAM offsets, add 7E0000h). Sources: the RetroAchievements code notes of the SNES set (game 562), which supports the USA and Japanese ROMs, and the TASVideos BizHawk RAM watch file (system bus, bank 00 mirrors the first 8 KiB of WRAM). The European version is not covered by either source and is not matched. Value meanings marked todo still need a check with the DEV RAM viewer on the AYN Thor.",
+  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM; RetroAchievements gives WRAM offsets, add 7E0000h). Sources: the RetroAchievements code notes of the SNES set (game 562), which supports the USA and Japanese ROMs, and the TASVideos BizHawk RAM watch file (system bus, bank 00 mirrors the first 8 KiB of WRAM). The European version is not covered by either source and is not matched. Value meanings marked todo still need a check with the DEV RAM viewer on the AYN Thor. HUD: a strip at the top (base lines 0-31) drawn over the scene; hiding it needs a mode 1 BG3 rule in top_clean.cpp, not done yet.",
   "detect": {
     "systems": [],
     "crc32": [],
@@ -26,13 +26,13 @@
       "id": "game_state",
       "address": "0x7E0032",
       "decoder": "u8",
-      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x0032: \"[8-bit] Game state 0x00=Konami logo 0x01=Title screen 0x02=Intro or demo 0x04=Playing 0x06=Password 0x07=Ending\")"
+      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x0032: \"[8-bit] Game state 0x00=Konami logo 0x01=Title screen 0x02=Intro or demo 0x04=Playing 0x06=Password 0x07=Ending\"). Checked on an AYN Thor with the built-in emulator on 2026-12-13 (USA ROM, Block 1-1): 04h also on the name entry screen and the castle gate scene before Block 1-1, not only in a level."
     },
     {
       "id": "health",
       "address": "0x7E13F4",
       "decoder": "u8",
-      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x13f4: \"[8-bit] Player health 0x10=Full\"); https://tasvideos.org/UserFiles/Info/637936906489274046 (13F4 \"Health Bar\")"
+      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x13f4: \"[8-bit] Player health 0x10=Full\"); https://tasvideos.org/UserFiles/Info/637936906489274046 (13F4 \"Health Bar\"). Checked on an AYN Thor with the built-in emulator on 2026-12-13 (USA ROM, Block 1-1): 10h with the full PLAYER bar."
     },
     {
       "id": "boss_health",
@@ -43,59 +43,52 @@
     {
       "id": "hearts",
       "address": "0x7E13F2",
-      "decoder": "u8",
-      "todo": "Check whether the count is binary or BCD (the HUD shows up to 99)",
-      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x13f2: \"Hearts\"); https://tasvideos.org/UserFiles/Info/637936906489274046 (13F2 \"Heart Counter\", byte, unsigned)"
+      "decoder": "bcd",
+      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x13f2: \"Hearts\"); https://tasvideos.org/UserFiles/Info/637936906489274046 (13F2 \"Heart Counter\", byte, unsigned). Checked on an AYN Thor with the built-in emulator on 2026-12-13 (USA ROM, Block 1-1): writing 12h showed \"♥=12\" on the HUD, so the count is BCD."
     },
     {
       "id": "lives",
       "address": "0x7E007C",
-      "decoder": "u8",
-      "todo": "Check whether it is the count on the HUD or one less, and binary or BCD",
-      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x007c: \"Simon's Live Counter\")"
+      "decoder": "bcd",
+      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x007c: \"Simon's Live Counter\"). Checked on an AYN Thor with the built-in emulator on 2026-12-13 (USA ROM, Block 1-1): 05h at the start showed \"P=04\", and writing 12h showed \"P=11\": BCD, one more than the HUD shows (the panel subtracts one)."
     },
     {
       "id": "time",
       "address": "0x7E13F0",
       "decoder": "bcd",
       "size": 2,
-      "todo": "Two BCD bytes read as one number (13F0 tens and seconds, 13F1 hundreds): confirm against the HUD timer",
-      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x13f0: \"Time (tens and seconds)\"; 0x13f1: \"Time (Hundreds)\")"
+      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x13f0: \"Time (tens and seconds)\"; 0x13f1: \"Time (Hundreds)\"). Checked on an AYN Thor with the built-in emulator on 2026-12-13 (USA ROM, Block 1-1): 04h 39h read as 439 while the HUD went from 440 to 439."
     },
     {
       "id": "score",
       "address": "0x7E1F40",
       "decoder": "bcd",
       "size": 4,
-      "todo": "The HUD shows six digits; the top byte (100,000,000s and 10,000,000s) is tracked but not shown",
-      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x1f40-0x1f43: \"Score (100s and 10s) (Displayed in Decimal)\", \"(10,000s and 1000s)\", \"(1,000,000s and 100,000s)\", \"(100,000,000 and 10,000,000)\")"
+      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x1f40-0x1f43: \"Score (100s and 10s) (Displayed in Decimal)\", \"(10,000s and 1000s)\", \"(1,000,000s and 100,000s)\", \"(100,000,000 and 10,000,000)\"). Checked on an AYN Thor with the built-in emulator on 2026-12-13 (USA ROM, Block 1-1): writing 34h 12h 05h 00h at 1F40-1F43 showed \"000512340\": BCD times ten (the last digit is always 0), nine digits."
     },
     {
       "id": "subweapon",
       "address": "0x7E008E",
       "decoder": "u8",
-      "todo": "Which value is which weapon (dagger, axe, holy water, cross, stopwatch): read each one with the DEV viewer",
-      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x008e: \"current weapon\")"
+      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x008e: \"current weapon\"). Checked on an AYN Thor with the built-in emulator on 2026-12-13 (USA ROM, Block 1-1): writing each value changed the HUD box: 00h none, 01h dagger, 02h axe, 03h holy water, 04h cross, 05h stopwatch (06h draws garbage)."
     },
     {
       "id": "shot",
       "address": "0x7E0090",
       "decoder": "u8",
-      "todo": "Values for no icon, II (double shot) and III (triple shot)",
-      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x0090: \"icon (multiplier)\")"
+      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x0090: \"icon (multiplier)\"). Checked on an AYN Thor with the built-in emulator on 2026-12-13 (USA ROM, Block 1-1): 01h showed the II icon next to the HUD, 02h the III icon, 00h none."
     },
     {
       "id": "whip",
       "address": "0x7E0092",
       "decoder": "u8",
-      "todo": "Values for the leather whip, the chain whip and the morning star",
-      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x0092: \"whip upgrade\"); https://tasvideos.org/UserFiles/Info/637936906489274046 also has 13C6 \"Weapon Upgrade Counter\""
+      "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x0092: \"whip upgrade\"); https://tasvideos.org/UserFiles/Info/637936906489274046 also has 13C6 \"Weapon Upgrade Counter\". Checked on an AYN Thor with the built-in emulator on 2026-12-13 (USA ROM, Block 1-1): 00h and 01h whip at the same length (leather, chain), 02h longer with a spiked end (morning star)."
     },
     {
       "id": "stage",
       "address": "0x7E0086",
       "decoder": "u8",
-      "todo": "Only three values are documented (12h Block 4-1, 14h Block 4-1 Puwexil, 17h Block 4-4 and Koranot): map the other rooms to their block",
+      "todo": "00h in Block 1-1; only three other rooms are documented, so the panel does not show the block yet",
       "source": "https://retroachievements.org/codenotes.php?g=562 (WRAM 0x0086: \"[8-bit] Stage number (room) 0x12=Block 4-1 0x14=Block 4-1 Puwexil 0x17=Block 4-4 and Koranot\")"
     },
     {
