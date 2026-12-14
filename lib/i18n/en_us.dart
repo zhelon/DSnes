@@ -531,5 +531,6 @@ const Map<String, String> enUS = {
   'cv4_lives': "Lives",
   'cv4_hearts': "Hearts",
   'cv4_subweapon': "Sub-weapon",
+  'cv4_block': "Block",
   'cv4_whip': "Whip",
 };

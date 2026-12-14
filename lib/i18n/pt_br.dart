@@ -534,5 +534,6 @@ const Map<String, String> ptBR = {
   'cv4_lives': "Vidas",
   'cv4_hearts': "Corações",
   'cv4_subweapon': "Arma secundária",
+  'cv4_block': "Bloco",
   'cv4_whip': "Chicote",
 };

@@ -533,5 +533,6 @@ const Map<String, String> esES = {
   'cv4_lives': "Vidas",
   'cv4_hearts': "Corazones",
   'cv4_subweapon': "Arma secundaria",
+  'cv4_block': "Bloque",
   'cv4_whip': "Látigo",
 };

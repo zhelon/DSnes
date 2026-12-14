@@ -24,4 +24,16 @@ void main() {
     expect([cv4WhipName(0), cv4WhipName(1), cv4WhipName(2)],
         ['Leather', 'Chain', 'Morning Star']);
   });
+
+  test('block from the room, as measured', () {
+    final want = {
+      0x00: '1', 0x07: '1', 0x08: '2', 0x0B: '2', 0x0C: '3', 0x11: '3',
+      0x12: '4', 0x17: '4', 0x18: '5', 0x19: '5', 0x1A: '6', 0x22: '6',
+      0x23: '7', 0x29: '7', 0x2A: '8', 0x2D: '8', 0x2E: '9', 0x36: '9',
+      0x37: 'A', 0x3B: 'A', 0x3C: 'B', 0x43: 'B',
+    };
+    want.forEach((room, block) => expect(cv4Block(room), block, reason: '$room'));
+    expect(cv4Block(0x44), '?');
+    expect(cv4Block(null), '?');
+  });
 }

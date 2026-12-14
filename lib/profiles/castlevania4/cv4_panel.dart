@@ -121,6 +121,20 @@ String cv4WhipName(int? v) => switch (v) {
 String cv4Score(int? bcd) =>
     bcd == null ? '?' : ((bcd * 10) % 1000000000).toString().padLeft(9, '0');
 
+/// First room ($0086) of each block, 1 to B: a block runs up to the next
+/// one's first room. Measured on a real game (continuing after a game over
+/// restarts the block of the room and the HUD shows its number); rooms from
+/// 44h on are not used (the game falls back to Block 1-1).
+const cv4BlockFirstRooms = [0x00, 0x08, 0x0C, 0x12, 0x18, 0x1A, 0x23, 0x2A, 0x2E, 0x37, 0x3C];
+
+/// The block number as the HUD writes it (1-9, then A and B). The part after
+/// the dash is not in RAM, so only the block is shown.
+String cv4Block(int? room) {
+  if (room == null || room < 0 || room >= 0x44) return '?';
+  final i = cv4BlockFirstRooms.lastIndexWhere((r) => room >= r);
+  return (i + 1).toRadixString(16).toUpperCase();
+}
+
 /// Lives as the HUD's "P=" shows them: one less than $007C.
 String cv4Lives(int? v) => v == null ? '?' : '${v > 0 ? v - 1 : 0}';
 
@@ -156,6 +170,10 @@ class _Header extends StatelessWidget {
         Expanded(
           flex: 4,
           child: cell('cv4_score'.tr, cv4Score(score)),
+        ),
+        Expanded(
+          flex: 2,
+          child: cell('cv4_block'.tr, cv4Block(values['stage']), align: TextAlign.center),
         ),
         Expanded(
           flex: 2,

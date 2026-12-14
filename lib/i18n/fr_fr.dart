@@ -535,5 +535,6 @@ const Map<String, String> frFR = {
   'cv4_lives': "Vies",
   'cv4_hearts': "Cœurs",
   'cv4_subweapon': "Arme secondaire",
+  'cv4_block': "Bloc",
   'cv4_whip': "Fouet",
 };
