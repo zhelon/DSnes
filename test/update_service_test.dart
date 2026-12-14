@@ -29,6 +29,19 @@ void main() {
     expect(s.available.value?.apkUrl, 'https://example.org/dsnes.apk');
   });
 
+  test('takes the universal APK, not the arm64 app-store one', () {
+    AppRelease rel(List<String> names) => AppRelease.fromJson({
+      'tag_name': 'v0.8.0',
+      'assets': [
+        for (final n in names) {'name': n, 'browser_download_url': 'https://example.org/$n'},
+      ],
+    });
+    expect(rel(['DSnes-v0.8.0-arm64-v8a.apk', 'DSnes-v0.8.0.apk']).apkUrl, 'https://example.org/DSnes-v0.8.0.apk');
+    expect(rel(['DSnes-v0.8.0.apk', 'DSnes-v0.8.0-arm64-v8a.apk']).apkUrl, 'https://example.org/DSnes-v0.8.0.apk');
+    expect(rel(['DSnes-v0.8.0-arm64-v8a.apk']).apkUrl, 'https://example.org/DSnes-v0.8.0-arm64-v8a.apk');
+    expect(rel(['notes.txt']).apkUrl, isNull);
+  });
+
   test('ignores the same version, prereleases and errors', () async {
     Future<void> expectNone(Future<Map<String, dynamic>?> Function() f) async {
       final s = UpdateService(installedVersion: () async => '0.2.0', fetchLatest: f);

@@ -26,7 +26,10 @@ android {
         versionName = flutter.versionName
         // In-app emulator: build bsnes for the same ABIs Flutter ships.
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            // App-store builds (-P noUpdater=true) are arm64 only, to stay
+            // small; the GitHub APK keeps all three.
+            abiFilters += if (project.hasProperty("noUpdater")) listOf("arm64-v8a")
+                else listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
     }
 
@@ -35,6 +38,22 @@ android {
             path = file("src/main/cpp/CMakeLists.txt")
             version = "3.22.1"
         }
+    }
+
+    // Builds for app stores (IzzyOnDroid): `-P noUpdater=true` merges a
+    // manifest that removes REQUEST_INSTALL_PACKAGES. Pair it with
+    // --dart-define=DSNES_NO_UPDATER=true (tool/build_store_apk.sh).
+    if (project.hasProperty("noUpdater")) {
+        sourceSets.getByName("release").manifest.srcFile("src/noUpdater/AndroidManifest.xml")
+        // Plugins still bring their other ABIs: keep arm64 only.
+        packaging.jniLibs.excludes += listOf("lib/armeabi-v7a/**", "lib/x86_64/**")
+    }
+
+    // No Google-encrypted dependency list in the APK: app stores outside
+    // Google Play can't read it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     buildTypes {

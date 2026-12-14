@@ -829,13 +829,16 @@ class _UpdateCard extends StatelessWidget {
         Obx(() => ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('update_version'.trParams({'version': updates.current.value ?? '…'})),
-              trailing: updates.checking.value
-                  ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
-                  : FilledButton.tonalIcon(
-                      onPressed: checkForUpdates,
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: Text('update_check'.tr),
-                    ),
+              // App-store builds have no update check: the store updates DSnes.
+              trailing: !UpdateService.enabled
+                  ? null
+                  : updates.checking.value
+                      ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
+                      : FilledButton.tonalIcon(
+                          onPressed: checkForUpdates,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: Text('update_check'.tr),
+                        ),
             )),
       ],
     );

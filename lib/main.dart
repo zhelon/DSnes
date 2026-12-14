@@ -70,6 +70,7 @@ Future<void> main() async {
   // One screen (a phone): say once what works there, then the update check.
   maybeShowSingleScreenNotice().whenComplete(() {
     // A newer release on GitHub: say so once per start.
+    if (!UpdateService.enabled) return;
     updates.check().then((_) {
       final r = updates.available.value;
       if (r != null) showUpdateDialog(r);

@@ -16,6 +16,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/zhelon/DSnes/releases/latest"><img src="https://img.shields.io/github/v/release/zhelon/DSnes?label=Download%20APK&logo=github" alt="Download the APK from GitHub"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/zhelon/DSnes"><img src="https://img.shields.io/badge/Get%20it%20on-Obtainium-7B4BB7" alt="Get it on Obtainium"></a>
+</p>
+
+<p align="center">
   <img src="docs/images/dual-screen-issd.jpg" width="270" alt="ISS Deluxe on the top screen, live scoreboard and radar on the bottom screen">
   <img src="docs/images/dual-screen-super-metroid.jpg" width="270" alt="Super Metroid without its HUD on the top screen; energy, the game's ammo icons with the selected item, and the explored map on the bottom screen">
   <img src="docs/images/dual-screen-smk.jpg" width="270" alt="SMK race view on the top screen, course radar, place, item, lap, coins and time on the bottom screen">
@@ -50,6 +55,8 @@ Built for the **AYN Thor**, which has a 1920×1080 AMOLED on top and a 1080×124
 | SMRPG | Three pages: the party (coins, Frog Coins, flowers, and each member's level, HP, EXP, stats and gear); the inventory in a grid colour-coded by effect, plus key items; and unequipped equipment with who can wear each piece. Hold an item or a piece of gear to see what it does. In battle: party and enemy HP with sprites, status effects, fallen allies, enemy stats, drops, coins and flowers left. With the built-in emulator, tap a recovery item to use it outside battle. Sprites are read from your own ROM |
 | SMK | A live radar of the course with every kart, your place with the item you hold, lap, coins and race time, and the standings. In the built-in emulator, the advanced view moves the game's HUD from the top screen to this panel |
 | Super Metroid | Three pages: the explored map of the current area with Samus' position (tap it to open the whole area map, pan and zoom) and a compact HUD (energy tanks, reserve, ammo and the selected item, area, time); item % and every item and beam, found, switched off or missing; bosses and mini-bosses. In the built-in emulator, the ammo uses the game's own HUD icons and the advanced view takes the game's HUD off the top screen |
+| Super Castlevania IV | The game's HUD: score, block, time, lives, the PLAYER and ENEMY bars, hearts, and the sub-weapon with its multiplier and the whip. In the built-in emulator, the advanced view takes the HUD off the top screen |
+| Battletoads & Double Dragon | Level and continues, and for each player the fighter, health as the game's six boxes, lives and score. In the built-in emulator, the advanced view takes the HUD off the top screen |
 | International Superstar Soccer Deluxe | Scoreboard with the game's own flags, clock, and a radar with all 22 players and the ball |
 | Donkey Kong Country 2 | Progress per world and level: bonus barrels, DK Coins, KONG letters, Kremkoins, Banana Coins and lives |
 | Donkey Kong Country 3 | Progress per world and level: bonus rooms, DK Coins, KONG letters, Bear Coins, Banana Birds and lives |
@@ -67,7 +74,7 @@ Want another game? Use **Settings → Request a game** in the app, or [open an i
 
 ## Getting started
 
-1. Download the latest APK from [Releases](https://github.com/zhelon/DSnes/releases) and install it.
+1. Download the latest APK from [Releases](https://github.com/zhelon/DSnes/releases) and install it. Or add this repository to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates automatically.
 2. Open DSnes and allow **Display over other apps**. The bottom screen needs this.
 3. Choose your ROM folder (`.sfc`, `.smc` or `.zip`) and tap a game. A green star marks games that have a bottom-screen panel.
 

@@ -15,7 +15,8 @@ class AppRelease {
   /// Release page.
   final String url;
 
-  /// First .apk asset, when the release has one.
+  /// The release's universal .apk asset, when it has one. The arm64 app-store
+  /// build (`…-arm64-v8a.apk`) is only taken when it is the only APK.
   final String? apkUrl;
 
   /// What changed: the release notes up to their "Install" section.
@@ -34,14 +35,18 @@ class AppRelease {
   }
 
   factory AppRelease.fromJson(Map<String, dynamic> j) {
-    String? apk;
+    String? apk, storeApk;
     for (final a in (j['assets'] as List?) ?? const []) {
-      final name = (a as Map)['name'] as String? ?? '';
-      if (name.toLowerCase().endsWith('.apk')) {
-        apk = a['browser_download_url'] as String?;
-        break;
+      final name = ((a as Map)['name'] as String? ?? '').toLowerCase();
+      if (!name.endsWith('.apk')) continue;
+      final url = a['browser_download_url'] as String?;
+      if (name.endsWith('-arm64-v8a.apk')) {
+        storeApk ??= url;
+      } else {
+        apk ??= url;
       }
     }
+    apk ??= storeApk;
     return AppRelease(
       version: UpdateService.clean(j['tag_name'] as String? ?? ''),
       url: j['html_url'] as String? ?? UpdateService.releasesPage,
@@ -63,6 +68,12 @@ enum UpdateInstall { started, needsPermission, failed }
 /// user is sent.
 class UpdateService extends GetxService {
   UpdateService({this.fetchLatest, this.installedVersion});
+
+  /// False in builds for app stores (`--dart-define=DSNES_NO_UPDATER=true`):
+  /// those update DSnes themselves, so the app neither checks GitHub nor
+  /// installs APKs. That build also drops REQUEST_INSTALL_PACKAGES (see
+  /// android/app/build.gradle.kts).
+  static const enabled = !bool.fromEnvironment('DSNES_NO_UPDATER');
 
   static const releasesPage = 'https://github.com/zhelon/DSnes/releases';
   static const _api = 'https://api.github.com/repos/zhelon/DSnes/releases/latest';
