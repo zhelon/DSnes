@@ -148,3 +148,17 @@ class RaGameProgress {
     );
   }
 }
+
+/// Pictures of a game from API_GetGame, as full URLs (empty when missing).
+class RaGameImages {
+  const RaGameImages({required this.boxArt, required this.title, required this.inGame});
+  final String boxArt;
+  final String title;
+  final String inGame;
+
+  factory RaGameImages.fromJson(Map<String, dynamic> j) => RaGameImages(
+        boxArt: raImageUrl(_str(j['ImageBoxArt'])),
+        title: raImageUrl(_str(j['ImageTitle'])),
+        inGame: raImageUrl(_str(j['ImageIngame'])),
+      );
+}

@@ -76,6 +76,24 @@ void main() {
       expect(p.lastGameId, 228);
     });
 
+    test('game images: API_GetGame paths become media URLs', () async {
+      late Uri seen;
+      final c = RaClient(
+        user: 'player',
+        apiKey: 'secret',
+        get: (u) async {
+          seen = u;
+          return (200, '{"Title":"X","ImageBoxArt":"/Images/000001.png","ImageTitle":"/Images/000002.png","ImageIngame":""}');
+        },
+      );
+      final img = await c.gameImages(423);
+      expect(seen.path, '/API/API_GetGame.php');
+      expect(seen.queryParameters['i'], '423');
+      expect(img.boxArt, 'https://media.retroachievements.org/Images/000001.png');
+      expect(img.title, 'https://media.retroachievements.org/Images/000002.png');
+      expect(img.inGame, isEmpty);
+    });
+
     test('401 is reported as unauthorized (checked against the live API)', () async {
       final c = RaClient(
           user: 'x',

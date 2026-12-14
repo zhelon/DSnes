@@ -40,6 +40,9 @@ class LibraryBridge(private val activity: Activity) {
 
     companion object {
         const val REQUEST_PICK_FOLDER = 4201
+        const val REQUEST_PICK_IMAGE = 4210
+        /** Largest picked cover image read into memory. */
+        private const val MAX_IMAGE_BYTES = 20 * 1024 * 1024
         private const val TAG = "DSnesLibrary"
         private val ROM_EXTENSIONS = setOf("sfc", "smc", "zip")
         private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp")
@@ -54,10 +57,12 @@ class LibraryBridge(private val activity: Activity) {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var pendingPick: MethodChannel.Result? = null
+    private var pendingImage: MethodChannel.Result? = null
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "pickFolder" -> pickFolder(result)
+            "pickImage" -> pickImage(result)
             "scanFolder" -> {
                 val uri = call.argument<String>("uri") ?: return result.error("bad_args", null, null)
                 background(result) { scan(Uri.parse(uri)) }
@@ -115,6 +120,42 @@ class LibraryBridge(private val activity: Activity) {
             Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
         )
         activity.startActivityForResult(i, REQUEST_PICK_FOLDER)
+    }
+
+    // ---- cover image ----
+
+    /** Opens the system picker for one image; returns its bytes, or null. */
+    private fun pickImage(result: MethodChannel.Result) {
+        pendingImage?.success(null)
+        pendingImage = result
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("image/*")
+        activity.startActivityForResult(i, REQUEST_PICK_IMAGE)
+    }
+
+    /** From MainActivity.onActivityResult. */
+    fun onImageResult(resultCode: Int, data: Intent?) {
+        val r = pendingImage ?: return
+        pendingImage = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            r.success(null)
+            return
+        }
+        background(r) {
+            activity.contentResolver.openInputStream(uri)?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    if (out.size() > MAX_IMAGE_BYTES) throw IllegalStateException("image too large")
+                }
+                out.toByteArray()
+            }
+        }
     }
 
     /** From MainActivity.onActivityResult. */

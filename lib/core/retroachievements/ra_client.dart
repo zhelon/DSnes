@@ -83,6 +83,13 @@ class RaClient {
         .toList();
   }
 
+  /// Box art, title screen and in-game picture of [gameId].
+  Future<RaGameImages> gameImages(int gameId) async {
+    final j = await _call('API_GetGame.php', {'i': '$gameId'});
+    if (j is! Map) throw const RaException(RaError.server);
+    return RaGameImages.fromJson(j.cast<String, dynamic>());
+  }
+
   Future<RaGameProgress> gameProgress(int gameId) async {
     final j = await _call('API_GetGameInfoAndUserProgress.php',
         {'g': '$gameId', 'u': user, 'a': '1'});

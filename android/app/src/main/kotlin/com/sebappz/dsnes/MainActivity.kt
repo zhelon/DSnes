@@ -177,6 +177,10 @@ class MainActivity : FlutterActivity() {
             library.onPickResult(resultCode, data)
             return
         }
+        if (requestCode == LibraryBridge.REQUEST_PICK_IMAGE) {
+            library.onImageResult(resultCode, data)
+            return
+        }
         if (::backup.isInitialized && backup.onActivityResult(requestCode, resultCode, data)) return
         super.onActivityResult(requestCode, resultCode, data)
     }

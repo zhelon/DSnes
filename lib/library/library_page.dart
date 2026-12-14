@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../core/app_config.dart';
 import '../controls/controls_shortcuts.dart';
+import 'cover_picker.dart';
 import 'cover_service.dart';
 import 'game_entry.dart';
 import 'library_controller.dart';
@@ -549,15 +550,30 @@ class _GameSheet extends GetView<LibraryController> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    width: 150,
-                    height: 130,
-                    color: Snes.bg,
-                    child: _Cover(game: game, download: false),
+                Column(children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      width: 150,
+                      height: 130,
+                      color: Snes.bg,
+                      // Redrawn after a cover change (games.refresh()).
+                      child: Obx(() {
+                        controller.games.length;
+                        return _Cover(game: game, download: false);
+                      }),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: 150,
+                    child: TextButton.icon(
+                      onPressed: () => CoverPickerDialog.show(game),
+                      icon: const Icon(Icons.image_outlined, size: 18),
+                      label: Text('cover_change'.tr, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
+                ]),
                 const SizedBox(width: 20),
                 Expanded(
                   child: Column(

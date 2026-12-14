@@ -35,6 +35,29 @@ void main() {
           'https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System/master/Named_Boxarts/Donkey%20Kong%20Country%20(USA).png');
     });
 
+    test('title screens and in-game pictures come from their own folders', () {
+      for (final folder in [CoverMatcher.titles, CoverMatcher.snaps]) {
+        final urls = CoverMatcher.urlsFor('Donkey Kong Country (USA)', folder: folder);
+        expect(urls.map((u) => u.path.contains('/$folder/')), everyElement(isTrue));
+      }
+    });
+
+    test('a ROM name with a subtitle finds the shorter box-art title', () {
+      const index = [
+        'Battletoads-Double Dragon (USA)',
+        'Battletoads-Double Dragon (Europe)',
+        'Battletoads in Battlemaniacs (USA)',
+        'Double Dragon V - The Shadow Falls (USA)',
+      ];
+      expect(CoverMatcher.bestMatch('Battletoads & Double Dragon - The Ultimate Team (E)', index),
+          'Battletoads-Double Dragon (Europe)');
+      expect(CoverMatcher.bestMatch('Battletoads & Double Dragon - The Ultimate Team (U)', index),
+          'Battletoads-Double Dragon (USA)');
+      // Only a subtitle after " - ", and not a one-word title.
+      expect(CoverMatcher.bestMatch('Double Dragon - Something (USA)', index), isNull);
+      expect(CoverMatcher.bestMatch('Battletoads - Something (USA)', ['Battletoads (USA)']), isNull);
+    });
+
     test('title key ignores tags, case and punctuation', () {
       expect(CoverMatcher.titleKey("Donkey Kong Country 2 - Diddy's Kong Quest (USA) (En,Fr)"),
           'donkey kong country 2 diddys kong quest');

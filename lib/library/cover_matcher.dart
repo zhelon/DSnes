@@ -12,12 +12,17 @@ class CoverMatcher {
   static String thumbnailFileName(String romName) =>
       romName.replaceAll(RegExp(r'[&*/:`<>?\\|"]'), '_');
 
-  /// Candidate URLs for an exact name, best first.
-  static List<Uri> urlsFor(String romName) {
+  /// libretro-thumbnails folders: box art, title screen, in-game picture.
+  static const boxarts = 'Named_Boxarts';
+  static const titles = 'Named_Titles';
+  static const snaps = 'Named_Snaps';
+
+  /// Candidate URLs for an exact name in [folder], best first.
+  static List<Uri> urlsFor(String romName, {String folder = boxarts}) {
     final file = '${thumbnailFileName(romName)}.png';
     return [
-      Uri.https('raw.githubusercontent.com', '/$repo/master/Named_Boxarts/$file'),
-      Uri.https('thumbnails.libretro.com', '/$_system/Named_Boxarts/$file'),
+      Uri.https('raw.githubusercontent.com', '/$repo/master/$folder/$file'),
+      Uri.https('thumbnails.libretro.com', '/$_system/$folder/$file'),
     ];
   }
 
@@ -55,16 +60,24 @@ class CoverMatcher {
   ///
   /// When no title is equal, a title that starts with the ROM's one is
   /// accepted ("Donkey Kong Country 3 (U)" -> "Donkey Kong Country 3 -
-  /// Dixie Kong's Double Trouble! (USA) (En,Fr)").
+  /// Dixie Kong's Double Trouble! (USA) (En,Fr)"). Failing that, a ROM
+  /// name with a subtitle after " - " matches by the part before it
+  /// ("Battletoads & Double Dragon - The Ultimate Team (E)" ->
+  /// "Battletoads-Double Dragon (Europe)").
   static String? bestMatch(String romName, Iterable<String> index) {
     final key = titleKey(romName);
     if (key.isEmpty) return null;
     final list = index.toList();
     final exact = list.where((c) => titleKey(c) == key).toList();
-    final pool = exact.isNotEmpty
-        ? exact
-        : list.where((c) => titleKey(c).startsWith('$key ')).toList();
-    return _best(romName, pool);
+    if (exact.isNotEmpty) return _best(romName, exact);
+    final longer = list.where((c) => titleKey(c).startsWith('$key ')).toList();
+    if (longer.isNotEmpty) return _best(romName, longer);
+    final dash = romName.indexOf(' - ');
+    if (dash <= 0) return null;
+    final main = titleKey(romName.substring(0, dash));
+    if (!main.contains(' ')) return null;
+    final shorter = list.where((c) => titleKey(c) == main).toList();
+    return shorter.isEmpty ? null : _best(romName, shorter);
   }
 
   static String? _best(String romName, List<String> pool) {

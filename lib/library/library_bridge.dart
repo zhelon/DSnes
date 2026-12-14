@@ -38,6 +38,10 @@ class LibraryBridge {
     return list.map(GameEntry.fromMap).toList();
   }
 
+  /// Image chosen in the system picker (gallery, files, Drive...), or null
+  /// when cancelled.
+  Future<Uint8List?> pickImage() => _channel.invokeMethod<Uint8List>('pickImage');
+
   Future<Uint8List?> readBytes(String uri) =>
       _channel.invokeMethod<Uint8List>('readBytes', {'uri': uri});
 

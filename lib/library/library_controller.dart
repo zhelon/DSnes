@@ -8,6 +8,8 @@ import '../controls/controls_service.dart';
 import '../core/app_config.dart';
 import '../core/display_bridge.dart';
 import '../core/memory/memory_source.dart';
+import '../core/retroachievements/ra_client.dart';
+import '../core/retroachievements/ra_models.dart';
 import '../core/settings_service.dart';
 import '../profiles/profile_registry.dart';
 import 'cover_service.dart';
@@ -57,6 +59,43 @@ class LibraryController extends GetxController {
     }
     _box.write(_namesKey, Map.of(customNames));
     games.refresh();
+  }
+
+  /// Redraws the grid after a cover change.
+  void coverChanged() => games.refresh();
+
+  List<RaGameListEntry>? _raGames;
+
+  /// RetroAchievements client for the account in Settings, or null.
+  RaClient? raClient() => config.hasRetroAchievements
+      ? RaClient(user: config.raUser!, apiKey: config.raApiKey!)
+      : null;
+
+  /// RetroAchievements game of [g]: by ROM hash, else by name; null without
+  /// an account or a match. The SNES game list is kept for the session.
+  Future<int?> raGameId(GameEntry g) async {
+    final client = raClient();
+    if (client == null) return null;
+    var games = _raGames;
+    if (games == null) {
+      final consoleId = await client.snesConsoleId();
+      if (consoleId == null) return null;
+      games = _raGames = await client.gameList(consoleId);
+    }
+    final hit = _box.read<Map>(_hashesKey)?[g.uri];
+    var md5 = hit is Map && hit['size'] == g.size ? hit['md5'] as String? : null;
+    if (md5 == null) {
+      try {
+        md5 = await bridge.hashRom(g);
+      } catch (_) {}
+    }
+    final byHash = RaClient.matchHash(md5, games);
+    if (byHash != null) return byHash.id;
+    for (final name in g.names) {
+      final byName = RaClient.matchGame(name, games);
+      if (byName != null) return byName.id;
+    }
+    return null;
   }
 
   /// Core used for [g]: its own, else the default from Settings.

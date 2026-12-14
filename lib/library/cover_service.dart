@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
@@ -12,9 +13,10 @@ import 'library_bridge.dart';
 
 /// Box art for the library grid.
 ///
-/// Order: image next to the ROM ("Game.png") → disk cache → libretro
-/// thumbnails by exact name → libretro thumbnails by the closest title
-/// (index of the repo, cached 7 days). Misses are remembered for 7 days too.
+/// Order: the cover the user chose → image next to the ROM ("Game.png") →
+/// disk cache → libretro thumbnails by exact name → libretro thumbnails by
+/// the closest title (index of the repo, cached 7 days). Misses are
+/// remembered for 7 days too.
 class CoverService extends GetxService {
   CoverService({this.bridge = const LibraryBridge()});
 
@@ -57,6 +59,15 @@ class CoverService extends GetxService {
     final dir = await _cacheDir();
     final base = '${dir.path}/${_fnv(g.title)}';
     final hit = File('$base.png');
+    final custom = await _customFile(g);
+    if (await custom.exists()) {
+      final b = await custom.readAsBytes();
+      // Also cached, so the bottom screen finds it by title.
+      if (!await hit.exists() || (await hit.length()) != b.length) {
+        await hit.writeAsBytes(b, flush: true);
+      }
+      return b;
+    }
     if (g.localCoverUri != null) {
       try {
         final b = await bridge.readBytes(g.localCoverUri!);
@@ -75,29 +86,95 @@ class CoverService extends GetxService {
       return null;
     }
 
-    Uint8List? bytes;
-    for (final name in g.names) {
-      bytes = await _fetchFirst(CoverMatcher.urlsFor(name));
-      if (bytes != null) break;
-    }
-    if (bytes == null) {
-      final index = await (_index ??= _loadIndex());
-      if (index != null) {
-        for (final name in g.names) {
-          final match = CoverMatcher.bestMatch(name, index);
-          if (match != null) {
-            bytes = await _fetchFirst(CoverMatcher.urlsFor(match));
-            if (bytes != null) break;
-          }
-        }
-      }
-    }
+    final bytes = await libretro(g, CoverMatcher.boxarts);
     if (bytes != null) {
       await hit.writeAsBytes(bytes, flush: true);
     } else {
       await miss.writeAsString('');
     }
     return bytes;
+  }
+
+  /// A libretro thumbnail of [g] from [folder] (CoverMatcher.boxarts,
+  /// titles or snaps): by exact name, else by the closest box-art title
+  /// (the three folders use the same names).
+  Future<Uint8List?> libretro(GameEntry g, String folder) async {
+    for (final name in g.names) {
+      final b = await _fetchFirst(CoverMatcher.urlsFor(name, folder: folder));
+      if (b != null) return b;
+    }
+    final index = await (_index ??= _loadIndex());
+    if (index == null) return null;
+    for (final name in g.names) {
+      final match = CoverMatcher.bestMatch(name, index);
+      if (match != null) {
+        final b = await _fetchFirst(CoverMatcher.urlsFor(match, folder: folder));
+        if (b != null) return b;
+      }
+    }
+    return null;
+  }
+
+  /// An image from any URL (RetroAchievements pictures), or null.
+  Future<Uint8List?> download(Uri url) => _get(url, image: true);
+
+  // ---- covers chosen by the user ----
+
+  /// Kept in the app support directory, by game (content URI), so clearing
+  /// the cache does not lose them.
+  Future<File> _customFile(GameEntry g) async {
+    final d = Directory('${(await getApplicationSupportDirectory()).path}/covers_custom');
+    await d.create(recursive: true);
+    return File('${d.path}/${_fnv(g.uri)}.png');
+  }
+
+  Future<bool> hasCustom(GameEntry g) async => (await _customFile(g)).exists();
+
+  /// Uses [bytes] as the cover of [g] from now on.
+  Future<void> setCustom(GameEntry g, Uint8List bytes) async {
+    final b = await shrink(bytes);
+    await (await _customFile(g)).writeAsBytes(b, flush: true);
+    final base = '${(await _cacheDir()).path}/${_fnv(g.title)}';
+    await File('$base.png').writeAsBytes(b, flush: true);
+    _forget(g);
+  }
+
+  /// Back to the cover found automatically.
+  Future<void> clearCustom(GameEntry g) async {
+    final f = await _customFile(g);
+    if (await f.exists()) await f.delete();
+    final base = '${(await _cacheDir()).path}/${_fnv(g.title)}';
+    for (final ext in ['png', 'none']) {
+      final c = File('$base.$ext');
+      if (await c.exists()) await c.delete();
+    }
+    _forget(g);
+  }
+
+  void _forget(GameEntry g) {
+    _memory.removeWhere((k, _) => k.startsWith('${g.uri}|'));
+    _inFlight.removeWhere((k, _) => k.startsWith('${g.uri}|'));
+  }
+
+  /// Same picture as PNG, at most [max] pixels on its longer side (photos
+  /// from the gallery can be several megabytes).
+  static Future<Uint8List> shrink(Uint8List bytes, {int max = 1024}) async {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+    final desc = await ui.ImageDescriptor.encoded(buffer);
+    final w = desc.width, h = desc.height;
+    final scale = w > h ? max / w : max / h;
+    final codec = await desc.instantiateCodec(
+      targetWidth: scale < 1 ? (w * scale).round() : w,
+      targetHeight: scale < 1 ? (h * scale).round() : h,
+    );
+    final frame = await codec.getNextFrame();
+    final png = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+    frame.image.dispose();
+    codec.dispose();
+    desc.dispose();
+    buffer.dispose();
+    if (png == null) throw const FormatException('not an image');
+    return png.buffer.asUint8List();
   }
 
   Future<Uint8List?> _fetchFirst(List<Uri> urls) async {
