@@ -1,0 +1,132 @@
+{
+  "id": "btdd",
+  "title": "Battletoads & Double Dragon",
+  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM; RetroAchievements gives WRAM offsets, add 7E0000h). Source: the RetroAchievements code notes of the SNES set (game 423), which supports the USA and European ROMs (https://retroachievements.org/game/423/hashes). Value meanings marked todo still need a check on a real game.",
+  "detect": {
+    "systems": [],
+    "crc32": [],
+    "nameContains": [
+      "Battletoads-Double Dragon",
+      "Battletoads & Double Dragon",
+      "Battletoads and Double Dragon"
+    ],
+    "nameExcludes": [],
+    "_todo": "crc32 of the USA and European dumps (RetroAchievements lists their MD5s: USA 3c433a8aa73986e1361423303e92785b, Europe e4327313c7ad91cf435b96bcea2d19d4)."
+  },
+  "watch": [
+    {
+      "id": "game_mode",
+      "address": "0x7E000A",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x000a: \"Game Mode: 0=1 Player, 1=2 Players (A), 2=2 Players (B)\")"
+    },
+    {
+      "id": "p1_character",
+      "address": "0x7E000C",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x000c: \"P1 - Character: 00=Zitz, 01=Rash, 02=Pimple, 03=Billy, 04=Jimmy\")"
+    },
+    {
+      "id": "p2_character",
+      "address": "0x7E000E",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x000e: \"P2 - Character: 00=Zitz, 01=Rash, 02=Pimple, 03=Billy, 04=Jimmy, 06=None\")"
+    },
+    {
+      "id": "continues",
+      "address": "0x7E0010",
+      "decoder": "u8",
+      "todo": "Number shown, or one more or less than the game shows",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x0010: \"Continues\")"
+    },
+    {
+      "id": "p1_lives",
+      "address": "0x7E0026",
+      "decoder": "u8",
+      "todo": "Number shown, or one more or less than the game shows",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x0026: \"P1 - Lives\")"
+    },
+    {
+      "id": "p2_lives",
+      "address": "0x7E0028",
+      "decoder": "u8",
+      "todo": "Number shown, or one more or less than the game shows",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x0028: \"P2 - Lives\")"
+    },
+    {
+      "id": "p1_score_lo",
+      "address": "0x7E002A",
+      "decoder": "bcd",
+      "todo": "BCD as the note's digits suggest",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x002a: \"P1 - Score: 000,0XX\")"
+    },
+    {
+      "id": "p1_score_mid",
+      "address": "0x7E002B",
+      "decoder": "bcd",
+      "todo": "BCD as the note's digits suggest",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x002b: \"P1 - Score: 00X,X00\")"
+    },
+    {
+      "id": "p1_score_hi",
+      "address": "0x7E002E",
+      "decoder": "bcd",
+      "todo": "BCD as the note's digits suggest",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x002e: \"P1 - Score: XX0,000\")"
+    },
+    {
+      "id": "p2_score_lo",
+      "address": "0x7E002C",
+      "decoder": "bcd",
+      "todo": "BCD as the note's digits suggest",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x002c: \"P2 - Score: 000,0XX\")"
+    },
+    {
+      "id": "p2_score_mid",
+      "address": "0x7E002D",
+      "decoder": "bcd",
+      "todo": "BCD as the note's digits suggest",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x002d: \"P2 - Score: 00X,X00\")"
+    },
+    {
+      "id": "p2_score_hi",
+      "address": "0x7E0030",
+      "decoder": "bcd",
+      "todo": "BCD as the note's digits suggest",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x0030: \"P2 - Score: XX0,000\")"
+    },
+    {
+      "id": "world",
+      "address": "0x7E0032",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x0032: \"World (0 based)\")"
+    },
+    {
+      "id": "level",
+      "address": "0x7E0034",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x0034: \"Level (0 based)\")"
+    },
+    {
+      "id": "p1_health",
+      "address": "0x7E003A",
+      "decoder": "u8",
+      "todo": "How 2Fh maps to the game's health bar",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x003a: \"P1 - Health (Starts at 2F then drops down, FF=Death)\")"
+    },
+    {
+      "id": "p2_health",
+      "address": "0x7E003C",
+      "decoder": "u8",
+      "todo": "How 2Fh maps to the game's health bar",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x003c: \"P2 - Health (Starts at 2F then drops down, FF=Death)\")"
+    },
+    {
+      "id": "boss_health",
+      "address": "0x7E0040",
+      "decoder": "u8",
+      "todo": "Full value and when it is set",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x0040: \"Vida del Jefe\")"
+    }
+  ]
+}

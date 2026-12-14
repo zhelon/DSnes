@@ -546,4 +546,12 @@ const Map<String, String> frFR = {
   'cv4_subweapon': "Arme secondaire",
   'cv4_block': "Bloc",
   'cv4_whip': "Fouet",
+
+  // Battletoads & Double Dragon panel
+  'btdd_level': "Niveau",
+  'btdd_continues': "Continues",
+  'btdd_lives': "Vies",
+  'btdd_score': "Score",
+  'btdd_boss': "Boss",
+  'btdd_player': "Joueur @n",
 };
