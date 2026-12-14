@@ -128,6 +128,10 @@ void main() {
       'Super Metroid (Europe) (En,Fr,De)': 'super_metroid',
       'Super Mario Kart (USA)': 'smk',
       'Super Mario RPG - Legend of the Seven Stars (USA)': 'smrpg',
+      'Super Castlevania IV (USA)': 'castlevania4',
+      'Akumajou Dracula (Japan)': 'castlevania4',
+      'Super Castlevania IV (Europe)': null,
+      'Castlevania - Dracula X (USA)': null,
     };
     cases.forEach((name, id) {
       test(name, () => expect(registry.match(playing(name))?.id, id));
@@ -141,7 +145,7 @@ void main() {
   });
 
   group('panels render without overflow (bottom screen, all languages)', () {
-    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid', 'smk', 'smrpg']) {
+    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid', 'smk', 'smrpg', 'castlevania4']) {
       for (final locale in AppLocales.supported) {
         testWidgets('$p ${AppLocales.tagOf(locale)}', (tester) async {
           // 1080x1240 px at 1.5x (the emulator's overlay display density).

@@ -522,4 +522,14 @@ const Map<String, String> enUS = {
   'smrpg_exp_short': '@n EXP',
   'smrpg_coins_short': '@n coins',
   'smrpg_coin_one': '@n coin',
+
+  // Super Castlevania IV panel
+  'cv4_player': "PLAYER",
+  'cv4_enemy': "ENEMY",
+  'cv4_score': "Score",
+  'cv4_time': "Time",
+  'cv4_lives': "Lives",
+  'cv4_hearts': "Hearts",
+  'cv4_subweapon': "Sub-weapon",
+  'cv4_whip': "Whip",
 };

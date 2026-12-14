@@ -525,4 +525,14 @@ const Map<String, String> ptBR = {
   'smrpg_exp_short': '@n EXP',
   'smrpg_coins_short': '@n moedas',
   'smrpg_coin_one': '@n moeda',
+
+  // Super Castlevania IV panel
+  'cv4_player': "JOGADOR",
+  'cv4_enemy': "INIMIGO",
+  'cv4_score': "Pontos",
+  'cv4_time': "Tempo",
+  'cv4_lives': "Vidas",
+  'cv4_hearts': "Corações",
+  'cv4_subweapon': "Arma secundária",
+  'cv4_whip': "Chicote",
 };
