@@ -3,10 +3,11 @@
 # updater or the permission to install APKs. Same version and signature as
 # the GitHub APK, so either one updates the other.
 #
-#   tool/build_store_apk.sh DSnes-vX.Y.Z-arm64-v8a.apk
+#   tool/build_store_apk.sh DSnes-vX.Y.Z_arm64-v8a.apk
 #
-# Attach it to the GitHub release next to DSnes-vX.Y.Z.apk. Upload the
-# universal APK first: the in-app updater takes a release's first .apk.
+# Attach it to the GitHub release next to DSnes-vX.Y.Z.apk. Keep the "_" in
+# the name: GitHub lists assets by name, and versions up to 0.8.0 update to
+# the first .apk listed, which must stay the universal one.
 set -eu
 
 out=${1:?output apk}

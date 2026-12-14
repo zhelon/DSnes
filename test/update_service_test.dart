@@ -36,9 +36,9 @@ void main() {
         for (final n in names) {'name': n, 'browser_download_url': 'https://example.org/$n'},
       ],
     });
-    expect(rel(['DSnes-v0.8.0-arm64-v8a.apk', 'DSnes-v0.8.0.apk']).apkUrl, 'https://example.org/DSnes-v0.8.0.apk');
-    expect(rel(['DSnes-v0.8.0.apk', 'DSnes-v0.8.0-arm64-v8a.apk']).apkUrl, 'https://example.org/DSnes-v0.8.0.apk');
-    expect(rel(['DSnes-v0.8.0-arm64-v8a.apk']).apkUrl, 'https://example.org/DSnes-v0.8.0-arm64-v8a.apk');
+    expect(rel(['DSnes-v0.8.0_arm64-v8a.apk', 'DSnes-v0.8.0.apk']).apkUrl, 'https://example.org/DSnes-v0.8.0.apk');
+    expect(rel(['DSnes-v0.8.0.apk', 'DSnes-v0.8.0_arm64-v8a.apk']).apkUrl, 'https://example.org/DSnes-v0.8.0.apk');
+    expect(rel(['DSnes-v0.8.0_arm64-v8a.apk']).apkUrl, 'https://example.org/DSnes-v0.8.0_arm64-v8a.apk');
     expect(rel(['notes.txt']).apkUrl, isNull);
   });
 

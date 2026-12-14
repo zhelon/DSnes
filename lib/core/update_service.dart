@@ -16,7 +16,7 @@ class AppRelease {
   final String url;
 
   /// The release's universal .apk asset, when it has one. The arm64 app-store
-  /// build (`…-arm64-v8a.apk`) is only taken when it is the only APK.
+  /// build (`…_arm64-v8a.apk`) is only taken when it is the only APK.
   final String? apkUrl;
 
   /// What changed: the release notes up to their "Install" section.
@@ -40,7 +40,7 @@ class AppRelease {
       final name = ((a as Map)['name'] as String? ?? '').toLowerCase();
       if (!name.endsWith('.apk')) continue;
       final url = a['browser_download_url'] as String?;
-      if (name.endsWith('-arm64-v8a.apk')) {
+      if (name.endsWith('arm64-v8a.apk')) {
         storeApk ??= url;
       } else {
         apk ??= url;
