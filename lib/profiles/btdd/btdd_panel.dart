@@ -9,8 +9,7 @@ import '../common/dkc_widgets.dart' show PendingAddressesNote;
 import '../game_profile.dart';
 
 /// Bottom-screen panel for Battletoads & Double Dragon: level, continues and,
-/// for each player, the fighter, lives, health and score, plus the boss's
-/// health, read from RAM.
+/// for each player, the fighter, health, lives and score, read from RAM.
 class BtddPanel extends StatelessWidget {
   const BtddPanel({super.key, required this.profile, required this.values});
 
@@ -19,9 +18,7 @@ class BtddPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
     final twoPlayers = (values['game_mode'] ?? 0) != 0 && btddFighterName(values['p2_character']) != null;
-    final boss = values['boss_health'];
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
       child: Column(
@@ -52,24 +49,6 @@ class BtddPanel extends StatelessWidget {
               ],
             ),
           ),
-          if (boss != null && boss > 0 && boss < 0xFF) ...[
-            const SizedBox(height: 14),
-            Row(children: [
-              SizedBox(
-                width: 96,
-                child: Text('btdd_boss'.tr,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              ),
-              Expanded(child: _Meter(value: boss, max: btddBossMax, color: Snes.red)),
-              SizedBox(
-                width: 40,
-                child: Text('$boss',
-                    textAlign: TextAlign.end,
-                    style: t.titleSmall?.copyWith(color: Snes.muted, fontFeatures: _tabular)),
-              ),
-            ]),
-          ],
           const SizedBox(height: 10),
           const CropToggle(),
           PendingAddressesNote(profile: profile),
@@ -98,12 +77,17 @@ String btddLevel(int? world, int? level) =>
 String btddScore(int? hi, int? mid, int? lo) =>
     hi == null || mid == null || lo == null ? '?' : '${hi * 10000 + mid * 100 + lo}'.padLeft(6, '0');
 
-/// Full health when a life starts ($003A / $003C: 2Fh).
-const btddHealthMax = 0x2F;
+/// The game's health boxes ($003A / $003C): 6 when full (2Fh), each one 8
+/// points, a started box counting as full; 0 when out (FFh).
+const btddHealthBoxes = 6;
 
-/// Boss health scale for the meter; until checked on a real game, the same as
-/// a player's.
-const btddBossMax = 0x2F;
+int btddBoxes(int? health) {
+  if (health == null || health <= 0 || health == 0xFF) return 0;
+  return ((health + 7) >> 3).clamp(0, btddHealthBoxes);
+}
+
+/// Lives as the game's hearts; null once out of lives (FFh).
+String btddLives(int? v) => v == null ? '?' : (v == 0xFF ? '—' : '$v');
 
 String _n(int? v) => v == null ? '?' : '$v';
 
@@ -134,8 +118,7 @@ class _PlayerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final p = 'p$player';
-    final health = values['${p}_health'];
-    final alive = health != null && health != 0xFF;
+    final boxes = btddBoxes(values['${p}_health']);
     final color = player == 1 ? Snes.green : Snes.blue;
     return Container(
       padding: const EdgeInsets.all(14),
@@ -155,10 +138,10 @@ class _PlayerCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: color)),
           const SizedBox(height: 10),
-          _Meter(value: alive ? health : 0, max: btddHealthMax, color: color),
+          _Boxes(filled: boxes, color: color),
           const SizedBox(height: 12),
           Row(children: [
-            Expanded(child: _Cell(label: 'btdd_lives'.tr, value: _n(values['${p}_lives']))),
+            Expanded(child: _Cell(label: 'btdd_lives'.tr, value: btddLives(values['${p}_lives']))),
             Expanded(
               flex: 2,
               child: _Cell(
@@ -174,26 +157,25 @@ class _PlayerCard extends StatelessWidget {
   }
 }
 
-class _Meter extends StatelessWidget {
-  const _Meter({required this.value, required this.max, required this.color});
-  final int? value;
-  final int max;
+/// The game's six health boxes.
+class _Boxes extends StatelessWidget {
+  const _Boxes({required this.filled, required this.color});
+  final int filled;
   final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    final f = value == null ? 0.0 : (value! / max).clamp(0.0, 1.0);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: Container(
-        height: 18,
-        decoration: BoxDecoration(color: Snes.surfaceHigh, border: Border.all(color: Snes.edge)),
-        child: FractionallySizedBox(
-          alignment: Alignment.centerLeft,
-          widthFactor: f,
-          child: Container(color: color),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Row(children: [
+        for (var i = 0; i < btddHealthBoxes; i++)
+          Expanded(
+            child: Container(
+              height: 22,
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              decoration: BoxDecoration(
+                color: i < filled ? color : Snes.surfaceHigh,
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: Snes.edge),
+              ),
+            ),
+          ),
+      ]);
 }

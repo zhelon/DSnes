@@ -550,6 +550,5 @@ const Map<String, String> esES = {
   'btdd_continues': "Continues",
   'btdd_lives': "Vidas",
   'btdd_score': "Puntaje",
-  'btdd_boss': "Jefe",
   'btdd_player': "Jugador @n",
 };

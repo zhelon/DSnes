@@ -548,6 +548,5 @@ const Map<String, String> enUS = {
   'btdd_continues': "Continues",
   'btdd_lives': "Lives",
   'btdd_score': "Score",
-  'btdd_boss': "Boss",
   'btdd_player': "Player @n",
 };

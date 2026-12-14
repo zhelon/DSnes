@@ -551,6 +551,5 @@ const Map<String, String> ptBR = {
   'btdd_continues': "Continues",
   'btdd_lives': "Vidas",
   'btdd_score': "Pontos",
-  'btdd_boss': "Chefe",
   'btdd_player': "Jogador @n",
 };

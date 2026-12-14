@@ -552,6 +552,5 @@ const Map<String, String> frFR = {
   'btdd_continues': "Continues",
   'btdd_lives': "Vies",
   'btdd_score': "Score",
-  'btdd_boss': "Boss",
   'btdd_player': "Joueur @n",
 };
