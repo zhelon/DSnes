@@ -823,8 +823,8 @@ class _UpdateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final updates = Get.find<UpdateService>();
     return _DevCard(
-      icon: Icons.system_update_rounded,
-      title: 'update_check'.tr,
+      icon: UpdateService.enabled ? Icons.system_update_rounded : Icons.info_outline_rounded,
+      title: (UpdateService.enabled ? 'update_check' : 'app_version').tr,
       children: [
         Obx(() => ListTile(
               contentPadding: EdgeInsets.zero,

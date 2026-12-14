@@ -109,6 +109,7 @@ const Map<String, String> ptBR = {
   'update_permission': 'Permita que o DSnes instale apps, volte e toque em Atualizar.',
   'update_failed': 'Não foi possível instalar a atualização aqui. O download abre no navegador.',
   'update_check': 'Procurar atualizações',
+  'app_version': 'Versão',
   'update_up_to_date': 'DSnes @version é a versão mais recente.',
   'update_check_failed': 'Não foi possível acessar o GitHub. Verifique sua conexão e tente de novo.',
   'update_version': 'Versão instalada: @version',

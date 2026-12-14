@@ -109,6 +109,7 @@ const Map<String, String> frFR = {
   'update_permission': 'Autorisez DSnes à installer des applis, puis revenez et appuyez sur Mettre à jour.',
   'update_failed': "Impossible d'installer la mise à jour ici. Le téléchargement s'ouvre dans le navigateur.",
   'update_check': 'Rechercher des mises à jour',
+  'app_version': 'Version',
   'update_up_to_date': 'DSnes @version est la dernière version.',
   'update_check_failed': 'Impossible de joindre GitHub. Vérifiez votre connexion et réessayez.',
   'update_version': 'Version installée : @version',

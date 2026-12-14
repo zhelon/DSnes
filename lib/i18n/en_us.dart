@@ -109,6 +109,7 @@ const Map<String, String> enUS = {
   'update_permission': 'Allow DSnes to install apps, then come back and tap Update.',
   'update_failed': 'The update could not be installed here. Opening the download in the browser.',
   'update_check': 'Check for updates',
+  'app_version': 'Version',
   'update_up_to_date': 'DSnes @version is the latest version.',
   'update_check_failed': 'Could not reach GitHub. Check your connection and try again.',
   'update_version': 'Installed version: @version',

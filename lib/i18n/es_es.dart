@@ -108,6 +108,7 @@ const Map<String, String> esES = {
   'update_permission': 'Permite que DSnes instale apps, vuelve y toca Actualizar.',
   'update_failed': 'No se pudo instalar la actualización aquí. Se abre la descarga en el navegador.',
   'update_check': 'Buscar actualizaciones',
+  'app_version': 'Versión',
   'update_up_to_date': 'DSnes @version es la última versión.',
   'update_check_failed': 'No se pudo conectar con GitHub. Revisa tu conexión y vuelve a intentarlo.',
   'update_version': 'Versión instalada: @version',
