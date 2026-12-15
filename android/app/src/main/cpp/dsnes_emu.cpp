@@ -35,7 +35,7 @@
 
 extern "C" const unsigned char* dsnes_wram();
 extern "C" void dsnes_clean_top(int lines, int hideBg, int bgModes, int objPalette,
-                                int objNameselect, bool keepColorMath);
+                                int objNameselect, const uint64_t* objTiles, int mathOffModes);
 extern "C" unsigned dsnes_wram_size();
 extern "C" unsigned char* dsnes_wram_mut();
 extern "C" bool dsnes_read_bg_tiles(int bg, int bpp, int cols, int rows, const int* entries,
@@ -64,11 +64,14 @@ int g_windowW = 0, g_windowH = 0;
 // half DSnes draws on the bottom screen. 0 = whole picture.
 std::atomic<int> g_cropY{0}, g_cropH{0};
 // HUD hidden in the cropped lines (see top_clean.cpp); set with the crop.
-std::atomic<bool> g_cleanOn{false}, g_cleanKeepMath{true};
+std::atomic<bool> g_cleanOn{false};
+std::atomic<int> g_cleanMathOff{0};
 std::atomic<int> g_cleanBg{0}, g_cleanObjPalette{-1}, g_cleanObjName{0};
 // BG modes the hidden layer applies on (bit n = mode n), and the last line
 // redrawn (0 = every shown line).
 std::atomic<int> g_cleanModes{1}, g_cleanLines{0};
+// Sprite tiles hidden in the cropped lines (nameselect * 256 + character).
+std::atomic<uint64_t> g_cleanObjTiles[8];
 
 // Stats, read from Kotlin.
 std::atomic<float> g_fps{0};          // frames presented per second
@@ -374,8 +377,11 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
     if (g_cleanOn.load()) {
       int last = g_cleanLines.load();
       if (last <= 0 || last > cy + ch) last = cy + ch;
+      uint64_t tiles[8];
+      bool anyTile = false;
+      for (int i = 0; i < 8; ++i) anyTile |= (tiles[i] = g_cleanObjTiles[i].load()) != 0;
       dsnes_clean_top(last, g_cleanBg.load(), g_cleanModes.load(), g_cleanObjPalette.load(),
-                      g_cleanObjName.load(), g_cleanKeepMath.load());
+                      g_cleanObjName.load(), anyTile ? tiles : nullptr, g_cleanMathOff.load());
     }
   }
 
@@ -647,17 +653,27 @@ Java_com_sebappz_dsnes_EmuNative_nativeState(JNIEnv*, jclass) {
 // Sets the top-screen crop (base lines; h = 0 shows the whole picture) and
 // which HUD parts to hide in it (see top_clean.cpp).
 JNIEXPORT void JNICALL
-Java_com_sebappz_dsnes_EmuNative_nativeSetCrop(JNIEnv*, jclass, jint y, jint h, jboolean clean,
+Java_com_sebappz_dsnes_EmuNative_nativeSetCrop(JNIEnv* env, jclass, jint y, jint h, jboolean clean,
                                               jint hideBg, jint bgModes, jint cleanLines,
                                               jint objPalette, jint objNameselect,
-                                              jboolean keepColorMath) {
+                                              jintArray objTiles, jint mathOffModes) {
   g_cleanOn = false;
+  uint64_t tiles[8] = {};
+  if (objTiles) {
+    jsize n = env->GetArrayLength(objTiles);
+    std::vector<jint> v(n);
+    env->GetIntArrayRegion(objTiles, 0, n, v.data());
+    for (jint t : v) {
+      if (t >= 0 && t < 512) tiles[t >> 6] |= uint64_t(1) << (t & 63);
+    }
+  }
+  for (int i = 0; i < 8; ++i) g_cleanObjTiles[i] = tiles[i];
   g_cleanBg = hideBg;
   g_cleanModes = bgModes;
   g_cleanLines = cleanLines;
   g_cleanObjPalette = objPalette;
   g_cleanObjName = objNameselect;
-  g_cleanKeepMath = keepColorMath;
+  g_cleanMathOff = mathOffModes;
   g_cropY = y < 0 ? 0 : y;
   g_cropH = h < 0 ? 0 : h;
   g_cleanOn = clean && h > 0;

@@ -23,7 +23,7 @@ object EmuNative {
     @JvmStatic external fun nativeWriteWram(offset: Int, data: ByteArray): Boolean
     @JvmStatic external fun nativeSetCrop(
         y: Int, h: Int, clean: Boolean, hideBg: Int, bgModes: Int, cleanLines: Int,
-        objPalette: Int, objNameselect: Int, keepColorMath: Boolean,
+        objPalette: Int, objNameselect: Int, objTiles: IntArray, mathOffModes: Int,
     )
 
     /** Lines of the 224 shown on the top screen (0 = all), for its layout. */
@@ -82,7 +82,8 @@ object EmuNative {
                     call.argument<Int>("cleanLines") ?: 0,
                     call.argument<Int>("objPalette") ?: -1,
                     call.argument<Int>("objNameselect") ?: 0,
-                    call.argument<Boolean>("keepColorMath") ?: true,
+                    (call.argument<List<Int>>("objTiles") ?: emptyList()).toIntArray(),
+                    call.argument<Int>("mathOffModes") ?: 0,
                 )
                 val fill = call.argument<Boolean>("fill") ?: false
                 if (h != cropLines || fill != cropFill) {

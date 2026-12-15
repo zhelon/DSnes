@@ -67,7 +67,8 @@ class TopCropController extends GetxService {
         'cleanLines': w?.cleanLines ?? 0,
         'objPalette': w?.objPalette ?? -1,
         'objNameselect': w?.objNameselect ?? 0,
-        'keepColorMath': w?.keepColorMath ?? true,
+        'objTiles': w?.objTiles ?? const <int>[],
+        'mathOffModes': w?.mathOffModes ?? 0,
         'fill': w?.fill ?? false,
       });
     } on PlatformException {

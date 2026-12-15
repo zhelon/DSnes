@@ -170,7 +170,9 @@ class TopCrop {
     this.cleanLines = 0,
     this.objPalette = -1,
     this.objNameselect = 0,
+    this.objTiles = const [],
     this.keepColorMath = true,
+    this.colorMathOffModes = 0,
     this.scene,
     this.fill = false,
   });
@@ -192,8 +194,19 @@ class TopCrop {
   final int objPalette;
   final int objNameselect;
 
+  /// Sprite tiles hidden (nameselect * 100h + character), for HUD sprites
+  /// that share their palette with the game's (ISS Deluxe's radar dots).
+  final List<int> objTiles;
+
   /// False turns color math off on mode 7 lines.
   final bool keepColorMath;
+
+  /// BG modes whose lines get color math turned off, bit n = mode n (ISS
+  /// Deluxe tints its radar box with it).
+  final int colorMathOffModes;
+
+  /// Every mode color math is turned off on, for the native side.
+  int get mathOffModes => colorMathOffModes | (keepColorMath ? 0 : 0x80);
 
   /// When the crop applies, if not the whole time the profile's scene is in a
   /// level (e.g. Super Metroid's pause screen is in a level but full screen).
@@ -203,7 +216,7 @@ class TopCrop {
   /// Otherwise it keeps the whole picture's scale, centered.
   final bool fill;
 
-  bool get cleans => hideBg != 0 || objPalette >= 0 || !keepColorMath;
+  bool get cleans => hideBg != 0 || objPalette >= 0 || objTiles.isNotEmpty || mathOffModes != 0;
 
   factory TopCrop.fromJson(Map<String, dynamic> j) {
     final hide = (j['hide'] as Map?)?.cast<String, dynamic>() ?? const {};
@@ -219,7 +232,14 @@ class TopCrop {
       cleanLines: (hide['lines'] as num?)?.toInt() ?? 0,
       objPalette: (hide['objPalette'] as num?)?.toInt() ?? -1,
       objNameselect: (hide['objNameselect'] as num?)?.toInt() ?? 0,
+      objTiles: [
+        for (final t in (hide['objTiles'] as List?) ?? const [])
+          if (_parseInt(t) case final int n) n,
+      ],
       keepColorMath: hide['colorMathMode7'] != true,
+      colorMathOffModes: hide['colorMathOff'] is List
+          ? (hide['colorMathOff'] as List).fold<int>(0, (m, e) => m | 1 << (e as num).toInt())
+          : 0,
       fill: j['fill'] == true,
       scene: j['scene'] is Map
           ? SceneRule.fromJson((j['scene'] as Map).cast<String, dynamic>())

@@ -36,6 +36,47 @@
       }
     ]
   },
+  "topCrop": {
+    "_comment": "Advanced view: the whole picture without the HUD (flags, score, clock, radar and player names), which the bottom screen panel shows. Found in PPU dumps of live play on the AYN Thor (built-in emulator, USA ROM, 2026-12-15): the score, clock, names and radar box are BG3 on mode 1 lines; the radar dots are sprites with name table 1, palette 7, priority 3 and characters 84h, 86h, 94h-96h (the goal net and the rings under players use palette 7 too, at priority 2 and other characters), the blue tint behind the radar and the names is color math with a fixed color inside window 1 (lines 161-216), and the flags' sprites use characters 8Ah, 8Bh, 8Dh, 8Eh of name table 1. Only in live play: close-ups, pause, results and replays draw their text on BG3.",
+    "y": 0,
+    "h": 224,
+    "hide": {
+      "bg": 3,
+      "bgModes": [
+        1
+      ],
+      "objTiles": [
+        "184",
+        "186",
+        "194",
+        "195",
+        "196",
+        "18A",
+        "18B",
+        "18D",
+        "18E"
+      ],
+      "colorMathOff": [
+        1
+      ]
+    },
+    "scene": {
+      "all": [
+        {
+          "watch": "game_mode1",
+          "levelValues": [
+            "6"
+          ]
+        },
+        {
+          "watch": "game_mode2",
+          "levelValues": [
+            "8"
+          ]
+        }
+      ]
+    }
+  },
   "screen": {
     "_comment": "SNES base pixels (256x224); picture areas, not RAM addresses. 'key' caches one picture per value of that watch (one flag per team); 'when' captures only while that watch has one of these values (hex), and a picture is kept only once two captures in a row match (no sprite passing over it).",
     "flag_home": {

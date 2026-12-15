@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../bottom/screen_capture_controller.dart';
 import '../../ui/app_theme.dart';
+import '../common/crop_toggle.dart';
 import '../common/dkc_widgets.dart' show PendingAddressesNote;
 import '../game_profile.dart';
 import 'issd_teams.dart';
@@ -35,6 +36,7 @@ class IssdPanel extends StatelessWidget {
           const SizedBox(height: 20),
           Expanded(child: _Radar(values: values)),
           const SizedBox(height: 12),
+          const CropToggle(),
           PendingAddressesNote(profile: profile),
         ],
       ),

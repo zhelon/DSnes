@@ -137,6 +137,28 @@ void main() {
     expect(none.apply(false, at(1)), isFalse);
   });
 
+  test('ISS Deluxe: HUD hidden on the top screen in live play only', () {
+    final p = registry.profiles.firstWhere((p) => p.id == 'issd');
+    final c = p.topCrop!;
+    expect((c.y, c.h, c.hideBg, c.hideBgModes, c.cleanLines), (0, 224, 3, 2, 0));
+    // Radar dots and flags: name table 1 sprite tiles.
+    expect(c.objTiles, containsAll([0x184, 0x186, 0x194, 0x195, 0x196, 0x18A, 0x18B, 0x18D, 0x18E]));
+    // The tint behind the radar and names: color math off on mode 1 lines.
+    expect(c.mathOffModes, 2);
+    expect(c.cleans, isTrue);
+    expect(c.scene!.inLevel({'game_mode1': 6, 'game_mode2': 8}), isTrue);
+    expect(c.scene!.inLevel({'game_mode1': 6, 'game_mode2': 0x0A}), isFalse);
+    expect(c.scene!.inLevel({'game_mode1': 6, 'game_mode2': 0x13}), isFalse);
+  });
+
+  test('Color math off: SMK on mode 7 lines, others not at all', () {
+    final smk = registry.profiles.firstWhere((p) => p.id == 'smk').topCrop!;
+    expect(smk.mathOffModes, 0x80);
+    final cv4 = registry.profiles.firstWhere((p) => p.id == 'castlevania4').topCrop!;
+    expect(cv4.mathOffModes, 0);
+    expect(cv4.objTiles, isEmpty);
+  });
+
   test('DKC1 has no DK Coin', () {
     final dkc1 = registry.profiles.firstWhere((p) => p.id == 'dkc1');
     expect(dkc1.watches.map((w) => w.id), isNot(contains('dk_coin')));
