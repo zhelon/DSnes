@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Build
 import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -132,17 +133,34 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     private var inlinePanel = false
     private lateinit var panelBox: FrameLayout
 
-    /** Portrait regions for a [w] x [h] window: game height, controller
-     *  height (0 when hidden). The panel gets what is left between them. */
-    private fun portraitRegions(w: Int, h: Int): Pair<Int, Int> {
-        val gh = minOf(w * 3 / 4, h / 2)
-        val ch = when {
-            touch.visibility != View.VISIBLE -> 0
-            inlinePanel -> minOf(h - gh, w * 3 / 5)
-            else -> h - gh
-        }
-        return gh to ch
+    /** Upright layout of a [w] x [h] window, in pixels from the top. */
+    private data class PortraitRegions(
+        /** The picture's area: it is centered in [gameTop, gameBottom). */
+        val gameTop: Int,
+        val gameBottom: Int,
+        /** Top of the on-screen controller (h when hidden). */
+        val padTop: Int,
+    )
+
+    /**
+     * Upright: the picture starts below the camera cutout. With the game's
+     * panel, the picture sits at the top, the panel under it and the pad at
+     * the bottom. Without a panel (a game DSnes has no panel for, or the
+     * panel turned off), the picture is centered in the room above the pad
+     * instead of stuck to the top edge with a gap under it.
+     */
+    private fun portraitRegions(w: Int, h: Int, top: Int): PortraitRegions {
+        val room = h - top
+        val ch = if (touch.visibility == View.VISIBLE) minOf(room / 2, w * 3 / 5) else 0
+        val padTop = h - ch
+        if (!inlinePanel) return PortraitRegions(top, padTop, padTop)
+        val gh = minOf(w * 3 / 4, room / 2)
+        return PortraitRegions(top, top + gh, padTop)
     }
+
+    /** Height of the camera cutout at the top, if the picture would go under it. */
+    private fun cutoutTop(v: View): Int =
+        if (Build.VERSION.SDK_INT >= 28) v.rootWindowInsets?.displayCutout?.safeInsetTop ?: 0 else 0
 
     /** The user's button mapping, or the defaults. */
     private val keyMap: Map<Int, Int> by lazy {
@@ -224,19 +242,20 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 if (!portrait) return
                 val w = measuredWidth
                 val h = measuredHeight
-                val (gh, ch) = portraitRegions(w, h)
+                val r = portraitRegions(w, h, cutoutTop(this))
                 val exact = { v: Int -> MeasureSpec.makeMeasureSpec(maxOf(v, 0), MeasureSpec.EXACTLY) }
-                panelBox.measure(exact(w), exact(h - gh - ch))
-                touch.measure(exact(w), exact(ch))
+                panelBox.measure(exact(w), exact(if (inlinePanel) r.padTop - r.gameBottom else 0))
+                touch.measure(exact(w), exact(h - r.padTop))
             }
 
             // Keep the picture 4:3 (or the cropped part of it) and centered.
             override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
                 val w = r - l
                 val fullH = b - t
-                val regions = if (portrait) portraitRegions(w, fullH) else null
-                // Upright, the picture goes in the top part only.
-                val h = regions?.first ?: fullH
+                val regions = if (portrait) portraitRegions(w, fullH, cutoutTop(this)) else null
+                // Upright, the picture goes in its own area only.
+                val gameTop = regions?.gameTop ?: 0
+                val h = regions?.let { it.gameBottom - it.gameTop } ?: fullH
                 val lines = EmuNative.cropLines.takeIf { it in 1..223 } ?: 224
                 var sw: Int
                 var sh: Int
@@ -263,13 +282,13 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                     if (lines < 224) sw = sw * 6 / 7
                 }
                 val x = (w - sw) / 2
-                val y = (h - sh) / 2
+                val y = gameTop + (h - sh) / 2
                 surface.layout(x, y, x + sw, y + sh)
                 stats.layout(0, 0, stats.measuredWidth, stats.measuredHeight)
                 if (regions != null) {
-                    val (gh, ch) = regions
-                    panelBox.layout(0, gh, w, fullH - ch)
-                    touch.layout(0, fullH - ch, w, fullH)
+                    if (inlinePanel) panelBox.layout(0, regions.gameBottom, w, regions.padTop)
+                    else panelBox.layout(0, 0, 0, 0)
+                    touch.layout(0, regions.padTop, w, fullH)
                 } else {
                     panelBox.layout(0, 0, 0, 0)
                     touch.layout(0, 0, w, fullH)
