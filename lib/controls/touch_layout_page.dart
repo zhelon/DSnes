@@ -149,7 +149,10 @@ class TouchLayoutPage extends GetView<TouchLayoutController> {
                 height: g.padHeight,
                 child: CustomPaint(
                   key: const ValueKey('touch-layout-pad'),
-                  painter: TouchPadPainter(diagonals: controller.diagonals),
+                  painter: TouchPadPainter(
+                    diagonals: controller.diagonals,
+                    overlay: pt < gt + g.gameHeight && pt + g.padHeight > gt,
+                  ),
                 ),
               ),
               Positioned(
@@ -220,12 +223,15 @@ class _FakeGame extends StatelessWidget {
 /// The on-screen pad as `TouchControls.kt` draws it upright (same
 /// geometry), for the layout editor.
 class TouchPadPainter extends CustomPainter {
-  TouchPadPainter({required this.diagonals});
+  TouchPadPainter({required this.diagonals, this.overlay = false});
   final bool diagonals;
 
-  static const _idle = Color(0x33FFFFFF);
-  static const _stroke = Color(0x8CFFFFFF);
-  static const _text = Color(0xCCFFFFFF);
+  /// Over the picture: lighter, as the emulator draws it there.
+  final bool overlay;
+
+  Color get _idle => overlay ? const Color(0x1AFFFFFF) : const Color(0x33FFFFFF);
+  Color get _stroke => overlay ? const Color(0x66FFFFFF) : const Color(0x8CFFFFFF);
+  Color get _text => overlay ? const Color(0x99FFFFFF) : const Color(0xCCFFFFFF);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -318,5 +324,5 @@ class TouchPadPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(TouchPadPainter old) => old.diagonals != diagonals;
+  bool shouldRepaint(TouchPadPainter old) => old.diagonals != diagonals || old.overlay != overlay;
 }

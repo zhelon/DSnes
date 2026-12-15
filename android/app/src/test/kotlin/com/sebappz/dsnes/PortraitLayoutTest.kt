@@ -57,6 +57,28 @@ class PortraitLayoutTest {
     }
 
     @Test
+    fun padRightUnderThePictureLetsThePanelGoUnderIt() {
+        // Default picture, pad moved up just under it: no strip of panel.
+        val gb = cut + 810
+        val l = PortraitLayout.of(w, h, cut, padShown = true, panel = true, padTop = (gb + 60f) / h)
+        assertEquals(gb, l.panelTop)
+        assertEquals(h, l.panelBottom)
+        assertEquals(true, l.padOverlaps)
+
+        // Pad moved over the picture: same.
+        val over = PortraitLayout.of(w, h, cut, padShown = true, panel = true, padTop = 0.2f)
+        assertEquals(h, over.panelBottom)
+        assertEquals(true, over.padOverlaps)
+    }
+
+    @Test
+    fun defaultPadDoesNotOverlap() {
+        assertEquals(false, PortraitLayout.of(w, h, cut, padShown = true, panel = true).padOverlaps)
+        assertEquals(false, PortraitLayout.of(w, h, cut, padShown = true, panel = false).padOverlaps)
+        assertEquals(false, PortraitLayout.of(w, h, cut, padShown = false, panel = true).padOverlaps)
+    }
+
+    @Test
     fun customPadBelowThePictureLeavesThePanelBetween() {
         val l = PortraitLayout.of(w, h, cut, padShown = true, panel = true, gameTop = 0.05f, padTop = 0.7f)
         assertEquals(l.gameBottom, l.panelTop)

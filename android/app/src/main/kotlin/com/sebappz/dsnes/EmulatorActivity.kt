@@ -281,9 +281,11 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 if (regions != null) {
                     panelBox.layout(0, regions.panelTop, w, regions.panelBottom)
                     touch.layout(0, regions.padTop, w, regions.padBottom)
+                    touch.overlay = regions.padOverlaps
                 } else {
                     panelBox.layout(0, 0, 0, 0)
                     touch.layout(0, 0, w, fullH)
+                    touch.overlay = false
                 }
                 menu.layout(0, 0, w, fullH)
             }

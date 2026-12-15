@@ -44,6 +44,13 @@ class TouchControls(
 ) : View(context) {
 
     companion object {
+        // Colours as ARGB ints (unit tests have no android.graphics.Color).
+        private const val IDLE = 0x33FFFFFF
+        private val STROKE = 0x8CFFFFFF.toInt()
+        private val TEXT = 0xCCFFFFFF.toInt()
+        private val IDLE_OVERLAY = 0x1AFFFFFF
+        private val STROKE_OVERLAY = 0x66FFFFFF
+        private val TEXT_OVERLAY = 0x99FFFFFF.toInt()
         // libretro RETRO_DEVICE_ID_JOYPAD_* bits, as in EmulatorActivity.
         const val B = 0
         const val Y = 1
@@ -126,17 +133,31 @@ class TouchControls(
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = Color.argb(0x8C, 0xFF, 0xFF, 0xFF)
+        color = STROKE
     }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(0xCC, 0xFF, 0xFF, 0xFF)
+        color = TEXT
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     }
     private val path = Path()
 
-    private val idle = Color.argb(0x33, 0xFF, 0xFF, 0xFF)
+    private var idle = IDLE
     private val held = Color.argb(0x8C, 0xB3, 0x9D, 0xDB)
+
+    /**
+     * Upright, with the pad moved over the picture or the panel: lighter
+     * buttons so what is under them shows through.
+     */
+    var overlay = false
+        set(v) {
+            if (field == v) return
+            field = v
+            idle = if (v) IDLE_OVERLAY else IDLE
+            stroke.color = if (v) STROKE_OVERLAY else STROKE
+            text.color = if (v) TEXT_OVERLAY else TEXT
+            invalidate()
+        }
 
     // ---- gamepad detection ----
 
