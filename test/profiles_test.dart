@@ -108,6 +108,15 @@ void main() {
     expect((c.y, c.h, c.hideBg, c.hideBgModes, c.cleanLines), (0, 224, 3, 2, 20));
   });
 
+  test('Aladdin: panel only in a level, HUD hidden on the top screen', () {
+    final p = registry.profiles.firstWhere((p) => p.id == 'aladdin');
+    expect(p.inLevel({'in_level': 1, 'in_level_2': 1}), isTrue);
+    expect(p.inLevel({'in_level': 0, 'in_level_2': 1}), isFalse);
+    expect(p.inLevel({'in_level': 1, 'in_level_2': 0}), isFalse);
+    final c = p.topCrop!;
+    expect((c.y, c.h, c.hideBg, c.hideBgModes, c.cleanLines), (0, 224, 3, 2, 40));
+  });
+
   test('DKC1 has no DK Coin', () {
     final dkc1 = registry.profiles.firstWhere((p) => p.id == 'dkc1');
     expect(dkc1.watches.map((w) => w.id), isNot(contains('dk_coin')));

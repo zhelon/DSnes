@@ -28,6 +28,18 @@
       }
     ]
   },
+  "topCrop": {
+    "_comment": "Advanced view: the whole picture without the HUD (lives, hearts, apples, gems), which the bottom screen panel shows instead. Found in VRAM dumps on the AYN Thor (built-in emulator, USA ROM, 2026-12-14): the HUD is BG3 on mode 1 lines, tilemap rows 1-4 (lines 8-39) in all seven levels and the bonus level; BG3 rows further down hold other tiles, so only lines up to 40 are redrawn.",
+    "y": 0,
+    "h": 224,
+    "hide": {
+      "bg": 3,
+      "bgModes": [
+        1
+      ],
+      "lines": 40
+    }
+  },
   "watch": [
     {
       "id": "in_level",
