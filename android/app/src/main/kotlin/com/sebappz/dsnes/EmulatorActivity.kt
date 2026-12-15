@@ -139,8 +139,9 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         /** The picture's area: it is centered in [gameTop, gameBottom). */
         val gameTop: Int,
         val gameBottom: Int,
-        /** Top of the on-screen controller (h when hidden). */
+        /** The on-screen controller's area (both h when hidden). */
         val padTop: Int,
+        val padBottom: Int,
     )
 
     /**
@@ -148,15 +149,19 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
      * panel, the picture sits at the top, the panel under it and the pad at
      * the bottom. Without a panel (a game DSnes has no panel for, or the
      * panel turned off), the picture is centered in the room above the pad
-     * instead of stuck to the top edge with a gap under it.
+     * instead of stuck to the top edge with a gap under it. The pad keeps a
+     * margin under it, so it sits a little higher than the bottom edge and
+     * away from the gesture bar.
      */
     private fun portraitRegions(w: Int, h: Int, top: Int): PortraitRegions {
         val room = h - top
-        val ch = if (touch.visibility == View.VISIBLE) minOf(room / 2, w * 3 / 5) else 0
-        val padTop = h - ch
-        if (!inlinePanel) return PortraitRegions(top, padTop, padTop)
+        val shown = touch.visibility == View.VISIBLE
+        val ch = if (shown) minOf(room / 2, w * 3 / 5) else 0
+        val padBottom = if (shown) h - h * 7 / 100 else h
+        val padTop = padBottom - ch
+        if (!inlinePanel) return PortraitRegions(top, padTop, padTop, padBottom)
         val gh = minOf(w * 3 / 4, room / 2)
-        return PortraitRegions(top, top + gh, padTop)
+        return PortraitRegions(top, top + gh, padTop, padBottom)
     }
 
     /** Height of the camera cutout at the top, if the picture would go under it. */
@@ -246,7 +251,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 val r = portraitRegions(w, h, cutoutTop(this))
                 val exact = { v: Int -> MeasureSpec.makeMeasureSpec(maxOf(v, 0), MeasureSpec.EXACTLY) }
                 panelBox.measure(exact(w), exact(if (inlinePanel) r.padTop - r.gameBottom else 0))
-                touch.measure(exact(w), exact(h - r.padTop))
+                touch.measure(exact(w), exact(r.padBottom - r.padTop))
             }
 
             // Keep the picture 4:3 (or the cropped part of it) and centered.
@@ -289,7 +294,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 if (regions != null) {
                     if (inlinePanel) panelBox.layout(0, regions.gameBottom, w, regions.padTop)
                     else panelBox.layout(0, 0, 0, 0)
-                    touch.layout(0, regions.padTop, w, fullH)
+                    touch.layout(0, regions.padTop, w, regions.padBottom)
                 } else {
                     panelBox.layout(0, 0, 0, 0)
                     touch.layout(0, 0, w, fullH)
