@@ -1,7 +1,7 @@
 {
   "id": "aladdin",
   "title": "Aladdin",
-  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM; the RetroAchievements code notes give WRAM offsets, add 7E0000h). Source: the RetroAchievements code notes of the SNES set (game 379). Values checked on the USA ROM with the built-in emulator by writing them to WRAM and reading the game's HUD, and with the level passwords. Not used yet, as nothing confirmed them: the stage within a chapter (0x35D), the rubies (0x375, 0x376) and the in-game flag (0x36F, 0 while playing level 3).",
+  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM; the RetroAchievements code notes give WRAM offsets, add 7E0000h). Source: the RetroAchievements code notes of the SNES set (game 379). Values checked on the USA ROM with the built-in emulator by writing them to WRAM and reading the game's HUD, and with the level passwords. Not used, as nothing confirmed them: the stage within a chapter (0x35D), the rubies (0x375, 0x376), the in-game flag 0x36F (0 while playing level 3) and 0x17 (drops to 0 further into level 1).",
   "detect": {
     "systems": [],
     "crc32": [],
@@ -11,12 +11,35 @@
     "nameExcludes": [],
     "_todo": "crc32 of the USA dump; check that the name does not catch other Aladdin games (Genesis, Game Boy) if those ever share a library."
   },
+  "scene": {
+    "_comment": "Panel while a level is played: $0821 and $08DB both 01h (measured on the AYN Thor in every level; 00h on the title, password screen and cutscenes). $0017 looked right in level 1 but drops to 00h further into it.",
+    "all": [
+      {
+        "watch": "in_level",
+        "levelValues": [
+          "1"
+        ]
+      },
+      {
+        "watch": "in_level_2",
+        "levelValues": [
+          "1"
+        ]
+      }
+    ]
+  },
   "watch": [
     {
-      "id": "in_stage",
-      "address": "0x7E0017",
+      "id": "in_level",
+      "address": "0x7E0821",
       "decoder": "u8",
-      "source": "Found with a RAM search on an AYN Thor (built-in emulator, USA ROM, 2026-12-14) and accepted by the maintainer without a published note: 00h at power-on, on the intro, the title, the password screen and the cutscene before level 3; 01h from the moment a level starts (levels 1 and 3), also while paused; back to 00h for about a second on the black screen after losing a life."
+      "source": "Found with a RAM search on an AYN Thor (built-in emulator, USA ROM, 2026-12-14) and accepted by the maintainer without a published note: 01h while a level is played in all seven levels and the bonus carpet ride (entered with the level passwords), also paused; 00h at power-on, on the intro, the title, the password screen and every cutscene between levels; 00h for about a second on the black screen after losing a life."
+    },
+    {
+      "id": "in_level_2",
+      "address": "0x7E08DB",
+      "decoder": "u8",
+      "source": "Found with a RAM search on an AYN Thor (built-in emulator, USA ROM, 2026-12-14) and accepted by the maintainer without a published note: 01h while a level is played in all seven levels and the bonus carpet ride (entered with the level passwords), also paused; 00h at power-on, on the intro, the title, the password screen and every cutscene between levels; 00h for about a second on the black screen after losing a life. Same as $0821 in every dump; both are required, to be safe."
     },
     {
       "id": "chapter",
@@ -54,5 +77,256 @@
       "decoder": "bcd",
       "source": "https://retroachievements.org/codenotes.php?g=379 (RetroAchievements code notes, game 379, Aladdin SNES; WRAM offset 0x00036b: \"diamantes1\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (USA ROM): BCD: writing 07h showed 07 on the HUD. 0x36A is a copy the game rewrites from it."
     }
-  ]
+  ],
+  "tiles": {
+    "_comment": "Icons drawn from the game's own HUD tiles in video RAM (in-app emulator only); tilemap words as the game writes them. Read only while a level is played, when the HUD tiles are loaded. Digits are 8x16: top tile 05h + d, bottom tile 15h + d.",
+    "aladdin": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 2,
+      "tiles": [
+        "286C",
+        "286D",
+        "287C",
+        "287D",
+        "286E",
+        "286F"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Lives figure, rows 2-4, columns 1-2."
+    },
+    "heart": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 1,
+      "tiles": [
+        "2C60",
+        "2C70"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Full heart."
+    },
+    "heart_empty": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 1,
+      "tiles": [
+        "2C6A",
+        "2C7A"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Empty heart (seen with 1 of 3 hearts)."
+    },
+    "apple": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 2,
+      "tiles": [
+        "2C64",
+        "2C65",
+        "2C74",
+        "2C75"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Apple."
+    },
+    "gem": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 2,
+      "tiles": [
+        "2866",
+        "2867",
+        "2876",
+        "2877"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Gem."
+    },
+    "digit_0": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 1,
+      "tiles": [
+        "2005",
+        "2015"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Digit 0 (apples 10 = 2006 2005, gems 47 = 2009 200C)."
+    },
+    "digit_1": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 1,
+      "tiles": [
+        "2006",
+        "2016"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Digit 1 (apples 10 = 2006 2005, gems 47 = 2009 200C)."
+    },
+    "digit_2": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 1,
+      "tiles": [
+        "2007",
+        "2017"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Digit 2 (apples 10 = 2006 2005, gems 47 = 2009 200C)."
+    },
+    "digit_3": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 1,
+      "tiles": [
+        "2008",
+        "2018"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Digit 3 (apples 10 = 2006 2005, gems 47 = 2009 200C)."
+    },
+    "digit_4": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 1,
+      "tiles": [
+        "2009",
+        "2019"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Digit 4 (apples 10 = 2006 2005, gems 47 = 2009 200C)."
+    },
+    "digit_5": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 1,
+      "tiles": [
+        "200A",
+        "201A"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Digit 5 (apples 10 = 2006 2005, gems 47 = 2009 200C)."
+    },
+    "digit_6": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 1,
+      "tiles": [
+        "200B",
+        "201B"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Digit 6 (apples 10 = 2006 2005, gems 47 = 2009 200C)."
+    },
+    "digit_7": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 1,
+      "tiles": [
+        "200C",
+        "201C"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Digit 7 (apples 10 = 2006 2005, gems 47 = 2009 200C)."
+    },
+    "digit_8": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 1,
+      "tiles": [
+        "200D",
+        "201D"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Digit 8 (apples 10 = 2006 2005, gems 47 = 2009 200C)."
+    },
+    "digit_9": {
+      "bg": 3,
+      "bpp": 2,
+      "cols": 1,
+      "tiles": [
+        "200E",
+        "201E"
+      ],
+      "when": {
+        "watch": "in_level_2",
+        "values": [
+          "1"
+        ]
+      },
+      "source": "Aladdin's HUD on BG3 (mode 1, 2bpp tiles at VRAM $5000, tilemap at $5C00), read from VRAM dumps on an AYN Thor (built-in emulator, USA ROM, 2026-12-14); the same tilemap words in all seven levels and the bonus level. Digit 9 (apples 10 = 2006 2005, gems 47 = 2009 200C)."
+    }
+  }
 }

@@ -572,10 +572,7 @@ const Map<String, String> ptBR = {
   'btdd_lives': "Vidas",
   'btdd_score': "Pontos",
   'btdd_player': "Jogador @n",
-  'aladdin_waiting': "Os dados da fase aparecem quando uma fase começa.",
   'aladdin_level': "Fase",
-  'aladdin_lives': "Vidas",
-  'aladdin_health': "Vida",
   'aladdin_apples': "Maçãs",
   'aladdin_gems': "Gemas",
 };
