@@ -63,6 +63,11 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         const val EXTRA_FF_VOLUME = "fastForwardVolume"
         const val EXTRA_TOUCH_DIAGONALS = "touchDiagonals"
 
+        /** Upright: picture and pad tops as fractions of the height (-1: default). */
+        const val EXTRA_GAME_TOP = "gameTop"
+        const val BACK_EXIT_WINDOW_MS = 2000L
+        const val EXTRA_PAD_TOP = "padTop"
+
         /** Portrait: show the game's panel under the game. */
         const val EXTRA_INLINE_PANEL = "inlinePanel"
 
@@ -134,35 +139,17 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     private var inlinePanel = false
     private lateinit var panelBox: FrameLayout
 
-    /** Upright layout of a [w] x [h] window, in pixels from the top. */
-    private data class PortraitRegions(
-        /** The picture's area: it is centered in [gameTop, gameBottom). */
-        val gameTop: Int,
-        val gameBottom: Int,
-        /** The on-screen controller's area (both h when hidden). */
-        val padTop: Int,
-        val padBottom: Int,
+    /** Upright layout of a [w] x [h] window: see [PortraitLayout]. */
+    private fun portraitLayout(w: Int, h: Int, v: View) = PortraitLayout.of(
+        w, h, cutoutTop(v),
+        padShown = touch.visibility == View.VISIBLE,
+        panel = inlinePanel,
+        gameTop = intent.getFloatExtra(EXTRA_GAME_TOP, -1f),
+        padTop = intent.getFloatExtra(EXTRA_PAD_TOP, -1f),
     )
 
-    /**
-     * Upright: the picture starts below the camera cutout. With the game's
-     * panel, the picture sits at the top, the panel under it and the pad at
-     * the bottom. Without a panel (a game DSnes has no panel for, or the
-     * panel turned off), the picture is centered in the room above the pad
-     * instead of stuck to the top edge with a gap under it. The pad keeps a
-     * margin under it, so it sits a little higher than the bottom edge and
-     * away from the gesture bar.
-     */
-    private fun portraitRegions(w: Int, h: Int, top: Int): PortraitRegions {
-        val room = h - top
-        val shown = touch.visibility == View.VISIBLE
-        val ch = if (shown) minOf(room / 2, w * 3 / 5) else 0
-        val padBottom = if (shown) h - h * 7 / 100 else h
-        val padTop = padBottom - ch
-        if (!inlinePanel) return PortraitRegions(top, padTop, padTop, padBottom)
-        val gh = minOf(w * 3 / 4, room / 2)
-        return PortraitRegions(top, top + gh, padTop, padBottom)
-    }
+    /** Time of the first back gesture; a second one within 2 s exits. */
+    private var lastBack = 0L
 
     /** Height of the camera cutout at the top, if the picture would go under it. */
     private fun cutoutTop(v: View): Int =
@@ -248,9 +235,9 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 if (!portrait) return
                 val w = measuredWidth
                 val h = measuredHeight
-                val r = portraitRegions(w, h, cutoutTop(this))
+                val r = portraitLayout(w, h, this)
                 val exact = { v: Int -> MeasureSpec.makeMeasureSpec(maxOf(v, 0), MeasureSpec.EXACTLY) }
-                panelBox.measure(exact(w), exact(if (inlinePanel) r.padTop - r.gameBottom else 0))
+                panelBox.measure(exact(w), exact(r.panelBottom - r.panelTop))
                 touch.measure(exact(w), exact(r.padBottom - r.padTop))
             }
 
@@ -258,7 +245,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
                 val w = r - l
                 val fullH = b - t
-                val regions = if (portrait) portraitRegions(w, fullH, cutoutTop(this)) else null
+                val regions = if (portrait) portraitLayout(w, fullH, this) else null
                 // Upright, the picture goes in its own area only.
                 val gameTop = regions?.gameTop ?: 0
                 val h = regions?.let { it.gameBottom - it.gameTop } ?: fullH
@@ -292,8 +279,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 surface.layout(x, y, x + sw, y + sh)
                 stats.layout(0, 0, stats.measuredWidth, stats.measuredHeight)
                 if (regions != null) {
-                    if (inlinePanel) panelBox.layout(0, regions.gameBottom, w, regions.padTop)
-                    else panelBox.layout(0, 0, 0, 0)
+                    panelBox.layout(0, regions.panelTop, w, regions.panelBottom)
                     touch.layout(0, regions.padTop, w, regions.padBottom)
                 } else {
                     panelBox.layout(0, 0, 0, 0)
@@ -326,6 +312,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         root.addView(menu, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
         hideSystemBars()
+        registerBackGesture()
 
         val rom = intent.getStringExtra(EXTRA_ROM)
         if (rom == null) {
@@ -407,6 +394,36 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) =
         nativeSetSurface(holder.surface)
     override fun surfaceDestroyed(holder: SurfaceHolder) = nativeSetSurface(null)
+
+    // ---- back gesture ----
+
+    /**
+     * From Android 13 the back gesture (a swipe from a side edge) no longer
+     * arrives as KEYCODE_BACK, and the system closed the game on it; a thumb
+     * on the D-pad could do it by mistake. Now the first gesture only says
+     * to do it again, and a second one within 2 seconds exits. With the menu
+     * open, the gesture closes the menu.
+     */
+    private fun registerBackGesture() {
+        if (Build.VERSION.SDK_INT < 33) return
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(
+            android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+        ) { onBackGesture() }
+    }
+
+    private fun onBackGesture() {
+        if (menu.isOpen) {
+            closeMenu()
+            return
+        }
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastBack < BACK_EXIT_WINDOW_MS) {
+            finish()
+            return
+        }
+        lastBack = now
+        Toast.makeText(this, text("emu_back_again", "Do it once more to exit"), Toast.LENGTH_SHORT).show()
+    }
 
     // ---- pause menu ----
 

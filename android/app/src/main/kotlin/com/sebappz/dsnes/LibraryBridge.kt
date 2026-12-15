@@ -99,6 +99,8 @@ class LibraryBridge(private val activity: Activity) {
                     .putExtra(EmulatorActivity.EXTRA_INLINE_PANEL, call.argument<Boolean>("inlinePanel") ?: false)
                     .putExtra(EmulatorActivity.EXTRA_FF_VOLUME, call.argument<Int>("fastForwardVolume") ?: 100)
                     .putExtra(EmulatorActivity.EXTRA_TOUCH_DIAGONALS, call.argument<Boolean>("touchDiagonals") ?: true)
+                    .putExtra(EmulatorActivity.EXTRA_GAME_TOP, (call.argument<Number>("gameTop") ?: -1).toFloat())
+                    .putExtra(EmulatorActivity.EXTRA_PAD_TOP, (call.argument<Number>("padTop") ?: -1).toFloat())
                     .putExtra(EmulatorActivity.EXTRA_TEXTS, android.os.Bundle().apply {
                         call.argument<Map<String, String>>("texts")?.forEach { (k, v) -> putString(k, v) }
                     })

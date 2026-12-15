@@ -28,6 +28,8 @@ class AppConfig {
     this.phoneLayout = PhoneLayout.portrait,
     this.fastForwardSound = FastForwardSound.low,
     this.touchDiagonals = true,
+    this.portraitGameTop,
+    this.portraitPadTop,
     this.raUser,
     this.raApiKey,
   });
@@ -56,6 +58,12 @@ class AppConfig {
   /// On-screen D-pad: arrows between the directions, and wider diagonals
   /// (for motions like down, down-forward, forward in fighting games).
   final bool touchDiagonals;
+
+  /// Phone held upright, built-in emulator: tops of the picture and of the
+  /// on-screen pad as fractions of the screen height, set in Settings →
+  /// Controls → Adjust position. null: the default layout.
+  final double? portraitGameTop;
+  final double? portraitPadTop;
 
   final DisplayMode displayMode;
 
@@ -135,6 +143,8 @@ class AppConfig {
     bool? devMode,
     bool? showEmuStats,
     bool? touchDiagonals,
+    double? portraitGameTop,
+    double? portraitPadTop,
     DisplayMode? displayMode,
     Emulator? emulator,
     String? romTreeUri,
@@ -160,6 +170,8 @@ class AppConfig {
         devMode: devMode ?? this.devMode,
         showEmuStats: showEmuStats ?? this.showEmuStats,
         touchDiagonals: touchDiagonals ?? this.touchDiagonals,
+        portraitGameTop: portraitGameTop ?? this.portraitGameTop,
+        portraitPadTop: portraitPadTop ?? this.portraitPadTop,
         displayMode: displayMode ?? this.displayMode,
         emulator: emulator ?? this.emulator,
         romTreeUri: romTreeUri ?? this.romTreeUri,
@@ -202,6 +214,10 @@ class AppConfig {
   /// Clears the custom core path (back to [core] in the default directory).
   AppConfig withoutCorePath() => AppConfig.fromJson({...toJson(), 'corePath': null});
 
+  /// Back to the default upright layout (picture and pad).
+  AppConfig withDefaultPortraitLayout() =>
+      AppConfig.fromJson({...toJson(), 'portraitGameTop': null, 'portraitPadTop': null});
+
   Map<String, dynamic> toJson() => {
         'host': host,
         'port': port,
@@ -213,6 +229,8 @@ class AppConfig {
         'devMode': devMode,
         'showEmuStats': showEmuStats,
         'touchDiagonals': touchDiagonals,
+        'portraitGameTop': portraitGameTop,
+        'portraitPadTop': portraitPadTop,
         'displayMode': displayMode.name,
         'emulator': emulator.name,
         'romTreeUri': romTreeUri,
@@ -230,6 +248,12 @@ class AppConfig {
         'raApiKey': raApiKey,
       };
 
+  /// A stored fraction of the screen height, or null if missing or bad.
+  static double? _fraction(Object? v) {
+    final d = (v as num?)?.toDouble();
+    return d == null || d.isNaN || d < 0 || d > 1 ? null : d;
+  }
+
   factory AppConfig.fromJson(Map<String, dynamic> j) {
     const d = AppConfig();
     return AppConfig(
@@ -245,6 +269,8 @@ class AppConfig {
       devMode: j['devMode'] as bool? ?? d.devMode,
       showEmuStats: j['showEmuStats'] as bool? ?? d.showEmuStats,
       touchDiagonals: j['touchDiagonals'] as bool? ?? d.touchDiagonals,
+      portraitGameTop: _fraction(j['portraitGameTop']),
+      portraitPadTop: _fraction(j['portraitPadTop']),
       displayMode: DisplayMode.values.firstWhere(
           (m) => m.name == j['displayMode'],
           orElse: () => d.displayMode),

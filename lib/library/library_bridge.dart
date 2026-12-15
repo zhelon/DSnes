@@ -99,6 +99,8 @@ class LibraryBridge {
     bool inlinePanel = false,
     int fastForwardVolume = 100,
     bool touchDiagonals = true,
+    double? gameTop,
+    double? padTop,
   }) =>
       _channel.invokeMethod<String>('playInternal', {
         'uri': g.uri,
@@ -113,5 +115,7 @@ class LibraryBridge {
         'inlinePanel': inlinePanel,
         'fastForwardVolume': fastForwardVolume,
         'touchDiagonals': touchDiagonals,
+        'gameTop': gameTop ?? -1.0,
+        'padTop': padTop ?? -1.0,
       });
 }

@@ -278,7 +278,7 @@ class LibraryController extends GetxController {
     'emu_menu_exit', 'emu_menu_reset', 'emu_reset_failed', 'emu_menu_slot',
     'emu_menu_empty', 'emu_menu_hint',
     'emu_state_saved', 'emu_state_save_failed', 'emu_state_loaded',
-    'emu_state_load_failed',
+    'emu_state_load_failed', 'emu_back_again',
   ];
 
   /// Plays [g] in the in-app emulator. Returns an error key, or null.
@@ -303,6 +303,8 @@ class LibraryController extends GetxController {
         showStats: config.showEmuStats,
         fastForwardVolume: config.fastForwardSound.volume,
         touchDiagonals: config.touchDiagonals,
+        gameTop: config.portraitGameTop,
+        padTop: config.portraitPadTop,
         keys: Get.isRegistered<ControlsService>()
             ? Get.find<ControlsService>().mapping.value.androidKeyBits()
             : ControlsMapping.defaults.androidKeyBits(),
