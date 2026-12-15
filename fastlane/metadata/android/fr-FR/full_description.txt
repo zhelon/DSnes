@@ -5,6 +5,7 @@
 <li><b>Super Metroid</b> : la carte explorée, les objets, les rayons et les boss</li>
 <li><b>Super Castlevania IV</b> : score, bloc, temps, vies, barres de vie, cœurs et arme secondaire</li>
 <li><b>Battletoads &amp; Double Dragon</b> : niveau, continues, et la santé, les vies et le score de chaque joueur</li>
+<li><b>Aladdin</b> : vies, cœurs, pommes, gemmes et niveau</li>
 <li><b>International Superstar Soccer Deluxe</b> : tableau de score et un radar avec les 22 joueurs</li>
 <li><b>Donkey Kong Country 1, 2 et 3</b> : progression par monde et niveau</li>
 </ul>

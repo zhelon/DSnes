@@ -5,6 +5,7 @@
 <li><b>Super Metroid</b>: el mapa explorado, objetos, rayos y jefes</li>
 <li><b>Super Castlevania IV</b>: puntaje, bloque, tiempo, vidas, barras de vida, corazones y arma secundaria</li>
 <li><b>Battletoads &amp; Double Dragon</b>: nivel, continues, y la vida, vidas y puntaje de cada jugador</li>
+<li><b>Aladdin</b>: vidas, corazones, manzanas, gemas y nivel</li>
 <li><b>International Superstar Soccer Deluxe</b>: marcador y un radar con los 22 jugadores</li>
 <li><b>Donkey Kong Country 1, 2 y 3</b>: progreso por mundo y nivel</li>
 </ul>

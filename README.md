@@ -57,6 +57,7 @@ Built for the **AYN Thor**, which has a 1920×1080 AMOLED on top and a 1080×124
 | Super Metroid | Three pages: the explored map of the current area with Samus' position (tap it to open the whole area map, pan and zoom) and a compact HUD (energy tanks, reserve, ammo and the selected item, area, time); item % and every item and beam, found, switched off or missing; bosses and mini-bosses. In the built-in emulator, the ammo uses the game's own HUD icons and the advanced view takes the game's HUD off the top screen |
 | Super Castlevania IV | The game's HUD: score, block, time, lives, the PLAYER and ENEMY bars, hearts, and the sub-weapon with its multiplier and the whip. In the built-in emulator, the advanced view takes the HUD off the top screen |
 | Battletoads & Double Dragon | Level and continues, and for each player the fighter, health as the game's six boxes, lives and score. In the built-in emulator, the advanced view takes the HUD off the top screen |
+| Aladdin | The game's HUD: lives, hearts, apples, gems and the level. In the built-in emulator, it is drawn with the game's own HUD graphics and the advanced view takes the HUD off the top screen |
 | International Superstar Soccer Deluxe | Scoreboard with the game's own flags, clock, and a radar with all 22 players and the ball |
 | Donkey Kong Country 2 | Progress per world and level: bonus barrels, DK Coins, KONG letters, Kremkoins, Banana Coins and lives |
 | Donkey Kong Country 3 | Progress per world and level: bonus rooms, DK Coins, KONG letters, Bear Coins, Banana Birds and lives |
