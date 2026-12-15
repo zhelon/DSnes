@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/dual-screen-issd.jpg" width="270" alt="ISS Deluxe on the top screen, live scoreboard and radar on the bottom screen">
+  <img src="docs/images/dual-screen-issd.jpg" width="270" alt="ISS Deluxe without its HUD on the top screen; the scoreboard with flags and clock, and the radar on the bottom screen">
   <img src="docs/images/dual-screen-super-metroid.jpg" width="270" alt="Super Metroid without its HUD on the top screen; energy, the game's ammo icons with the selected item, and the explored map on the bottom screen">
   <img src="docs/images/dual-screen-smk.jpg" width="270" alt="SMK race view on the top screen, course radar, place, item, lap, coins and time on the bottom screen">
 </p>
