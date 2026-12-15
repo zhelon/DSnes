@@ -159,6 +159,15 @@ void main() {
     expect(cv4.objTiles, isEmpty);
   });
 
+  test('every game has a description for Settings → Supported games', () {
+    final keys = AppTranslations().keys;
+    for (final p in registry.profiles) {
+      for (final lang in keys.keys) {
+        expect(keys[lang]!['game_desc_${p.id}'], isNotNull, reason: '${p.id} in $lang');
+      }
+    }
+  });
+
   test('DKC1 has no DK Coin', () {
     final dkc1 = registry.profiles.firstWhere((p) => p.id == 'dkc1');
     expect(dkc1.watches.map((w) => w.id), isNot(contains('dk_coin')));

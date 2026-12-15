@@ -71,10 +71,11 @@ class _SupportedCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(Snes.radius),
       ),
       // Border on top of the clipped content, so the box art does not
-      // cover it in the rounded corners.
+      // cover it in the rounded corners. Games in the library are marked by
+      // the check on their box art only.
       foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(Snes.radius),
-        border: Border.all(color: g != null ? Snes.green : Snes.edge, width: g != null ? 2 : 1),
+        border: Border.all(color: Snes.edge),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
