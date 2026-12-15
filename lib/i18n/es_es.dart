@@ -413,6 +413,9 @@ const Map<String, String> esES = {
       'Estos botones controlan DSnes (biblioteca: cruceta para moverte, A para jugar, B para volver, Y para ver detalles, SELECT para filtrar, START para Ajustes). Los juegos leen el control en RetroArch: para cambiar botones dentro de un juego, abre RetroArch → Menú rápido → Controles → Controles del puerto 1, y luego Gestionar archivos de reasignación → Guardar reasignación del juego.',
   'controls_help':
       'Presiona los botones de tu consola: se iluminan en el control. Toca un botón del control para cambiar qué botón físico lo activa.',
+  'touch_diagonals': 'Diagonales en la cruceta',
+  'touch_diagonals_desc':
+      'Solo en los controles táctiles (sin un control conectado): flechas entre las direcciones de la cruceta, y diagonales más fáciles de marcar, para movimientos rápidos como abajo, abajo-adelante, adelante en juegos de pelea.',
   'controls_help_no_gamepad':
       'Conecta un control o un teclado (USB o Bluetooth) para reasignar botones. Los controles táctiles en pantalla no se reasignan.',
   'controls_press_for':

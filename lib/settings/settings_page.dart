@@ -1045,7 +1045,7 @@ class _GraphicsGuide extends StatelessWidget {
   }
 }
 
-class _ControlsSettings extends StatelessWidget {
+class _ControlsSettings extends GetView<SettingsController> {
   const _ControlsSettings();
 
   @override
@@ -1062,6 +1062,14 @@ class _ControlsSettings extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text('controls_retroarch_guide'.tr, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 8),
+        Obx(() => SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: controller.settings.config.value.touchDiagonals,
+              onChanged: controller.setTouchDiagonals,
+              title: Text('touch_diagonals'.tr),
+              subtitle: Text('touch_diagonals_desc'.tr),
+            )),
       ],
     );
   }

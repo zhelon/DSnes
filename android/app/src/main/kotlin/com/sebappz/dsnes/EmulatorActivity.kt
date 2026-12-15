@@ -61,6 +61,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         /** Volume in percent while fast-forwarding (Settings → Emulator):
          *  100 normal, 30 low, 0 silent. */
         const val EXTRA_FF_VOLUME = "fastForwardVolume"
+        const val EXTRA_TOUCH_DIAGONALS = "touchDiagonals"
 
         /** Portrait: show the game's panel under the game. */
         const val EXTRA_INLINE_PANEL = "inlinePanel"
@@ -307,6 +308,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             onFast = { touchFast = it; updateFast() },
             onPause = { openMenu() },
             portrait = portrait,
+            diagonals = intent.getBooleanExtra(EXTRA_TOUCH_DIAGONALS, true),
         )
         root.addView(panelBox, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(touch, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))

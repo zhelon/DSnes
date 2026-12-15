@@ -411,6 +411,9 @@ const Map<String, String> enUS = {
       'These buttons control DSnes (library: D-pad to move, A to play, B to go back, Y for details, SELECT to filter, START for Settings). Games read the pad in RetroArch: to change buttons in a game, open RetroArch → Quick Menu → Controls → Port 1 Controls, then Manage Remap Files → Save Game Remap File.',
   'controls_help':
       'Press the buttons on your console: they light up on the pad. Tap a button on the pad to change which physical button does it.',
+  'touch_diagonals': 'D-pad diagonals',
+  'touch_diagonals_desc':
+      'On-screen controls only (with no controller connected): arrows between the D-pad\'s directions, and diagonals that are easier to hit, for quick motions like down, down-forward, forward in fighting games.',
   'controls_help_no_gamepad':
       'Connect a controller or keyboard (USB or Bluetooth) to reassign buttons. The on-screen touch controls can\'t be reassigned.',
   'controls_press_for':

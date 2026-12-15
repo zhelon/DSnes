@@ -27,6 +27,7 @@ class AppConfig {
     this.panelDisplayId = autoPanelDisplay,
     this.phoneLayout = PhoneLayout.portrait,
     this.fastForwardSound = FastForwardSound.low,
+    this.touchDiagonals = true,
     this.raUser,
     this.raApiKey,
   });
@@ -51,6 +52,10 @@ class AppConfig {
   /// In-app emulator shows fps, frame time, resolution and audio state in
   /// the top corner (DEV).
   final bool showEmuStats;
+
+  /// On-screen D-pad: arrows between the directions, and wider diagonals
+  /// (for motions like down, down-forward, forward in fighting games).
+  final bool touchDiagonals;
 
   final DisplayMode displayMode;
 
@@ -129,6 +134,7 @@ class AppConfig {
     int? hexLength,
     bool? devMode,
     bool? showEmuStats,
+    bool? touchDiagonals,
     DisplayMode? displayMode,
     Emulator? emulator,
     String? romTreeUri,
@@ -153,6 +159,7 @@ class AppConfig {
         hexLength: hexLength ?? this.hexLength,
         devMode: devMode ?? this.devMode,
         showEmuStats: showEmuStats ?? this.showEmuStats,
+        touchDiagonals: touchDiagonals ?? this.touchDiagonals,
         displayMode: displayMode ?? this.displayMode,
         emulator: emulator ?? this.emulator,
         romTreeUri: romTreeUri ?? this.romTreeUri,
@@ -205,6 +212,7 @@ class AppConfig {
         'hexLength': hexLength,
         'devMode': devMode,
         'showEmuStats': showEmuStats,
+        'touchDiagonals': touchDiagonals,
         'displayMode': displayMode.name,
         'emulator': emulator.name,
         'romTreeUri': romTreeUri,
@@ -236,6 +244,7 @@ class AppConfig {
           .clamp(16, maxHexLength),
       devMode: j['devMode'] as bool? ?? d.devMode,
       showEmuStats: j['showEmuStats'] as bool? ?? d.showEmuStats,
+      touchDiagonals: j['touchDiagonals'] as bool? ?? d.touchDiagonals,
       displayMode: DisplayMode.values.firstWhere(
           (m) => m.name == j['displayMode'],
           orElse: () => d.displayMode),

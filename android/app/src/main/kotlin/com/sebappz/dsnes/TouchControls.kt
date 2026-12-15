@@ -22,6 +22,10 @@ import kotlin.math.min
  * Y left), Select / Start at the bottom centre. A pause button sits under L
  * and a fast-forward button (hold) under R; upright, both sit between L and R.
  *
+ * With [diagonals], four arrows sit between the D-pad's arms and the
+ * diagonals take a wider slice of the D-pad, so quick motions such as
+ * down, down-forward, forward (fighting game specials) register.
+ *
  * [onButtons] gets the libretro joypad bit mask on every change; [onFast]
  * the fast-forward state; [onPause] a tap on the pause button. Multi-touch:
  * each finger adds its button, and a finger can slide between buttons.
@@ -35,6 +39,8 @@ class TouchControls(
     /** Upright phone: the controller has its own area under the game (and
      *  the panel), so it lays out as a pad instead of around the picture. */
     private val portrait: Boolean = false,
+    /** Arrows between the D-pad's arms and wider diagonals. */
+    private val diagonals: Boolean = true,
 ) : View(context) {
 
     companion object {
@@ -66,22 +72,35 @@ class TouchControls(
                 )
         }
 
+        /** Half the angle of each diagonal: 8 equal slices. */
+        const val EVEN_DIAGONAL = 22.5
+
+        /** Half the angle of each diagonal with the diagonal arrows: 55° per
+         *  diagonal, 35° per straight direction. */
+        const val WIDE_DIAGONAL = 27.5
+
         /**
          * The direction bits for a touch at angle [deg] (0 = right, 90 = down)
-         * from the D-pad centre: 8 ways, diagonals within 22.5°.
+         * from the D-pad centre: 8 ways, a diagonal within [diagonalHalf]
+         * degrees of 45°, 135°, 225° or 315°.
          */
-        fun dpadBits(deg: Double): Int {
+        fun dpadBits(deg: Double, diagonalHalf: Double = EVEN_DIAGONAL): Int {
             val a = ((deg % 360) + 360) % 360
-            val sector = ((a + 22.5) / 45).toInt() % 8
-            return when (sector) {
+            val diag = ((a / 90).toInt() % 4) // 0: 0-90, 1: 90-180, 2: 180-270, 3: 270-360
+            val fromDiag = Math.abs(a - (diag * 90 + 45))
+            if (fromDiag <= diagonalHalf) {
+                return when (diag) {
+                    0 -> (1 shl RIGHT) or (1 shl DOWN)
+                    1 -> (1 shl DOWN) or (1 shl LEFT)
+                    2 -> (1 shl LEFT) or (1 shl UP)
+                    else -> (1 shl UP) or (1 shl RIGHT)
+                }
+            }
+            return when (((a + 45) / 90).toInt() % 4) {
                 0 -> 1 shl RIGHT
-                1 -> (1 shl RIGHT) or (1 shl DOWN)
-                2 -> 1 shl DOWN
-                3 -> (1 shl DOWN) or (1 shl LEFT)
-                4 -> 1 shl LEFT
-                5 -> (1 shl LEFT) or (1 shl UP)
-                6 -> 1 shl UP
-                else -> (1 shl UP) or (1 shl RIGHT)
+                1 -> 1 shl DOWN
+                2 -> 1 shl LEFT
+                else -> 1 shl UP
             }
         }
     }
@@ -239,6 +258,29 @@ class TouchControls(
         if (held(LEFT)) canvas.drawRect(dpadX - arm, dpadY - half, dpadX - half, dpadY + half, fill)
         if (held(RIGHT)) canvas.drawRect(dpadX + half, dpadY - half, dpadX + arm, dpadY + half, fill)
         canvas.drawPath(path, stroke)
+        if (diagonals) {
+            // An arrow in each corner between two arms, lit while that
+            // diagonal is held.
+            for ((sx, sy, pair) in listOf(
+                Triple(1, 1, (1 shl RIGHT) or (1 shl DOWN)),
+                Triple(-1, 1, (1 shl LEFT) or (1 shl DOWN)),
+                Triple(-1, -1, (1 shl LEFT) or (1 shl UP)),
+                Triple(1, -1, (1 shl RIGHT) or (1 shl UP)),
+            )) {
+                val k = 0.7071f // 1 / sqrt(2)
+                val tip = 1.55f * u * k
+                val base = 1.15f * u * k
+                val wing = 0.28f * u * k
+                path.reset()
+                path.moveTo(dpadX + sx * tip, dpadY + sy * tip)
+                path.lineTo(dpadX + sx * (base - wing), dpadY + sy * (base + wing))
+                path.lineTo(dpadX + sx * (base + wing), dpadY + sy * (base - wing))
+                path.close()
+                fill.color = if (bits and pair == pair) held else idle
+                canvas.drawPath(path, fill)
+                canvas.drawPath(path, stroke)
+            }
+        }
 
         for (b in face + pause + fastBtn) {
             fill.color = if (held(b.bit)) held else idle
@@ -274,7 +316,10 @@ class TouchControls(
         val reach = if (dpadFinger) dpadR * 2.2f else dpadR * 1.25f
         if (d <= reach) {
             if (d < unit * 0.25f) return 0
-            return dpadBits(Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())))
+            return dpadBits(
+                Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())),
+                if (diagonals) WIDE_DIAGONAL else EVEN_DIAGONAL,
+            )
         }
         if (dpadFinger) return 0
         // Face buttons: the nearest one, with a generous area so a thumb can

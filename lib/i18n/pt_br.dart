@@ -414,6 +414,9 @@ const Map<String, String> ptBR = {
       'Estes botões controlam o DSnes (biblioteca: direcional para mover, A para jogar, B para voltar, Y para detalhes, SELECT para filtrar, START para Configurações). Os jogos leem o controle no RetroArch: para trocar botões dentro de um jogo, abra RetroArch → Menu rápido → Controles → Controles da porta 1 e depois Gerenciar arquivos de remapeamento → Salvar remapeamento do jogo.',
   'controls_help':
       'Aperte os botões do seu console: eles acendem no controle. Toque em um botão do controle para trocar qual botão físico o aciona.',
+  'touch_diagonals': 'Diagonais no direcional',
+  'touch_diagonals_desc':
+      'Só nos controles de toque (sem um controle conectado): setas entre as direções do direcional, e diagonais mais fáceis de acertar, para movimentos rápidos como baixo, baixo-frente, frente em jogos de luta.',
   'controls_help_no_gamepad':
       'Conecte um controle ou um teclado (USB ou Bluetooth) para reatribuir os botões. Os controles de toque na tela não podem ser reatribuídos.',
   'controls_press_for':

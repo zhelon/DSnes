@@ -98,6 +98,7 @@ class LibraryBridge {
     String? phoneLayout,
     bool inlinePanel = false,
     int fastForwardVolume = 100,
+    bool touchDiagonals = true,
   }) =>
       _channel.invokeMethod<String>('playInternal', {
         'uri': g.uri,
@@ -111,5 +112,6 @@ class LibraryBridge {
         'phoneLayout': phoneLayout,
         'inlinePanel': inlinePanel,
         'fastForwardVolume': fastForwardVolume,
+        'touchDiagonals': touchDiagonals,
       });
 }

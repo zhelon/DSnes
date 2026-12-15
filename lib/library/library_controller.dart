@@ -302,6 +302,7 @@ class LibraryController extends GetxController {
         texts: {for (final k in emuMenuKeys) k: k.tr},
         showStats: config.showEmuStats,
         fastForwardVolume: config.fastForwardSound.volume,
+        touchDiagonals: config.touchDiagonals,
         keys: Get.isRegistered<ControlsService>()
             ? Get.find<ControlsService>().mapping.value.androidKeyBits()
             : ControlsMapping.defaults.androidKeyBits(),

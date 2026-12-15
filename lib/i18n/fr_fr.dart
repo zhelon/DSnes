@@ -415,6 +415,9 @@ const Map<String, String> frFR = {
       'Ces boutons contrôlent DSnes (bibliothèque : croix pour se déplacer, A pour jouer, B pour revenir, Y pour les détails, SELECT pour filtrer, START pour les Paramètres). Les jeux lisent la manette dans RetroArch : pour changer les boutons d\'un jeu, ouvrez RetroArch → Menu rapide → Commandes → Commandes du port 1, puis Gérer les fichiers de remappage → Enregistrer le remappage du jeu.',
   'controls_help':
       'Appuyez sur les boutons de votre console : ils s\'allument sur la manette. Touchez un bouton de la manette pour changer le bouton physique qui l\'active.',
+  'touch_diagonals': 'Diagonales de la croix',
+  'touch_diagonals_desc':
+      'Commandes tactiles uniquement (sans manette connectée) : des flèches entre les directions de la croix, et des diagonales plus faciles à toucher, pour les mouvements rapides comme bas, bas-avant, avant dans les jeux de combat.',
   'controls_help_no_gamepad':
       'Connectez une manette ou un clavier (USB ou Bluetooth) pour réattribuer les boutons. Les commandes tactiles à l\'écran ne se réattribuent pas.',
   'controls_press_for':
