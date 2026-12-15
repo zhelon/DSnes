@@ -369,9 +369,15 @@ class SceneRule {
     this.all = const [],
     this.max,
     this.atMost,
+    this.holdMs = 0,
   });
 
   final String? watch;
+
+  /// How long (ms) the panel stays after the rule stops holding, for games
+  /// whose flag drops for a moment inside a level (Aladdin while a lost life
+  /// restarts). 0: it goes at once. Top-level rule only.
+  final int holdMs;
   final List<int> levelValues;
   final List<int> menuValues;
   final List<SceneRule> all;
@@ -410,6 +416,7 @@ class SceneRule {
     menuValues: _ints(j['menuValues']),
     max: _parseInt(j['max']),
     atMost: j['atMost'] as String?,
+    holdMs: (j['holdMs'] as num?)?.toInt() ?? 0,
     all: j['all'] is List
         ? [
             for (final e in j['all'] as List)
@@ -420,6 +427,27 @@ class SceneRule {
 
   static List<int> _ints(Object? v) =>
       v is List ? v.map(_parseInt).whereType<int>().toList() : const [];
+}
+
+/// [SceneRule.holdMs] over time: true while the rule holds and for
+/// [holdMs] after it last held, else what the rule says.
+class SceneHold {
+  SceneHold(this.holdMs);
+
+  final int holdMs;
+  DateTime? _lastIn;
+
+  bool? apply(bool? raw, DateTime now) {
+    if (raw == true) {
+      _lastIn = now;
+      return true;
+    }
+    final last = _lastIn;
+    if (holdMs > 0 && last != null && now.difference(last).inMilliseconds < holdMs) {
+      return true;
+    }
+    return raw;
+  }
 }
 
 int? _parseInt(Object? v) {

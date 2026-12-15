@@ -43,6 +43,19 @@ class ProfileEngine extends GetxService {
 
   bool get connected => version.value != null;
 
+  SceneHold? _hold;
+
+  /// Whether a level is played now, for the active profile's scene rule,
+  /// kept for its `holdMs` after it stops holding (see [SceneHold]). Null
+  /// without a profile, a scene rule or the values it needs.
+  bool? inLevel() {
+    final p = profile.value;
+    final scene = p?.scene;
+    if (p == null || scene == null) return null;
+    final hold = _hold ??= SceneHold(scene.holdMs);
+    return hold.apply(p.inLevel(values), DateTime.now());
+  }
+
   /// Current backend, for DEV tools that read on demand (RAM search).
   /// Reads are serialized inside the source, so this is safe to share.
   MemorySource? get source => _source;
@@ -126,6 +139,7 @@ class ProfileEngine extends GetxService {
       final p = registry.match(s);
       if (p?.id != profile.value?.id) {
         profile.value = p;
+        _hold = null;
         values.assignAll(p?.emptyValues ?? const {});
       }
     }

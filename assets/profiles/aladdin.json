@@ -12,16 +12,11 @@
     "_todo": "crc32 of the USA dump; check that the name does not catch other Aladdin games (Genesis, Game Boy) if those ever share a library."
   },
   "scene": {
-    "_comment": "Panel while a level is played: $0821 and $08DB both 01h (measured on the AYN Thor in every level; 00h on the title, password screen and cutscenes). $0017 looked right in level 1 but drops to 00h further into it.",
+    "_comment": "Panel while a level is played: $0821 = 01h (measured on the AYN Thor in every level, also paused and while hit; 00h on the title, password screen and cutscenes). $0017 looked right in level 1 but drops to 00h further into it; $08DB, 01h in every RAM dump of a level, holds the player's state and changes when Aladdin is hit. When a life is lost $0821 is 00h for about 1.2 s while the level restarts (measured), so the panel stays for 3 s (holdMs) instead of flashing the cover.",
+    "holdMs": 3000,
     "all": [
       {
         "watch": "in_level",
-        "levelValues": [
-          "1"
-        ]
-      },
-      {
-        "watch": "in_level_2",
         "levelValues": [
           "1"
         ]
@@ -46,12 +41,6 @@
       "address": "0x7E0821",
       "decoder": "u8",
       "source": "Found with a RAM search on an AYN Thor (built-in emulator, USA ROM, 2026-12-14) and accepted by the maintainer without a published note: 01h while a level is played in all seven levels and the bonus carpet ride (entered with the level passwords), also paused; 00h at power-on, on the intro, the title, the password screen and every cutscene between levels; 00h for about a second on the black screen after losing a life."
-    },
-    {
-      "id": "in_level_2",
-      "address": "0x7E08DB",
-      "decoder": "u8",
-      "source": "Found with a RAM search on an AYN Thor (built-in emulator, USA ROM, 2026-12-14) and accepted by the maintainer without a published note: 01h while a level is played in all seven levels and the bonus carpet ride (entered with the level passwords), also paused; 00h at power-on, on the intro, the title, the password screen and every cutscene between levels; 00h for about a second on the black screen after losing a life. Same as $0821 in every dump; both are required, to be safe."
     },
     {
       "id": "chapter",
@@ -105,7 +94,7 @@
         "286F"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]
@@ -121,7 +110,7 @@
         "2C70"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]
@@ -137,7 +126,7 @@
         "2C7A"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]
@@ -155,7 +144,7 @@
         "2C75"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]
@@ -173,7 +162,7 @@
         "2877"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]
@@ -189,7 +178,7 @@
         "2015"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]
@@ -205,7 +194,7 @@
         "2016"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]
@@ -221,7 +210,7 @@
         "2017"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]
@@ -237,7 +226,7 @@
         "2018"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]
@@ -253,7 +242,7 @@
         "2019"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]
@@ -269,7 +258,7 @@
         "201A"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]
@@ -285,7 +274,7 @@
         "201B"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]
@@ -301,7 +290,7 @@
         "201C"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]
@@ -317,7 +306,7 @@
         "201D"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]
@@ -333,7 +322,7 @@
         "201E"
       ],
       "when": {
-        "watch": "in_level_2",
+        "watch": "in_level",
         "values": [
           "1"
         ]

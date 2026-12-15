@@ -41,7 +41,7 @@ class BottomPage extends GetView<ProfileEngine> {
           final Widget body;
           if (tab == BottomTab.achievements && ra.enabled) {
             body = const AchievementsView();
-          } else if (p == null || (p.scene != null && p.inLevel(values) != true)) {
+          } else if (p == null || (p.scene != null && controller.inLevel() != true)) {
             // Profiles without a scene rule (no sourced "no save loaded"
             // check yet) always show their panel.
             body = cover;

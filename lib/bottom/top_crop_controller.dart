@@ -47,7 +47,7 @@ class TopCropController extends GetxService {
     final p = e.profile.value;
     final c = p?.topCrop;
     if (p == null || c == null || !enabled) return null;
-    final on = c.scene != null ? c.scene!.inLevel(e.values) : p.inLevel(e.values);
+    final on = c.scene != null ? c.scene!.inLevel(e.values) : e.inLevel();
     if (on != true) return null;
     return c;
   }

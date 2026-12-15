@@ -1,6 +1,7 @@
 import 'package:dsnes/core/memory/retroarch_protocol.dart';
 import 'package:dsnes/i18n/app_translations.dart';
 import 'package:dsnes/profiles/dkc2/dkc2_levels.dart';
+import 'package:dsnes/profiles/game_profile.dart';
 import 'package:dsnes/profiles/profile_registry.dart';
 import 'package:dsnes/ui/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +13,7 @@ CoreStatus playing(String name) =>
 
 /// Addresses with no public source, filled in from a measurement on the
 /// AYN Thor with the maintainer's approval (see each watch's source).
-const _measuredOnly = {'smrpg.battle_fp', 'smrpg.party_status', 'aladdin.in_level', 'aladdin.in_level_2'};
+const _measuredOnly = {'smrpg.battle_fp', 'smrpg.party_status', 'aladdin.in_level'};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -110,11 +111,30 @@ void main() {
 
   test('Aladdin: panel only in a level, HUD hidden on the top screen', () {
     final p = registry.profiles.firstWhere((p) => p.id == 'aladdin');
-    expect(p.inLevel({'in_level': 1, 'in_level_2': 1}), isTrue);
-    expect(p.inLevel({'in_level': 0, 'in_level_2': 1}), isFalse);
-    expect(p.inLevel({'in_level': 1, 'in_level_2': 0}), isFalse);
+    expect(p.inLevel({'in_level': 1}), isTrue);
+    expect(p.inLevel({'in_level': 0}), isFalse);
+    // $08DB changes when Aladdin is hit: not part of the rule.
+    expect(p.inLevel({'in_level': 1, 'hp': 2}), isTrue);
+    // A lost life drops the flag for about a second: the panel stays.
+    expect(p.scene!.holdMs, 3000);
     final c = p.topCrop!;
     expect((c.y, c.h, c.hideBg, c.hideBgModes, c.cleanLines), (0, 224, 3, 2, 40));
+  });
+
+  test('SceneHold keeps a level for holdMs after the rule stops holding', () {
+    final t0 = DateTime(2026);
+    DateTime at(int ms) => t0.add(Duration(milliseconds: ms));
+    final hold = SceneHold(3000);
+    expect(hold.apply(null, at(0)), isNull);
+    expect(hold.apply(false, at(0)), isFalse);
+    expect(hold.apply(true, at(100)), isTrue);
+    expect(hold.apply(false, at(1300)), isTrue);
+    expect(hold.apply(null, at(3000)), isTrue);
+    expect(hold.apply(false, at(3100)), isFalse);
+    expect(hold.apply(true, at(3200)), isTrue);
+    expect(SceneHold(0).apply(false, at(0)), isFalse);
+    final none = SceneHold(0)..apply(true, at(0));
+    expect(none.apply(false, at(1)), isFalse);
   });
 
   test('DKC1 has no DK Coin', () {
