@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/memory/memory_source.dart';
+import 'aladdin/aladdin_panel.dart';
 import 'btdd/btdd_panel.dart';
 import 'castlevania4/cv4_panel.dart';
 import 'dkc1/dkc1_panel.dart';
@@ -34,6 +35,7 @@ class ProfileRegistry {
     'assets/profiles/smrpg.json',
     'assets/profiles/castlevania4.json',
     'assets/profiles/btdd.json',
+    'assets/profiles/aladdin.json',
   ];
 
   static final Map<String, ProfileWidgetBuilder> _widgets = {
@@ -46,6 +48,7 @@ class ProfileRegistry {
     'smrpg': (p, v) => SmrpgPanel(profile: p, values: v),
     'castlevania4': (p, v) => Cv4Panel(profile: p, values: v),
     'btdd': (p, v) => BtddPanel(profile: p, values: v),
+    'aladdin': (p, v) => AladdinPanel(profile: p, values: v),
   };
 
   final List<GameProfile> profiles;

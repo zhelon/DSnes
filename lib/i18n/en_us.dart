@@ -569,4 +569,9 @@ const Map<String, String> enUS = {
   'btdd_lives': "Lives",
   'btdd_score': "Score",
   'btdd_player': "Player @n",
+  'aladdin_level': "Level",
+  'aladdin_lives': "Lives",
+  'aladdin_health': "Health",
+  'aladdin_apples': "Apples",
+  'aladdin_gems': "Gems",
 };

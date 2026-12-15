@@ -1,0 +1,52 @@
+{
+  "id": "aladdin",
+  "title": "Aladdin",
+  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM; the RetroAchievements code notes give WRAM offsets, add 7E0000h). Source: the RetroAchievements code notes of the SNES set (game 379). Values checked on the USA ROM with the built-in emulator by writing them to WRAM and reading the game's HUD, and with the level passwords. Not used yet, as nothing confirmed them: the stage within a chapter (0x35D), the rubies (0x375, 0x376) and the in-game flag (0x36F, 0 while playing level 3).",
+  "detect": {
+    "systems": [],
+    "crc32": [],
+    "nameContains": [
+      "Aladdin"
+    ],
+    "nameExcludes": [],
+    "_todo": "crc32 of the USA dump; check that the name does not catch other Aladdin games (Genesis, Game Boy) if those ever share a library."
+  },
+  "watch": [
+    {
+      "id": "chapter",
+      "address": "0x7E035C",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=379 (RetroAchievements code notes, game 379, Aladdin SNES; WRAM offset 0x00035c: \"fase / chapter\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (USA ROM): 0 in the first level (Agrabah), 2 after the level 3 password (Escape from the Cave of Wonders); the panel shows it plus one."
+    },
+    {
+      "id": "lives",
+      "address": "0x7E0364",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=379 (RetroAchievements code notes, game 379, Aladdin SNES; WRAM offset 0x000364: \"Extra Lives\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (USA ROM): binary, not BCD; the HUD shows one less (3 at the start, HUD 2; 5 showed 4) and stops at 9."
+    },
+    {
+      "id": "hp_max",
+      "address": "0x7E0365",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=379 (RetroAchievements code notes, game 379, Aladdin SNES; WRAM offset 0x000365: \"coracao quantidade/ Maximum Hp\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (USA ROM): 3 hearts in the first level, 5 in level 3; the HUD draws that many hearts."
+    },
+    {
+      "id": "hp",
+      "address": "0x7E0367",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=379 (RetroAchievements code notes, game 379, Aladdin SNES; WRAM offset 0x000367: \"coracao energia1/ Current HP\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (USA ROM): hearts filled on the HUD: writing 1, 2 and 4 showed 1, 2 and 4 red hearts. 0x366 is a copy the game rewrites from it."
+    },
+    {
+      "id": "apples",
+      "address": "0x7E0369",
+      "decoder": "bcd",
+      "source": "https://retroachievements.org/codenotes.php?g=379 (RetroAchievements code notes, game 379, Aladdin SNES; WRAM offset 0x000369: \"maca1/Apples\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (USA ROM): BCD: 10h at the start shows 10, writing 25h showed 25, throwing an apple made it 09. 0x368 is a copy the game rewrites from it (writing 0x368 alone was undone)."
+    },
+    {
+      "id": "gems",
+      "address": "0x7E036B",
+      "decoder": "bcd",
+      "source": "https://retroachievements.org/codenotes.php?g=379 (RetroAchievements code notes, game 379, Aladdin SNES; WRAM offset 0x00036b: \"diamantes1\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (USA ROM): BCD: writing 07h showed 07 on the HUD. 0x36A is a copy the game rewrites from it."
+    }
+  ]
+}

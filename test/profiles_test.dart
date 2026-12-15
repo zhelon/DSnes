@@ -158,6 +158,8 @@ void main() {
       'Battletoads in Battlemaniacs (USA)': null,
       'Super Castlevania IV (Europe)': null,
       'Castlevania - Dracula X (USA)': null,
+      'Aladdin (USA)': 'aladdin',
+      'Aladdin (Europe)': 'aladdin',
     };
     cases.forEach((name, id) {
       test(name, () => expect(registry.match(playing(name))?.id, id));
@@ -171,7 +173,7 @@ void main() {
   });
 
   group('panels render without overflow (bottom screen, all languages)', () {
-    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid', 'smk', 'smrpg', 'castlevania4', 'btdd']) {
+    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid', 'smk', 'smrpg', 'castlevania4', 'btdd', 'aladdin']) {
       for (final locale in AppLocales.supported) {
         testWidgets('$p ${AppLocales.tagOf(locale)}', (tester) async {
           // 1080x1240 px at 1.5x (the emulator's overlay display density).
