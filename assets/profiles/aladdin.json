@@ -13,6 +13,13 @@
   },
   "watch": [
     {
+      "id": "in_stage",
+      "address": "TODO",
+      "decoder": "u8",
+      "todo": "Candidate $7E0017, found with a RAM search on an AYN Thor (built-in emulator, USA ROM, 2026-12-14): 00h at power-on, on the intro, the title, the password screen and the cutscene before level 3; 01h from the moment a level starts (levels 1 and 3), also while paused; back to 00h for about a second on the black screen after losing a life. Needs a published source before use.",
+      "source": "https://retroachievements.org/codenotes.php?g=379 (RetroAchievements code notes, game 379: look for a note on WRAM 0x0017 or another game-state flag)"
+    },
+    {
       "id": "chapter",
       "address": "0x7E035C",
       "decoder": "u8",

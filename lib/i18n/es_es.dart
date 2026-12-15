@@ -571,6 +571,7 @@ const Map<String, String> esES = {
   'btdd_lives': "Vidas",
   'btdd_score': "Puntaje",
   'btdd_player': "Jugador @n",
+  'aladdin_waiting': "Los datos del nivel aparecen cuando empieza un nivel.",
   'aladdin_level': "Nivel",
   'aladdin_lives': "Vidas",
   'aladdin_health': "Salud",

@@ -23,6 +23,20 @@ class AladdinPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    // Outside a level (title, password, cutscenes) the counters mean
+    // nothing yet. Unknown (address pending): show them.
+    if (values['in_stage'] == 0) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'aladdin_waiting'.tr,
+            textAlign: TextAlign.center,
+            style: t.titleMedium?.copyWith(color: Snes.muted),
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
       child: Column(
