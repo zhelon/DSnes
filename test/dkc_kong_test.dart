@@ -1,4 +1,5 @@
 import 'package:dsnes/profiles/common/dkc_game.dart';
+import 'package:dsnes/profiles/common/dkc_progress.dart';
 import 'package:dsnes/profiles/dkc1/dkc1_panel.dart';
 import 'package:dsnes/profiles/dkc2/dkc2_panel.dart';
 import 'package:dsnes/profiles/dkc3/dkc3_panel.dart';
@@ -31,5 +32,13 @@ void main() {
     expect(const Dkc2Game().inLevel({'nmi_pointer': 0x8CE9}), isFalse);
     expect(const Dkc2Game().inLevel({'nmi_pointer': 0x1234}), isTrue);
     expect(const Dkc2Game().inLevel({}), isNull);
+  });
+
+  test('recorded KONG letters only for levels the loaded save has not lost', () {
+    // Taken in a run that was never saved: the save reloads the level uncleared.
+    expect(const DkcLevelInfo(name: 'Pirate Panic', cleared: false, kong: 0x0F).savedKong, isNull);
+    expect(const DkcLevelInfo(name: 'Pirate Panic', cleared: true, kong: 0x0F).savedKong, 0x0F);
+    // Flags not read yet: keep the record.
+    expect(const DkcLevelInfo(name: 'Pirate Panic', kong: 0x05).savedKong, 0x05);
   });
 }

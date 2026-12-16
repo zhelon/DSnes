@@ -26,6 +26,11 @@ class DkcLevelInfo {
   /// G 0x8); null when the level was never played with DSnes watching.
   final int? kong;
   final bool? cleared;
+
+  /// [kong] as the loaded save knows it: the record is shown only when the
+  /// level is not known to be uncleared, because a run that took the letters
+  /// and was never saved (game reset, save reloaded) leaves it uncleared.
+  int? get savedKong => cleared == false ? null : kong;
   final bool hasDkCoin;
   final bool? dkCoin;
   final List<bool?> bonus;
@@ -214,7 +219,7 @@ class _WorldRow extends StatelessWidget {
     final bonusDone = levels.fold<int>(0, (a, l) => a + l.bonusDone);
     final known = levels.any((p) => p.cleared != null);
     final kongLevels = levels.where((l) => l.hasKong).toList();
-    final kongAll = kongLevels.where((l) => l.kong == 0x0F).length;
+    final kongAll = kongLevels.where((l) => l.savedKong == 0x0F).length;
     final done = known && cleared == levels.length;
     return Container(
       decoration: Snes.panel(
@@ -287,7 +292,7 @@ class _LevelLine extends StatelessWidget {
           ),
           SizedBox(
             width: _kongWidth,
-            child: level.hasKong ? _KongMini(p.kong) : null,
+            child: level.hasKong ? _KongMini(p.savedKong) : null,
           ),
           if (dkCoinSlot) ...[
             const SizedBox(width: 10),
