@@ -7,7 +7,10 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(dsnes_emu C CXX)
 
-set(BSNES ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../third_party/bsnes)
+# Core: bsnes (libretro fork) or bsnes-hd (DerKoun's fork, GPLv3, adds HD
+# Mode 7 and widescreen). Same source layout and libretro API.
+set(DSNES_CORE "bsnes-hd" CACHE STRING "bsnes or bsnes-hd")
+set(BSNES ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../third_party/${DSNES_CORE})
 
 set(BSNES_SOURCES
   ${BSNES}/bsnes/target-libretro/libretro.cpp
@@ -54,7 +57,8 @@ set(BSNES_SOURCES
 add_library(bsnes STATIC ${BSNES_SOURCES} wram.cpp top_clean.cpp bg_tiles.cpp)
 target_include_directories(bsnes PUBLIC ${BSNES} ${BSNES}/bsnes)
 target_compile_definitions(bsnes PUBLIC
-  __LIBRETRO__ GB_INTERNAL DISABLE_DEBUGGER PLATFORM_ANDROID)
+  __LIBRETRO__ GB_INTERNAL DISABLE_DEBUGGER PLATFORM_ANDROID
+  $<$<STREQUAL:${DSNES_CORE},bsnes-hd>:DSNES_BSNES_HD>)
 target_compile_options(bsnes PRIVATE -O3 -fomit-frame-pointer -ffast-math -w
   $<$<COMPILE_LANGUAGE:CXX>:-std=c++17 -fexceptions -frtti>)
 

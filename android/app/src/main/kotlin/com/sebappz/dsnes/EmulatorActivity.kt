@@ -105,7 +105,12 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             System.loadLibrary("dsnes_emu")
         }
 
-        @JvmStatic private external fun nativeStart(rom: String, saveDir: String, systemDir: String): Boolean
+        @JvmStatic private external fun nativeStart(
+            rom: String, saveDir: String, systemDir: String, widescreen: Boolean,
+        ): Boolean
+
+        /** Prototype: widescreen (bsnes-hd, Mode 7 lines 16:9) only for Super Mario Kart. */
+        private val widescreenGames = Regex("super mario kart", RegexOption.IGNORE_CASE)
         @JvmStatic private external fun nativeStop()
         @JvmStatic private external fun nativePause(paused: Boolean)
         @JvmStatic private external fun nativeSetSurface(surface: android.view.Surface?)
@@ -128,6 +133,10 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var stats: TextView
     private lateinit var menu: EmulatorMenu
     private var keyBits = 0
+
+    /** Width of the core's frames in base pixels: 256, more with widescreen. */
+    private var frameBaseW = 256
+    private var root: ViewGroup? = null
 
     /** On-screen controller, shown while no gamepad is connected. */
     private lateinit var touch: TouchControls
@@ -195,11 +204,21 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                     finish()
                     return
                 }
-                1 -> stats.text = String.format(
-                    Locale.ROOT, "%.1f fps  ·  %.2f ms  ·  %dx%d  ·  %s",
-                    s[1], s[2], s[3].toInt(), s[4].toInt(),
-                    if (s[5] > 0f) "♪ ${s[6].toInt()}" else "♪ ✕",
-                )
+                1 -> {
+                    stats.text = String.format(
+                        Locale.ROOT, "%.1f fps  ·  %.2f ms  ·  %dx%d  ·  %s",
+                        s[1], s[2], s[3].toInt(), s[4].toInt(),
+                        if (s[5] > 0f) "♪ ${s[6].toInt()}" else "♪ ✕",
+                    )
+                    // Widescreen frames (256 + 2 * extra, never 512 hires):
+                    // lay the picture out wider.
+                    val fw = s[3].toInt()
+                    val base = if (fw in 257..511) fw else 256
+                    if (base != frameBaseW) {
+                        frameBaseW = base
+                        root?.requestLayout()
+                    }
+                }
             }
             main.postDelayed(this, 500)
         }
@@ -250,29 +269,40 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 val gameTop = regions?.gameTop ?: 0
                 val h = regions?.let { it.gameBottom - it.gameTop } ?: fullH
                 val lines = EmuNative.cropLines.takeIf { it in 1..223 } ?: 224
+                // The whole picture is 4:3, wider with widescreen frames.
+                val aspect = 4f / 3f * frameBaseW / 256f
                 var sw: Int
                 var sh: Int
                 if (lines < 224 && !EmuNative.cropFill) {
                     // Cropped, same scale as the whole picture: only the HUD
                     // band goes, the game is not stretched, and it is centered.
                     sw = w
-                    sh = w * 3 / 4
+                    sh = (w / aspect).toInt()
                     if (sh > h) {
                         sh = h
-                        sw = h * 4 / 3
+                        sw = (h * aspect).toInt()
                     }
                     sh = sh * lines / 224
+                } else if (lines < 224) {
+                    // Cropped to fill the height (SMK's race view): narrower
+                    // than 4:3 (6/7 of its width, about square pixels), so
+                    // the wide strip does not look stretched. A widescreen
+                    // strip keeps those pixels and fills the width instead
+                    // when it would not fit.
+                    val stripAspect = 4f / 3f * 6f / 7f * 224f / 256f * frameBaseW / lines
+                    sh = h
+                    sw = (h * stripAspect).toInt()
+                    if (sw > w) {
+                        sw = w
+                        sh = (w / stripAspect).toInt()
+                    }
                 } else {
                     sw = w
-                    sh = w * 3 * lines / (4 * 224)
+                    sh = (w / aspect).toInt()
                     if (sh > h) {
                         sh = h
-                        sw = h * 4 * 224 / (3 * lines)
+                        sw = (h * aspect).toInt()
                     }
-                    // Cropped to fill the height (SMK's race view): narrower
-                    // than 4:3, between it and square pixels, so the wide
-                    // strip does not look stretched.
-                    if (lines < 224) sw = sw * 6 / 7
                 }
                 val x = (w - sw) / 2
                 val y = gameTop + (h - sh) / 2
@@ -292,6 +322,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         }
         root.setBackgroundColor(Color.BLACK)
         EmuNative.cropLines = 0
+        this.root = root
         EmuNative.onCropChanged = { root.requestLayout() }
         root.addView(surface, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(stats, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
@@ -347,10 +378,11 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         statesDir = File(filesDir, "emu/states").apply { mkdirs() }
         val saves = File(filesDir, "emu/saves").apply { mkdirs() }
         val system = File(filesDir, "emu/system").apply { mkdirs() }
-        if (!nativeStart(rom, saves.absolutePath, system.absolutePath)) {
+        val widescreen = widescreenGames.containsMatchIn(EmuNative.gameName ?: "")
+        if (!nativeStart(rom, saves.absolutePath, system.absolutePath, widescreen)) {
             // A previous session is still shutting down.
             nativeStop()
-            nativeStart(rom, saves.absolutePath, system.absolutePath)
+            nativeStart(rom, saves.absolutePath, system.absolutePath, widescreen)
         }
         main.post(statsTick)
     }

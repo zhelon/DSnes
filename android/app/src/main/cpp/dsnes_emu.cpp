@@ -50,6 +50,12 @@ namespace {
 std::string g_saveDir;
 std::string g_systemDir;
 std::map<std::string, std::string> g_variables;  // core option defaults
+// Widescreen (bsnes-hd only, prototype): Mode 7 lines drawn 16:9. Set by
+// nativeStart for the game about to load.
+bool g_widescreen = false;
+// Extra base columns on each side of the 256 in the core's frames (0 without
+// widescreen), so frame reads stay in 256-wide SNES coordinates.
+std::atomic<int> g_wsExtra{0};
 
 std::atomic<uint32_t> g_buttons{0};  // bit = RETRO_DEVICE_ID_JOYPAD_*
 std::atomic<bool> g_running{false};
@@ -293,6 +299,30 @@ bool environment(unsigned cmd, void* data) {
         if (bar != std::string::npos) value = value.substr(0, bar);
         g_variables[v->key] = value;
       }
+#ifdef DSNES_BSNES_HD
+      // bsnes-hd defaults to HD Mode 7 at 2x with widescreen. Keep the
+      // original picture (base resolution, no widescreen) unless the game
+      // asks for widescreen: then 1x, so frames stay 224 lines high and only
+      // grow wider, 16:9 with the SNES's 8:7 pixels.
+      g_variables["bsnes_mode7_scale"] = g_widescreen ? "1x" : "disable";
+      g_variables["bsnes_mode7_widescreen"] = g_widescreen ? "16:9" : "none";
+      // "Mode 7" only widens the other layers when bsnes-hd has found the
+      // scene's Mode 7 line groups, which it does at HD scales (2x+) only: at
+      // 1x every non-Mode 7 layer stays 4:3 (SMK's sky with black sides).
+      // "all" lets each layer's own rule decide. SMK: the sky is mode 0 with
+      // its HUD (time) on BG2, which stays 4:3.
+      g_variables["bsnes_mode7_wsMode"] = g_widescreen ? "all" : "Mode 7";
+      if (g_widescreen) g_variables["bsnes_mode7_wsbg2"] = "off";
+      g_variables["bsnes_video_aspectcorrection"] = "ON";
+      // bsnes-hd's "off" crops 12 lines (216 left, from line 12); "ON" keeps
+      // bsnes's 224 lines from line 8, the coordinates of every profile's
+      // crop and picture regions.
+      g_variables["bsnes_ppu_show_overscan"] = "ON";
+      // No HD smoothing of each line's colors with its neighbours (bsnes has
+      // none): it bleeds SMK's red edge lines into the race view.
+      g_variables["bsnes_mode7_bgGrad"] = "0";
+      g_variables["bsnes_mode7_windRad"] = "0";
+#endif
       return true;
     }
     case RETRO_ENVIRONMENT_GET_VARIABLE: {
@@ -309,6 +339,7 @@ bool environment(unsigned cmd, void* data) {
       *static_cast<bool*>(data) = false;
       return true;
     case RETRO_ENVIRONMENT_SET_GEOMETRY:
+    case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:
       return true;
     default:
       return false;
@@ -349,10 +380,17 @@ void convertRow(const uint8_t* row, uint32_t* dst, unsigned width) {
   }
 }
 
+extern "C" void dsnes_mode7_edges(bool patch);  // top_clean.cpp
+
 void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitch) {
   if (!data || g_skipOutput) return;  // duplicate or fast-forward frame: keep the last one
   g_frameW = (int)width;
   g_frameH = (int)height;
+  // Widescreen frames are 256 + 2 * extra wide at 1x (never hires).
+  g_wsExtra = g_widescreen && width > 256 && width < 512 ? (int)(width - 256) / 2 : 0;
+  // Redraw the edges of Mode 7 areas without bsnes-hd's interpolation
+  // artefacts (kept patched through the HUD redraw below, then restored).
+  if (g_widescreen) dsnes_mode7_edges(true);
 
   // The whole game picture, HUD included, for the bottom screen's regions.
   {
@@ -384,6 +422,8 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
                       g_cleanObjName.load(), anyTile ? tiles : nullptr, g_cleanMathOff.load());
     }
   }
+
+  if (g_widescreen) dsnes_mode7_edges(false);
 
   std::lock_guard<std::mutex> lock(g_windowMutex);
   if (!g_window) return;
@@ -546,7 +586,8 @@ extern "C" {
 
 JNIEXPORT jboolean JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeStart(JNIEnv* env, jclass, jstring rom,
-                                                    jstring saveDir, jstring systemDir) {
+                                                    jstring saveDir, jstring systemDir,
+                                                    jboolean widescreen) {
   if (g_running || g_thread.joinable()) return JNI_FALSE;
   g_cropY = 0;
   g_cropH = 0;
@@ -560,6 +601,8 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeStart(JNIEnv* env, jclass, jstring
   g_saveDir = str(saveDir);
   g_systemDir = str(systemDir);
   g_variables.clear();
+  g_widescreen = widescreen == JNI_TRUE;
+  g_wsExtra = 0;
   g_state = 0;
   g_fps = 0;
   g_coreMs = 0;
@@ -712,8 +755,10 @@ Java_com_sebappz_dsnes_EmuNative_nativeReadFrame(JNIEnv* env, jclass, jint x, ji
   if (g_state.load() != 1 || w <= 0 || h <= 0 || x < 0 || y < 0) return nullptr;
   std::lock_guard<std::mutex> lock(g_frameMutex);
   if (g_frame.empty()) return nullptr;
-  int sx = g_frameBufW >= 512 ? 2 : 1;
+  int extra = g_wsExtra.load();
+  int sx = extra == 0 && g_frameBufW >= 512 ? 2 : 1;
   int sy = g_frameBufH >= 448 ? 2 : 1;
+  x += extra;  // 256-wide coordinates, centred in a widescreen frame
   int baseW = g_frameBufW / sx, baseH = g_frameBufH / sy;
   if (x + w > baseW || y + h > baseH) return nullptr;
   std::vector<uint32_t> out((size_t)w * h);

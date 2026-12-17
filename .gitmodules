@@ -1,3 +1,6 @@
 [submodule "third_party/bsnes"]
 	path = third_party/bsnes
 	url = https://github.com/libretro/bsnes
+[submodule "third_party/bsnes-hd"]
+	path = third_party/bsnes-hd
+	url = https://github.com/DerKoun/bsnes-hd.git
