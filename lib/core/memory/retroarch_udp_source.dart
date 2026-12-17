@@ -127,9 +127,12 @@ class RetroArchUdpSource implements MemorySource {
     if (_mode == _ReadMode.coreMemory) {
       final r = await _readWith('READ_CORE_MEMORY', address, length);
       if (r != null && r.isOk) return r.bytes;
-      // A core without a memory map answers -1 here; READ_CORE_RAM (the
-      // achievements address space) may still work for WRAM.
-      final noMap = r?.error?.contains('memory map') ?? false;
+      // A core without a memory map answers -1 here, and so does one whose
+      // map leaves WRAM out (Snes9x with an SA-1 game such as SMRPG: "no
+      // descriptor for address"); READ_CORE_RAM (the achievements address
+      // space) may still work for WRAM.
+      final error = r?.error ?? '';
+      final noMap = error.contains('memory map') || error.contains('descriptor');
       if (noMap && _inWram(address, length)) {
         _mode = _ReadMode.coreRam;
       } else {
