@@ -306,13 +306,16 @@ bool environment(unsigned cmd, void* data) {
       // grow wider, 16:9 with the SNES's 8:7 pixels.
       g_variables["bsnes_mode7_scale"] = g_widescreen ? "1x" : "disable";
       g_variables["bsnes_mode7_widescreen"] = g_widescreen ? "16:9" : "none";
-      // "Mode 7" only widens the other layers when bsnes-hd has found the
-      // scene's Mode 7 line groups, which it does at HD scales (2x+) only: at
-      // 1x every non-Mode 7 layer stays 4:3 (SMK's sky with black sides).
-      // "all" lets each layer's own rule decide. SMK: the sky is mode 0 with
-      // its HUD (time) on BG2, which stays 4:3.
-      g_variables["bsnes_mode7_wsMode"] = g_widescreen ? "all" : "Mode 7";
-      if (g_widescreen) g_variables["bsnes_mode7_wsbg2"] = "off";
+      // "Mode 7": only scenes with Mode 7 lines are widescreen (SMK's races,
+      // not its menus); see dsnes_mode7_scene.
+      g_variables["bsnes_mode7_wsMode"] = "Mode 7";
+      if (g_widescreen) {
+        // SMK: the sky is mode 0 with its HUD (time) on BG2, which stays 4:3.
+        g_variables["bsnes_mode7_wsbg2"] = "off";
+        // No perspective correction: it reads the Mode 7 line groups, which
+        // dsnes_mode7_scene fakes (see videoRefresh).
+        g_variables["bsnes_mode7_perspective"] = "off";
+      }
       g_variables["bsnes_video_aspectcorrection"] = "ON";
       // bsnes-hd's "off" crops 12 lines (216 left, from line 12); "ON" keeps
       // bsnes's 224 lines from line 8, the coordinates of every profile's
@@ -381,6 +384,7 @@ void convertRow(const uint8_t* row, uint32_t* dst, unsigned width) {
 }
 
 extern "C" void dsnes_mode7_edges(bool patch);  // top_clean.cpp
+extern "C" void dsnes_mode7_scene();  // top_clean.cpp
 
 void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitch) {
   if (!data || g_skipOutput) return;  // duplicate or fast-forward frame: keep the last one
@@ -390,7 +394,10 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
   g_wsExtra = g_widescreen && width > 256 && width < 512 ? (int)(width - 256) / 2 : 0;
   // Redraw the edges of Mode 7 areas without bsnes-hd's interpolation
   // artefacts (kept patched through the HUD redraw below, then restored).
-  if (g_widescreen) dsnes_mode7_edges(true);
+  if (g_widescreen) {
+    dsnes_mode7_scene();
+    dsnes_mode7_edges(true);
+  }
 
   // The whole game picture, HUD included, for the bottom screen's regions.
   {

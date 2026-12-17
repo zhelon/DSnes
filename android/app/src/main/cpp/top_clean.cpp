@@ -96,3 +96,19 @@ extern "C" void dsnes_mode7_edges(bool patch) {
   }
   for (int i = 0; i < edgeCount; ++i) ppufast.lines[edges[i]].render(0);
 }
+
+// bsnes-hd's "Mode 7" widescreen mode widens a scene only when it has Mode 7
+// line groups, but it finds them at HD scales (2x+) only: at 1x every scene
+// counts as one without Mode 7, so only Mode 7 lines get wider (SMK: the
+// sky above the track stays 4:3). Called once a frame: tells bsnes-hd
+// whether the frame just drawn had Mode 7 lines, for the next one (the scene
+// changes over many frames, one frame late is not seen).
+extern "C" void dsnes_mode7_scene() {
+  bool any = false;
+  for (int y = 1; y <= 239 && !any; ++y) {
+    auto& io = ppufast.lines[y].io;
+    any = ppufast.lines[y].y == (uint)y && io.bg1.tileMode == PPUfast::TileMode::Mode7 &&
+          !io.displayDisable && (io.bg1.aboveEnable || io.bg1.belowEnable);
+  }
+  ppufast.mode7LineGroups.count = any ? 1 : 0;
+}
