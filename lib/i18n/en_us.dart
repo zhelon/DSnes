@@ -363,6 +363,7 @@ const Map<String, String> enUS = {
   'ra_waiting_game': 'Start a game in RetroArch to see its achievements.',
   'ra_no_game':
       'This game has no RetroAchievements set, or its name was not recognised.',
+  'ra_in_app_no_unlock': "DSnes' emulator doesn't unlock achievements yet: play this game in RetroArch to earn them.",
   'ra_no_achievements': 'This game has no achievements yet.',
   'ra_progress': '@earned / @total achievements · @points / @max points',
   'ra_missable': 'Missable',

@@ -366,6 +366,7 @@ const Map<String, String> frFR = {
   'ra_waiting_game': 'Lancez un jeu dans RetroArch pour voir ses succès.',
   'ra_no_game':
       'Ce jeu n\'a pas de succès sur RetroAchievements, ou son nom n\'a pas été reconnu.',
+  'ra_in_app_no_unlock': 'L\'émulateur de DSnes ne débloque pas encore les succès : jouez à ce jeu dans RetroArch pour les obtenir.',
   'ra_no_achievements': 'Ce jeu n\'a pas encore de succès.',
   'ra_progress': '@earned / @total succès · @points / @max points',
   'ra_missable': 'Peut être manqué',

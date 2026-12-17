@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import '../../core/memory/in_app_emu_source.dart';
 import '../profile_engine.dart';
 import 'smrpg_item_use.dart';
 
@@ -43,7 +44,7 @@ class SmrpgItemController extends GetxController {
   /// True while the game runs in DSnes' own emulator.
   bool get inAppEmulator {
     if (!Get.isRegistered<ProfileEngine>()) return false;
-    return Get.find<ProfileEngine>().source?.readMethod == 'DSnes (bsnes)';
+    return Get.find<ProfileEngine>().source?.readMethod == InAppEmuSource.method;
   }
 
   Future<void> use(int itemId, List<int> targets) async {

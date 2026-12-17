@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 import '../core/app_config.dart';
+import '../core/memory/in_app_emu_source.dart';
 import '../core/retroachievements/ra_client.dart';
 import '../core/retroachievements/ra_models.dart';
 import '../library/rom_hash_index.dart';
@@ -47,6 +48,10 @@ class AchievementsController extends GetxService {
   final _workers = <Worker>[];
 
   bool get enabled => engine.config.value.hasRetroAchievements;
+
+  /// The game runs in DSnes' own emulator, which does not award
+  /// achievements (only RetroArch does).
+  bool get inAppEmulator => engine.readMethod.value == InAppEmuSource.method;
 
   @override
   void onInit() {

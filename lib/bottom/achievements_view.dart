@@ -40,6 +40,18 @@ class AchievementsView extends GetView<AchievementsController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Header(progress: p, loading: controller.loading.value, onRefresh: controller.refresh),
+          if (controller.inAppEmulator)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Row(children: [
+                Icon(Icons.info_outline, size: 18, color: Theme.of(context).colorScheme.outline),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text('ra_in_app_no_unlock'.tr,
+                      style: Theme.of(context).textTheme.bodySmall),
+                ),
+              ]),
+            ),
           if (err != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),

@@ -365,6 +365,7 @@ const Map<String, String> ptBR = {
   'ra_waiting_game': 'Inicie um jogo no RetroArch para ver as conquistas dele.',
   'ra_no_game':
       'Este jogo não tem conquistas no RetroAchievements, ou o nome dele não foi reconhecido.',
+  'ra_in_app_no_unlock': 'O emulador do DSnes ainda não desbloqueia conquistas: jogue este jogo no RetroArch para ganhá-las.',
   'ra_no_achievements': 'Este jogo ainda não tem conquistas.',
   'ra_progress': '@earned / @total conquistas · @points / @max pontos',
   'ra_missable': 'Pode ser perdida',

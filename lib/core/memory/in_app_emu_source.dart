@@ -16,8 +16,11 @@ class InAppEmuSource implements MemorySource {
 
   static const _wramSize = 0x20000;
 
+  /// [readMethod] of this source, to tell when the game runs in DSnes.
+  static const method = 'DSnes (bsnes)';
+
   @override
-  String get readMethod => 'DSnes (bsnes)';
+  String get readMethod => method;
 
   @override
   String? get lastError => _lastError;

@@ -364,6 +364,7 @@ const Map<String, String> esES = {
   'ra_waiting_game': 'Inicia un juego en RetroArch para ver sus logros.',
   'ra_no_game':
       'Este juego no tiene logros en RetroAchievements o no se reconoció su nombre.',
+  'ra_in_app_no_unlock': 'El emulador de DSnes todavía no desbloquea logros: juega este juego en RetroArch para conseguirlos.',
   'ra_no_achievements': 'Este juego todavía no tiene logros.',
   'ra_progress': '@earned / @total logros · @points / @max puntos',
   'ra_missable': 'Se puede perder',
