@@ -53,6 +53,18 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             }
         }
 
+        val isRunning: Boolean get() = running != null
+
+        /** Tells the player, over whatever is on screen, that a file they opened is not a ROM. */
+        fun showNotARom() {
+            val game = running ?: return
+            Toast.makeText(
+                game.applicationContext,
+                game.text("emu_not_rom", "This file is not a SNES ROM"),
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+
         const val EXTRA_ROM = "rom"
         const val EXTRA_ERROR_TEXT = "errorText"
         const val EXTRA_CONFIG = "config"

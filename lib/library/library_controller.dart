@@ -312,7 +312,7 @@ class LibraryController extends GetxController {
     'emu_menu_exit', 'emu_menu_reset', 'emu_reset_failed', 'emu_menu_slot',
     'emu_menu_empty', 'emu_menu_hint',
     'emu_state_saved', 'emu_state_save_failed', 'emu_state_loaded',
-    'emu_state_load_failed', 'emu_back_again',
+    'emu_state_load_failed', 'emu_back_again', 'emu_not_rom',
   ];
 
   /// Plays [g] in the in-app emulator. Returns an error key, or null.

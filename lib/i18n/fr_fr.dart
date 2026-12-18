@@ -311,6 +311,7 @@ const Map<String, String> frFR = {
   'kofi_tooltip': "Soutenir DSnes sur Ko-fi",
   'loading_game': 'Chargement…',
   'open_not_rom': "Ce fichier n'est pas une ROM SNES (.sfc, .smc ou un .zip contenant une ROM).",
+  'emu_not_rom': "Ce fichier n'est pas une ROM SNES. Votre jeu reste ouvert.",
   'emu_copy_failed': "Impossible de lire la ROM.",
   'emu_load_failed': "bsnes n'a pas pu ouvrir cette ROM.",
   'emu_menu_title': "Pause",

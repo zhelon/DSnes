@@ -12,7 +12,6 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
-import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Log
 import io.flutter.plugin.common.MethodCall
@@ -72,10 +71,10 @@ class LibraryBridge(private val activity: Activity) {
 
     /** The same fields a library scan gives for a ROM, for one the library does not list. */
     private fun describeOpened(uri: Uri): Map<String, Any?> {
-        val name = displayName(uri) ?: return NOT_A_ROM
+        val name = OpenedFile.displayName(activity, uri) ?: return NOT_A_ROM
         if (!RomFile.isSupportedName(name)) return NOT_A_ROM
         val ext = RomFile.extension(name)
-        val innerName = if (ext == "zip") zipRomName(uri) ?: return NOT_A_ROM else null
+        val innerName = if (ext == "zip") OpenedFile.zipRomName(activity, uri) ?: return NOT_A_ROM else null
         val size = try {
             activity.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: 0L
         } catch (e: Exception) {
@@ -100,14 +99,6 @@ class LibraryBridge(private val activity: Activity) {
             null
         }
         else -> null
-    }
-
-    private fun displayName(uri: Uri): String? {
-        if (uri.scheme == "file") return uri.lastPathSegment
-        return activity.contentResolver
-            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null }
-            ?: uri.lastPathSegment
     }
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
@@ -274,7 +265,7 @@ class LibraryBridge(private val activity: Activity) {
                     "uri" to uri.toString(),
                     "path" to docIdToPath(docId),
                     "size" to size,
-                    "innerName" to if (ext == "zip") zipRomName(uri) else null,
+                    "innerName" to if (ext == "zip") OpenedFile.zipRomName(activity, uri) else null,
                     "dir" to dir,
                 )
             }
@@ -315,25 +306,6 @@ class LibraryBridge(private val activity: Activity) {
     }
 
     /** Name of the first SNES ROM inside a zip (only local headers are read). */
-    private fun zipRomName(uri: Uri): String? = try {
-        activity.contentResolver.openInputStream(uri)?.use { input ->
-            ZipInputStream(input).use { zip ->
-                var found: String? = null
-                var n = 0
-                while (found == null && n < 8) {
-                    val e = zip.nextEntry ?: break
-                    val ext = e.name.substringAfterLast('.', "").lowercase()
-                    if (!e.isDirectory && ext in ROM_IN_ZIP) found = e.name.substringAfterLast('/')
-                    n++
-                }
-                found
-            }
-        }
-    } catch (e: Exception) {
-        Log.w(TAG, "Could not read zip $uri", e)
-        null
-    }
-
     /** RetroAchievements hash (see [RomHash]); null when unreadable. */
     private fun hashRom(uri: Uri, zip: Boolean): String? = try {
         val cr = activity.contentResolver
@@ -441,7 +413,7 @@ class LibraryBridge(private val activity: Activity) {
                 val name = (if (DocumentsContract.isDocumentUri(activity, uri)) {
                     DocumentsContract.getDocumentId(uri).substringAfterLast('/').substringAfterLast(':')
                 } else {
-                    displayName(uri).orEmpty()
+                    OpenedFile.displayName(activity, uri).orEmpty()
                 }).ifBlank { "game.sfc" }
                 File(dir, name).also { f ->
                     cr.openInputStream(uri)?.use { input -> f.outputStream().use { input.copyTo(it) } }
