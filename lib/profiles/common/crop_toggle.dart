@@ -7,7 +7,11 @@ import '../../bottom/top_crop_controller.dart';
 /// HUD, which is on the bottom screen) and the normal, whole picture. Shown
 /// only when the bottom screen has a [TopCropController].
 class CropToggle extends StatelessWidget {
-  const CropToggle({super.key});
+  const CropToggle({super.key, this.compact = false});
+
+  /// A small button as wide as its label, to share a row, instead of one as
+  /// wide as the panel.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -15,9 +19,16 @@ class CropToggle extends StatelessWidget {
     final c = Get.find<TopCropController>();
     return Obx(
       () => SizedBox(
-        width: double.infinity,
+        width: compact ? null : double.infinity,
         child: FilledButton.tonalIcon(
           onPressed: c.toggle,
+          style: compact
+              ? FilledButton.styleFrom(
+                  minimumSize: const Size(0, 38),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  textStyle: Theme.of(context).textTheme.labelMedium,
+                )
+              : null,
           icon: Icon(
             c.enabled.value ? Icons.crop_free : Icons.auto_awesome,
             size: 18,

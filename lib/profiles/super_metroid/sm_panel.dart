@@ -189,13 +189,13 @@ class _MapPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Hud(s: s),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Expanded(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: SmPanel._c.openMap,
             child: Container(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(8),
               decoration: Snes.panel(),
               child: Stack(children: [
                 Positioned.fill(child: _MapView(map: map)),
@@ -209,17 +209,20 @@ class _MapPage extends StatelessWidget {
             ),
           ),
         ),
-        if (s.v['game_state'] != null) ...[const SizedBox(height: 8), const CropToggle()],
       ],
     );
   }
 }
 
-/// Area, time, energy (digits + tanks, as on the game's HUD), reserve and
-/// ammo, in a compact block.
+/// Area, energy (digits + tanks, as on the game's HUD), reserve and time in
+/// one row; ammo, tools and the view switch in another. Kept low, so the map
+/// gets the rest of the page.
 class _Hud extends StatelessWidget {
   const _Hud({required this.s});
   final SmState s;
+
+  /// The game shows up to 14 tanks in two rows of 7.
+  static const _tank = 11.0, _tankGap = 3.0;
 
   @override
   Widget build(BuildContext context) {
@@ -228,129 +231,134 @@ class _Hud extends StatelessWidget {
     final full = s.fullTanks ?? 0;
     final reserveMax = s.v['reserve_max'];
     final selected = s.hudItem;
-    // Selected item, framed in its colour as the game highlights it.
-    Widget slot({required bool on, required Color color, required Widget child}) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+    // One item: the game's icon (a fallback with RetroArch, which has no
+    // icons) and its count, dimmed until found; framed in its colour while
+    // selected, as the game highlights it.
+    Widget slot({
+      required int index,
+      required bool found,
+      required Color color,
+      required String icon,
+      required Widget fallback,
+      String? count,
+    }) {
+      final on = selected == index;
+      return Opacity(
+        opacity: found ? 1 : 0.35,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
           decoration: BoxDecoration(
             color: on ? color.withValues(alpha: 0.18) : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: on ? color : Colors.transparent, width: 1.5),
           ),
-          child: child,
-        );
-    Widget ammo(String label, String key, Color color, int index, String icon) {
-      final max = s.v['${key}_max'];
-      return Expanded(
-        child: Opacity(
-          opacity: max == 0 ? 0.35 : 1,
-          child: slot(
-            on: selected == index,
-            color: color,
-            // The game's icon with the count under it, as on the game's HUD;
-            // with RetroArch (no icons) a colour dot and the name instead.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                _GameIcon(
-                  id: icon,
-                  on: selected == index,
-                  fallback: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(label, maxLines: 1, style: t.labelMedium?.copyWith(color: Snes.muted)),
-                  ]),
-                ),
-                const SizedBox(height: 4),
-                Text('${_n(s.v[key])}/${_n(max)}',
-                    style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              ]),
-            ),
-          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            _GameIcon(id: icon, on: on, fallback: fallback),
+            if (count != null) ...[
+              const SizedBox(width: 5),
+              Text(count, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            ],
+          ]),
         ),
       );
     }
 
-    // Grapple and X-ray: same width as the ammo slots, dimmed until
-    // collected like an ammo type at max 0.
-    Widget tool(SmItem item, IconData icon, int index, String gameIcon) {
-      return Expanded(
-        child: Opacity(
-          opacity: s.has(item) == true ? 1 : 0.35,
-          child: slot(
-            on: selected == index,
-            color: Snes.lavender,
-            // Same shape as the ammo slots (icon over a count line), so the
-            // icons line up with theirs; these items have no count.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                _GameIcon(
-                  id: gameIcon,
-                  on: selected == index,
-                  fallback: Icon(icon, size: 18, color: selected == index ? Snes.lavender : Snes.muted),
-                ),
-                const SizedBox(height: 4),
-                Text(' ', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              ]),
-            ),
+    Widget ammo(String label, String key, Color color, int index) {
+      final max = s.v['${key}_max'];
+      return slot(
+        index: index,
+        found: max != 0,
+        color: color,
+        icon: key,
+        fallback: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-        ),
+          const SizedBox(width: 5),
+          Text(label, maxLines: 1, style: t.labelMedium?.copyWith(color: Snes.muted)),
+        ]),
+        count: '${_n(s.v[key])}/${_n(max)}',
       );
     }
+
+    Widget tool(String name, IconData icon, int index, String gameIcon) => slot(
+          index: index,
+          found: s.has(smItems.firstWhere((i) => i.name == name)) == true,
+          color: Snes.lavender,
+          icon: gameIcon,
+          fallback: Icon(icon, size: 20, color: selected == index ? Snes.lavender : Snes.muted),
+        );
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
       decoration: Snes.panel(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            Expanded(
-              child: Text(s.area ?? '?',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.titleLarge?.copyWith(color: SmPanel.orange, fontWeight: FontWeight.w800)),
-            ),
-            Icon(Icons.timer_outlined, size: 18, color: Snes.muted),
-            const SizedBox(width: 4),
-            Text(s.time ?? '?', style: t.titleSmall),
-          ]),
-          const SizedBox(height: 8),
-          Row(children: [
+            // Short fixed names; the right end is what shrinks to fit.
+            Text(s.area ?? '?',
+                maxLines: 1,
+                style: t.titleLarge?.copyWith(color: SmPanel.orange, fontWeight: FontWeight.w800)),
+            const SizedBox(width: 14),
             Text(
               s.energyDigits == null ? '?' : s.energyDigits!.toString().padLeft(2, '0'),
               style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: SmPanel.energy),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Wrap(spacing: 4, runSpacing: 4, children: [
-                for (var i = 0; i < tanks; i++)
-                  Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: i < full ? SmPanel.energy : Colors.transparent,
-                      borderRadius: BorderRadius.circular(3),
-                      border: Border.all(color: SmPanel.energy, width: 2),
+            if (tanks > 0) ...[
+              const SizedBox(width: 8),
+              SizedBox(
+                width: tanks.clamp(1, 7) * (_tank + _tankGap) - _tankGap,
+                child: Wrap(spacing: _tankGap, runSpacing: _tankGap, children: [
+                  for (var i = 0; i < tanks; i++)
+                    Container(
+                      width: _tank,
+                      height: _tank,
+                      decoration: BoxDecoration(
+                        color: i < full ? SmPanel.energy : Colors.transparent,
+                        borderRadius: BorderRadius.circular(3),
+                        border: Border.all(color: SmPanel.energy, width: 1.5),
+                      ),
                     ),
-                  ),
-              ]),
+                ]),
+              ),
+            ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Row(children: [
+                  if (reserveMax != null && reserveMax > 0) ...[
+                    Text('${'sm_reserve'.tr} ${_n(s.v['reserve'])}/$reserveMax',
+                        style: t.labelMedium?.copyWith(color: Snes.muted)),
+                    const SizedBox(width: 12),
+                  ],
+                  Icon(Icons.timer_outlined, size: 18, color: Snes.muted),
+                  const SizedBox(width: 4),
+                  Text(s.time ?? '?', style: t.titleSmall),
+                ]),
+              ),
             ),
-            if (reserveMax != null && reserveMax > 0)
-              Text('${'sm_reserve'.tr} ${_n(s.v['reserve'])}/$reserveMax',
-                  style: t.labelMedium?.copyWith(color: Snes.muted)),
           ]),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Row(children: [
-            ammo('Missiles', 'missiles', Snes.red, 1, 'missiles'),
-            ammo('Super', 'supers', Snes.green, 2, 'supers'),
-            ammo('P. Bombs', 'power_bombs', Snes.yellow, 3, 'power_bombs'),
-            tool(smItems.firstWhere((i) => i.name == 'Grapple Beam'), Icons.link_rounded, 4, 'grapple'),
-            tool(smItems.firstWhere((i) => i.name == 'X-Ray Scope'), Icons.visibility_rounded, 5, 'xray'),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(children: [
+                  ammo('Missiles', 'missiles', Snes.red, 1),
+                  ammo('Super', 'supers', Snes.green, 2),
+                  ammo('P. Bombs', 'power_bombs', Snes.yellow, 3),
+                  tool('Grapple Beam', Icons.link_rounded, 4, 'grapple'),
+                  tool('X-Ray Scope', Icons.visibility_rounded, 5, 'xray'),
+                ]),
+              ),
+            ),
+            if (s.v['game_state'] != null) const CropToggle(compact: true),
           ]),
         ],
       ),
@@ -425,15 +433,15 @@ class _MapView extends StatelessWidget {
       y1 = 0;
     }
     return LayoutBuilder(builder: (context, c) {
-      // Some room around the explored part, at least 16 x 12 tiles, then
+      // One tile around the explored part, at least 10 x 6 tiles, then
       // widened or heightened to the box's shape so the tiles stay square.
-      const pad = 2;
+      const pad = 1;
       var ax0 = x0 - pad, ay0 = y0 - pad, ax1 = x1 + pad, ay1 = y1 + pad;
-      while (ax1 - ax0 + 1 < 16) {
+      while (ax1 - ax0 + 1 < 10) {
         ax0--;
         ax1++;
       }
-      while (ay1 - ay0 + 1 < 12) {
+      while (ay1 - ay0 + 1 < 6) {
         ay0--;
         ay1++;
       }
@@ -449,7 +457,7 @@ class _MapView extends StatelessWidget {
         }
       }
       final cols = ax1 - ax0 + 1, rows = ay1 - ay0 + 1;
-      final tile = [c.maxWidth / cols, c.maxHeight / rows, 36.0].reduce((a, b) => a < b ? a : b);
+      final tile = [c.maxWidth / cols, c.maxHeight / rows, 44.0].reduce((a, b) => a < b ? a : b);
       return Center(
         child: SizedBox(
           width: tile * cols,

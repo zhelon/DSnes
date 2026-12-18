@@ -1,5 +1,7 @@
+import 'package:dsnes/bottom/top_crop_controller.dart';
 import 'package:dsnes/i18n/app_translations.dart';
 import 'package:dsnes/profiles/game_profile.dart';
+import 'package:dsnes/profiles/common/crop_toggle.dart';
 import 'package:dsnes/profiles/super_metroid/sm_game.dart';
 import 'package:dsnes/profiles/super_metroid/sm_panel.dart';
 import 'dart:convert';
@@ -8,6 +10,16 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+
+/// Stands in for the top screen's crop switch, so the map page shows it.
+class _FakeCrop extends GetxService implements TopCropController {
+  @override
+  final enabled = true.obs;
+  @override
+  void toggle() => enabled.value = !enabled.value;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   test('advanced view crops the HUD while playing, not on the pause screen', () {
@@ -133,6 +145,7 @@ void main() {
   group('panel pages fit the bottom screen without scrolling', () {
     final items = smItems.fold<int>(0, (a, i) => a | i.bit);
     final full = <String, int?>{
+      'game_state': 8,
       'area': 3,
       'energy': 1234,
       'energy_max': 1499,
@@ -171,6 +184,7 @@ void main() {
             tester.view.devicePixelRatio = ratio;
             addTearDown(tester.view.reset);
             addTearDown(Get.reset);
+            Get.put<TopCropController>(_FakeCrop());
             final profile = GameProfile.fromJson(const {'id': 'super_metroid', 'title': 'Super Metroid'});
             await tester.pumpWidget(
               GetMaterialApp(
@@ -188,6 +202,14 @@ void main() {
               ),
             );
             expect(tester.takeException(), isNull);
+            // The map has most of the page, whatever the HUD shows.
+            final map = find.ancestor(
+              of: find.byIcon(Icons.open_in_full_rounded),
+              matching: find.byType(Container),
+            );
+            final page = tester.getSize(find.byType(SmPanel)).height;
+            expect(tester.getSize(map.first).height, greaterThan(page * 0.55));
+            expect(find.byType(CropToggle), values.isEmpty ? findsNothing : findsOneWidget);
             await tester.tap(find.byIcon(Icons.chevron_right_rounded));
             await tester.pump();
             expect(tester.takeException(), isNull);
