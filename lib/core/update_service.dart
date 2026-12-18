@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
@@ -72,8 +73,10 @@ class UpdateService extends GetxService {
   /// False in builds for app stores (`--dart-define=DSNES_NO_UPDATER=true`):
   /// those update DSnes themselves, so the app neither checks GitHub nor
   /// installs APKs. That build also drops REQUEST_INSTALL_PACKAGES (see
-  /// android/app/build.gradle.kts).
-  static const enabled = !bool.fromEnvironment('DSNES_NO_UPDATER');
+  /// android/app/build.gradle.kts). Also false in debug builds ("DSnes Dev",
+  /// another application id): the release APK would install the released app
+  /// instead of updating them.
+  static const enabled = !kDebugMode && !bool.fromEnvironment('DSNES_NO_UPDATER');
 
   static const releasesPage = 'https://github.com/zhelon/DSnes/releases';
   static const _api = 'https://api.github.com/repos/zhelon/DSnes/releases/latest';
