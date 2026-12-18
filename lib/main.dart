@@ -44,7 +44,7 @@ Future<void> main() async {
 
   runApp(GetMaterialApp(
     debugShowCheckedModeBanner: false,
-    onGenerateTitle: (_) => 'app_title'.tr,
+    onGenerateTitle: (_) => appName,
     translations: AppTranslations(),
     locale: AppLocales.fromTag(settings.config.value.localeTag),
     fallbackLocale: AppLocales.fallback,

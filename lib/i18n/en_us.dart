@@ -1,5 +1,4 @@
 const Map<String, String> enUS = {
-  'app_title': 'DSnes',
   // Languages (each in its own language)
   'lang_en': 'English',
   'lang_es': 'Español',

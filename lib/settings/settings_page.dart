@@ -791,7 +791,7 @@ class _About extends StatelessWidget {
           const SizedBox(width: 16),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('DSnes', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+              Text(appName, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
               Text('about_by'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
             ]),
           ),

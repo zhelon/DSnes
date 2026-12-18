@@ -1,6 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+/// The app's name as its own screens show it: debug builds install next to
+/// the released app, so they say which one is open.
+const appName = kDebugMode ? 'DSnes (Dev)' : 'DSnes';
 
 /// DSnes look: a clean, modern dark theme in the colors of the 16-bit console
 /// it companions: charcoal and light gray from the shell, purple and lavender
@@ -221,13 +226,19 @@ class AppTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final name = Text(
+      appName,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: (compact ? t.titleMedium : t.titleLarge)?.copyWith(letterSpacing: 0.5),
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         ButtonDots(size: compact ? 9 : 11),
         SizedBox(width: compact ? 10 : 12),
-        Text('DSnes',
-            style: (compact ? t.titleMedium : t.titleLarge)?.copyWith(letterSpacing: 0.5)),
+        // Only the longer debug name may need to shrink on a narrow screen.
+        kDebugMode ? Flexible(child: name) : name,
         if (subtitle != null) ...[
           const SizedBox(width: 12),
           Flexible(

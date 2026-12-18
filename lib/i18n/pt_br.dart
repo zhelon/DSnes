@@ -1,5 +1,4 @@
 const Map<String, String> ptBR = {
-  'app_title': 'DSnes',
   // Idiomas (cada um no seu idioma)
   'lang_en': 'English',
   'lang_es': 'Español',
