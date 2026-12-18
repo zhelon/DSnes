@@ -13,7 +13,7 @@ CoreStatus playing(String name) =>
 
 /// Addresses with no public source, filled in from a measurement on the
 /// AYN Thor with the maintainer's approval (see each watch's source).
-const _measuredOnly = {'smrpg.battle_fp', 'smrpg.party_status', 'aladdin.in_level'};
+const _measuredOnly = {'smrpg.battle_fp', 'smrpg.party_status', 'aladdin.in_level', 'aladdin.red_gems'};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

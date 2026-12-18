@@ -1,7 +1,7 @@
 {
   "id": "aladdin",
   "title": "Aladdin",
-  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM; the RetroAchievements code notes give WRAM offsets, add 7E0000h). Source: the RetroAchievements code notes of the SNES set (game 379). Values checked on the USA ROM with the built-in emulator by writing them to WRAM and reading the game's HUD, and with the level passwords. Not used, as nothing confirmed them: the stage within a chapter (0x35D), the rubies (0x375, 0x376), the in-game flag 0x36F (0 while playing level 3) and 0x17 (drops to 0 further into level 1).",
+  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM; the RetroAchievements code notes give WRAM offsets, add 7E0000h). Source: the RetroAchievements code notes of the SNES set (game 379). Values checked on the USA ROM with the built-in emulator by writing them to WRAM and reading the game's HUD, and with the level passwords. The rubies (0x375 in the chapter, 0x376 in finished chapters) are not needed: the mask at 0x373 tells which ones were taken. Not used, as nothing confirmed them: the in-game flag 0x36F (0 while playing level 3) and 0x17 (drops to 0 further into level 1).",
   "detect": {
     "systems": [],
     "crc32": [],
@@ -47,6 +47,18 @@
       "address": "0x7E035C",
       "decoder": "u8",
       "source": "https://retroachievements.org/codenotes.php?g=379 (RetroAchievements code notes, game 379, Aladdin SNES; WRAM offset 0x00035c: \"fase / chapter\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (USA ROM): 0 in the first level (Agrabah), 2 after the level 3 password (Escape from the Cave of Wonders); the panel shows it plus one."
+    },
+    {
+      "id": "stage",
+      "address": "0x7E035D",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=379 (RetroAchievements code notes, game 379, Aladdin SNES; WRAM offset 0x00035d: the stage within a chapter). Checked with the built-in emulator's core on 2026-12-18 (USA ROM): counts from 0; writing it while a level loads opens that stage, in all 19 stages (4, 2, 2, 3, 3, 4 and 1 per chapter)."
+    },
+    {
+      "id": "red_gems",
+      "address": "0x7E0373",
+      "decoder": "u16le",
+      "source": "Measured, no published note (Data Crystal only says it is cleared with the ruby count at $0375): one bit per red gem taken in the chapter. Read in the game's code (USA ROM, crc32 124d8e4d): 83:BC53 adds 1 to $0375 and sets the gem's bit here, 83:BC23 checks it before drawing a red gem, 81:F93A clears both when a chapter starts. Checked with the built-in emulator's core on 2026-12-18: taking the first red gem of stage 5-2 set 0800h, the bit its object record gives. The bits of each stage are in lib/profiles/aladdin/aladdin_gems.dart."
     },
     {
       "id": "lives",

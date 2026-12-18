@@ -185,7 +185,7 @@ const Map<String, String> ptBR = {
   'game_desc_super_metroid': "O mapa explorado da área com a posição de Samus, energia e munição, os itens e raios encontrados, e os chefes.",
   'game_desc_castlevania4': "O HUD do jogo: pontuação, bloco, tempo, vidas, as barras PLAYER e ENEMY, corações e a arma secundária.",
   'game_desc_btdd': "Fase e continues, e de cada jogador o lutador, a energia, as vidas e a pontuação.",
-  'game_desc_aladdin': "O HUD do jogo: vidas, corações, maçãs, gemas e a fase.",
+  'game_desc_aladdin': "O HUD do jogo: vidas, corações, maçãs, gemas, as gemas vermelhas pegas em cada etapa e a fase.",
   'shots': 'Chutes',
   'corners': 'Escanteios',
   'fouls': 'Faltas',
@@ -584,4 +584,7 @@ const Map<String, String> ptBR = {
   'aladdin_level': "Fase",
   'aladdin_apples': "Maçãs",
   'aladdin_gems': "Gemas",
+  'aladdin_red_gems': "Gemas vermelhas",
+  'aladdin_no_red_gems': "Esta etapa não tem gemas vermelhas",
+  'aladdin_red_gems_level': "Nesta fase: @n de @total",
 };

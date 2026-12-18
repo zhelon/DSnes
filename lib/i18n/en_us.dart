@@ -185,7 +185,7 @@ const Map<String, String> enUS = {
   'game_desc_super_metroid': "The explored map of the area with Samus' position, energy and ammo, the items and beams found, and the bosses.",
   'game_desc_castlevania4': "The game's HUD: score, block, time, lives, the PLAYER and ENEMY bars, hearts and the sub-weapon.",
   'game_desc_btdd': "Level and continues, and for each player the fighter, health, lives and score.",
-  'game_desc_aladdin': "The game's HUD: lives, hearts, apples, gems and the level.",
+  'game_desc_aladdin': "The game's HUD: lives, hearts, apples, gems, the red gems taken in each stage and the level.",
   'shots': 'Shots',
   'corners': 'Corners',
   'fouls': 'Fouls',
@@ -581,4 +581,7 @@ const Map<String, String> enUS = {
   'aladdin_level': "Level",
   'aladdin_apples': "Apples",
   'aladdin_gems': "Gems",
+  'aladdin_red_gems': "Red gems",
+  'aladdin_no_red_gems': "No red gems in this stage",
+  'aladdin_red_gems_level': "In this level: @n of @total",
 };
