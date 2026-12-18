@@ -1,0 +1,298 @@
+name: Release
+
+# A push of a version tag (v1.2.3) builds, signs and publishes the release. The build jobs never
+# see the signing keys; the signing job never runs code from the repository; only the last
+# job can write to the repository, and the owner approves the signing.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+  NDK_VERSION: "30.0.16248370"
+  CARGO_NDK_VERSION: "4.1.2"
+  # To update: set the new version and the SHA-256 of cargo-ndk-x86_64-unknown-linux-gnu-v<version>.tgz from github.com/bbqsrc/cargo-ndk/releases.
+  CARGO_NDK_SHA256: 9451622c4567e8abb2c8005001855e32901c0b716ccdd3a173a4375fd03426e1
+
+jobs:
+  version:
+    runs-on: ubuntu-26.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The tag must match the app version
+        id: version
+        run: |
+          version=$(sed -n 's/^version: *\([0-9][0-9.]*\)+.*/\1/p' pubspec.yaml)
+          [ -n "${version}" ] && [ "v${version}" = "${GITHUB_REF_NAME}" ] || {
+            echo "::error::Tag ${GITHUB_REF_NAME} and pubspec.yaml version (${version:-none}) differ"
+            exit 1
+          }
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+  librashader:
+    needs: version
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - abi: arm64-v8a
+            target: aarch64-linux-android
+          - abi: armeabi-v7a
+            target: armv7-linux-androideabi
+          - abi: x86_64
+            target: x86_64-linux-android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust target
+        run: rustup target add "${{ matrix.target }}"
+
+      - name: cargo-ndk (prebuilt release, checked against a pinned SHA-256)
+        run: |
+          name="cargo-ndk-x86_64-unknown-linux-gnu-v${CARGO_NDK_VERSION}"
+          curl -fsSL -o "${RUNNER_TEMP}/cargo-ndk.tgz" \
+            "https://github.com/bbqsrc/cargo-ndk/releases/download/v${CARGO_NDK_VERSION}/${name}.tgz"
+          echo "${CARGO_NDK_SHA256}  ${RUNNER_TEMP}/cargo-ndk.tgz" | sha256sum -c -
+          mkdir -p "${HOME}/.cargo/bin"
+          tar -xzf "${RUNNER_TEMP}/cargo-ndk.tgz" -C "${HOME}/.cargo/bin" --strip-components=1 "${name}/cargo-ndk"
+          cargo ndk --version
+
+      - name: Shader library (librashader)
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/${NDK_VERSION}"
+          tool/build_librashader.sh "${{ matrix.abi }}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: librashader-${{ matrix.abi }}
+          path: android/app/src/main/jniLibs
+          retention-days: 1
+          if-no-files-found: error
+
+  apk:
+    needs: version
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: universal
+            suffix: ""
+            build_args: ""
+            abis: arm64-v8a armeabi-v7a x86_64
+          - name: store
+            suffix: _arm64-v8a
+            build_args: --target-platform android-arm64 --dart-define=DSNES_NO_UPDATER=true --android-project-arg noUpdater=true
+            abis: arm64-v8a
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: false
+
+      - name: Build without the shader library
+        env:
+          BUILD_ARGS: ${{ matrix.build_args }}
+        run: |
+          flutter pub get
+          flutter build apk --release ${BUILD_ARGS}
+
+      - name: Wait for the shader library of every ABI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 120); do
+            failed=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs" --paginate \
+              --jq '[.jobs[] | select(.name | startswith("librashader")) | select(.conclusion == "failure" or .conclusion == "cancelled")] | length')
+            [ "${failed}" = "0" ] || { echo "::error::A librashader job failed"; exit 1; }
+            ready=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" \
+              --jq '[.artifacts[].name | select(startswith("librashader-"))] | unique | length')
+            [ "${ready}" = "3" ] && exit 0
+            sleep 10
+          done
+          echo "::error::The shader libraries did not arrive in 20 minutes"
+          exit 1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: librashader-*
+          merge-multiple: true
+          path: android/app/src/main/jniLibs
+
+      - name: Package the APK with the shader library
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          SUFFIX: ${{ matrix.suffix }}
+          BUILD_ARGS: ${{ matrix.build_args }}
+          ABIS: ${{ matrix.abis }}
+        run: |
+          mkdir -p out
+          flutter build apk --release ${BUILD_ARGS}
+          apk="out/DSnes-v${VERSION}${SUFFIX}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "${apk}"
+          tool/check_apk_libs.sh "${apk}" ${ABIS}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-${{ matrix.name }}
+          path: out/*.apk
+          retention-days: 1
+          if-no-files-found: error
+
+  sign:
+    needs: [version, apk]
+    runs-on: ubuntu-26.04
+    environment: release
+    permissions: {}
+    outputs:
+      fingerprint: ${{ steps.sign.outputs.fingerprint }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: unsigned-*
+          merge-multiple: true
+          path: unsigned
+
+      - name: Sign
+        id: sign
+        env:
+          OLD_KEYSTORE_BASE64: ${{ secrets.DSNES_OLD_KEYSTORE_BASE64 }}
+          OLD_PASS: ${{ secrets.DSNES_OLD_KEYSTORE_PASSWORD }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.DSNES_RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_PASS: ${{ secrets.DSNES_RELEASE_KEYSTORE_PASSWORD }}
+          LINEAGE_BASE64: ${{ secrets.DSNES_LINEAGE_BASE64 }}
+        run: |
+          for name in OLD_KEYSTORE_BASE64 OLD_PASS RELEASE_KEYSTORE_BASE64 RELEASE_PASS LINEAGE_BASE64; do
+            [ -n "${!name}" ] || { echo "::error::The secret for ${name} is missing in the release environment"; exit 1; }
+          done
+          keys="${RUNNER_TEMP}/keys"
+          mkdir -p "${keys}" out
+          echo "${OLD_KEYSTORE_BASE64}" | base64 -d > "${keys}/old.keystore"
+          echo "${RELEASE_KEYSTORE_BASE64}" | base64 -d > "${keys}/release.jks"
+          echo "${LINEAGE_BASE64}" | base64 -d > "${keys}/lineage.bin"
+          apksigner=$(ls -d "${ANDROID_HOME}"/build-tools/*/apksigner | sort -V | tail -1)
+
+          # Same signature as tool/sign_release.sh: the original key and the release key, joined by the rotation proof, so earlier installs update in place.
+          for apk in unsigned/*.apk; do
+            "${apksigner}" sign \
+              --ks "${keys}/old.keystore" --ks-pass env:OLD_PASS \
+              --next-signer \
+              --ks "${keys}/release.jks" --ks-pass env:RELEASE_PASS \
+              --lineage "${keys}/lineage.bin" \
+              --rotation-min-sdk-version 28 \
+              --v4-signing-enabled false \
+              --out "out/$(basename "${apk}")" "${apk}"
+          done
+          rm -rf "${keys}"
+
+          for apk in out/*.apk; do "${apksigner}" verify --print-certs "${apk}" > "${RUNNER_TEMP}/certs.txt"; done
+          fingerprint=$(grep "certificate SHA-256 digest" "${RUNNER_TEMP}/certs.txt" | sed 's/.*: //' | sort -u | paste -sd, -)
+          echo "fingerprint=${fingerprint}" >> "$GITHUB_OUTPUT"
+          (cd out && sha256sum *.apk > SHA256SUMS)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed
+          path: out/*
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: [version, sign]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed
+          path: out
+
+      - name: Provenance attestation
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/*
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FINGERPRINT: ${{ needs.sign.outputs.fingerprint }}
+          ATTESTATION_URL: ${{ steps.attest.outputs.attestation-url }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          changes=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+            -f tag_name="${GITHUB_REF_NAME}" --jq .body)
+          {
+            echo "${changes}"
+            cat <<NOTES
+
+          ## Install
+          Download \`DSnes-v${VERSION}.apk\` below and install it over your current version, or tap **Update** in the app. Your settings and library are kept.
+
+          This is still a **beta**. Please report bugs or request games under [Issues](https://github.com/${GITHUB_REPOSITORY}/issues).
+
+          \`DSnes-v${VERSION}_arm64-v8a.apk\` is a smaller build for app stores (IzzyOnDroid): arm64 devices only, and without the in-app update notice. Most people want \`DSnes-v${VERSION}.apk\`.
+
+          ## Check the files
+          Signing certificate (SHA-256): \`${FINGERPRINT}\`
+
+          SHA-256:
+          NOTES
+            (cd out && for f in *.apk; do echo "- \`${f}\`: \`$(sha256sum "${f}" | cut -d' ' -f1)\`"; done)
+            cat <<NOTES
+
+          To check where a file was built:
+
+          \`\`\`sh
+          gh attestation verify DSnes-v${VERSION}.apk -R ${GITHUB_REPOSITORY} \\
+            --signer-workflow ${GITHUB_REPOSITORY}/.github/workflows/release.yml \\
+            --source-ref refs/tags/v${VERSION} --deny-self-hosted-runners
+          \`\`\`
+
+          The attestation shows that the file was built by this workflow from this tag. It does not show that the code is safe.
+          NOTES
+          } > notes.md
+          gh release create "${GITHUB_REF_NAME}" out/* -R "${GITHUB_REPOSITORY}" \
+            --draft --verify-tag --notes-file notes.md --title "DSnes ${VERSION}"
+          gh release edit "${GITHUB_REF_NAME}" -R "${GITHUB_REPOSITORY}" --draft=false
+          {
+            echo "### Release v${VERSION}"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Certificate SHA-256: \`${FINGERPRINT}\`"
+            echo "- Attestation: ${ATTESTATION_URL}"
+            echo '```'
+            (cd out && sha256sum *)
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

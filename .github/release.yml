@@ -1,0 +1,13 @@
+changelog:
+  exclude:
+    labels: [invalid, duplicate, wontfix]
+    authors: [dependabot]
+  categories:
+    - title: New and improved
+      labels: [enhancement, accessibility]
+    - title: Fixes
+      labels: [bug]
+    - title: Documentation
+      labels: [documentation]
+    - title: Other changes
+      labels: ["*"]

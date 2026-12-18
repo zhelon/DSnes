@@ -59,20 +59,22 @@ Future<void> runBottomScreen(List<String> args) async {
   });
   Get.put(PanelIdleWatch(engine, channel), permanent: true);
 
-  runApp(GetMaterialApp(
-    debugShowCheckedModeBanner: false,
-    translations: AppTranslations(),
-    locale: AppLocales.fromTag(config.localeTag),
-    fallbackLocale: AppLocales.fallback,
-    supportedLocales: AppLocales.supported,
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    // AMOLED: true black background in the dark theme.
-    theme: Snes.light
-        ? Snes.theme()
-        : Snes.theme().copyWith(scaffoldBackgroundColor: Colors.black),
-    builder: inline ? (_, child) => InlinePanelScale(child: child!) : null,
-    home: const BottomPage(),
-  ));
+  runApp(
+    GetMaterialApp(
+      debugShowCheckedModeBanner: false,
+      translations: AppTranslations(),
+      locale: AppLocales.fromTag(config.localeTag),
+      fallbackLocale: AppLocales.fallback,
+      supportedLocales: AppLocales.supported,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // AMOLED: true black background in the dark theme.
+      theme: Snes.light
+          ? Snes.theme()
+          : Snes.theme().copyWith(scaffoldBackgroundColor: Colors.black),
+      builder: inline ? (_, child) => InlinePanelScale(child: child!) : null,
+      home: const BottomPage(),
+    ),
+  );
 }
 
 /// Panels are laid out for a dual-screen handheld's lower screen, about

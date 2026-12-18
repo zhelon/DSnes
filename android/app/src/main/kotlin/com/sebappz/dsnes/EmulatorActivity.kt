@@ -96,6 +96,10 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
         /** Portrait: show the game's panel under the game. */
         const val EXTRA_INLINE_PANEL = "inlinePanel"
+        /** Path of a Slang preset (.slangp) for the top screen; absent = no shader. */
+        const val EXTRA_SHADER = "shader"
+        /** Shader on the bottom (companion) screen too; on unless the user switched it off. */
+        const val EXTRA_SHADER_BOTTOM = "shaderBottom"
 
         // libretro RETRO_DEVICE_ID_JOYPAD_* bits.
         private const val B = 0
@@ -255,6 +259,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         running = this
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
+        ShaderNative.setPreset(intent.getStringExtra(EXTRA_SHADER))  // before the surface exists
+        ShaderNative.bottomEnabled = intent.getBooleanExtra(EXTRA_SHADER_BOTTOM, true)
         surface = SurfaceView(this)
         surface.holder.addCallback(this)
         stats = TextView(this).apply {
@@ -444,8 +450,10 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         DsnesBackup.autoBackup(this)
         // Leaving the game closes the panel, also an overlay one (service
         // mode); a recreated activity keeps it.
-        if (isFinishing) BottomScreenController.hideAll(this)
-        else BottomScreenController.hideIfHostedBy(this)
+        if (isFinishing) {
+            BottomScreenController.hideAll(this)
+            ShaderNative.setPreset(null)  // the shader belongs to the game, not to the app
+        } else BottomScreenController.hideIfHostedBy(this)
         super.onDestroy()
         if (running === this) running = null
         afterClose?.also { afterClose = null }?.invoke()

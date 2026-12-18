@@ -207,6 +207,14 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   void setShowEmuStats(bool v) => settings.update(config.copyWith(showEmuStats: v));
   void setTouchDiagonals(bool v) => settings.update(config.copyWith(touchDiagonals: v));
 
+  void setShaderEnabled(bool v) => settings.update(config.copyWith(shaderEnabled: v));
+  void setShaderBottom(bool v) => settings.update(config.copyWith(shaderBottom: v));
+
+  /// Picks the preset and turns shaders on, since choosing one means wanting it. Null forgets the choice.
+  void setShaderId(String? id) => settings.update(id == null
+      ? config.copyWith(clearShaderId: true, shaderEnabled: false)
+      : config.copyWith(shaderId: id, shaderEnabled: true));
+
   /// A phone with one screen (the on-screen controls and the upright
   /// layout apply there). An empty display list (tests) is not a phone.
   bool get onPhone =>

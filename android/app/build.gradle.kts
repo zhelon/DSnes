@@ -7,7 +7,8 @@ plugins {
 android {
     namespace = "com.sebappz.dsnes"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    /* One NDK for the app and for the shader library, and one the GitHub runners already have. */
+    ndkVersion = "30.0.16248370"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -36,7 +37,7 @@ android {
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
+            version = "3.31.5"
         }
     }
 

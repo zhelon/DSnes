@@ -28,6 +28,9 @@ class AppConfig {
     this.phoneLayout = PhoneLayout.portrait,
     this.fastForwardSound = FastForwardSound.low,
     this.touchDiagonals = true,
+    this.shaderEnabled = false,
+    this.shaderId,
+    this.shaderBottom = true,
     this.portraitGameTop,
     this.portraitPadTop,
     this.raUser,
@@ -128,6 +131,15 @@ class AppConfig {
     'mesen-s',
   ];
 
+  /// Built-in emulator: run a shader preset over the picture (off by default).
+  final bool shaderEnabled;
+
+  /// Chosen preset (an id from `ShaderCatalogBridge.list`); kept while the switch is off.
+  final String? shaderId;
+
+  /// With a shader on, also shade the bottom (companion) screen's pictures.
+  final bool shaderBottom;
+
   static const minPollHz = 1;
   static const maxPollHz = 30;
   static const maxHexLength = 1024;
@@ -143,6 +155,10 @@ class AppConfig {
     bool? devMode,
     bool? showEmuStats,
     bool? touchDiagonals,
+    bool? shaderEnabled,
+    String? shaderId,
+    bool clearShaderId = false,
+    bool? shaderBottom,
     double? portraitGameTop,
     double? portraitPadTop,
     DisplayMode? displayMode,
@@ -170,6 +186,9 @@ class AppConfig {
         devMode: devMode ?? this.devMode,
         showEmuStats: showEmuStats ?? this.showEmuStats,
         touchDiagonals: touchDiagonals ?? this.touchDiagonals,
+        shaderEnabled: shaderEnabled ?? this.shaderEnabled,
+        shaderId: clearShaderId ? null : shaderId ?? this.shaderId,
+        shaderBottom: shaderBottom ?? this.shaderBottom,
         portraitGameTop: portraitGameTop ?? this.portraitGameTop,
         portraitPadTop: portraitPadTop ?? this.portraitPadTop,
         displayMode: displayMode ?? this.displayMode,
@@ -229,6 +248,9 @@ class AppConfig {
         'devMode': devMode,
         'showEmuStats': showEmuStats,
         'touchDiagonals': touchDiagonals,
+        'shaderEnabled': shaderEnabled,
+        'shaderId': shaderId,
+        'shaderBottom': shaderBottom,
         'portraitGameTop': portraitGameTop,
         'portraitPadTop': portraitPadTop,
         'displayMode': displayMode.name,
@@ -269,6 +291,9 @@ class AppConfig {
       devMode: j['devMode'] as bool? ?? d.devMode,
       showEmuStats: j['showEmuStats'] as bool? ?? d.showEmuStats,
       touchDiagonals: j['touchDiagonals'] as bool? ?? d.touchDiagonals,
+      shaderEnabled: j['shaderEnabled'] as bool? ?? d.shaderEnabled,
+      shaderId: j['shaderId'] as String?,
+      shaderBottom: j['shaderBottom'] as bool? ?? d.shaderBottom,
       portraitGameTop: _fraction(j['portraitGameTop']),
       portraitPadTop: _fraction(j['portraitPadTop']),
       displayMode: DisplayMode.values.firstWhere(
