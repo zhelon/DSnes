@@ -24,6 +24,7 @@
   <img src="docs/images/dual-screen-issd.jpg" width="270" alt="ISS Deluxe without its HUD on the top screen; the scoreboard with flags and clock, and the radar on the bottom screen">
   <img src="docs/images/dual-screen-super-metroid.jpg" width="270" alt="Super Metroid without its HUD on the top screen; energy, the game's ammo icons with the selected item, and the explored map on the bottom screen">
   <img src="docs/images/dual-screen-smk.jpg" width="270" alt="SMK race view on the top screen, course radar, place, item, lap, coins and time on the bottom screen">
+  <img src="docs/images/dual-screen-aladdin.jpg" width="270" alt="Aladdin without its HUD on the top screen; lives, hearts, apples, gems and the red gems of the stage on the bottom screen">
 </p>
 
 The game runs on the top screen. DSnes reads the game's memory live and fills the bottom screen with things the game never had room for: a full-pitch radar for football, a live course radar with your place and item for SMK, party, inventory and battle HP for SMRPG, the explored map, items and bosses for Super Metroid, KONG letters, DK Coins and bonus rooms for Donkey Kong Country, your RetroAchievements, and more.
