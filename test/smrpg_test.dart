@@ -74,6 +74,44 @@ void main() {
     expect(s.party.map((c) => c.name), [smrpgCharacters[0], 'Mallow']);
   });
 
+  test('party from the game list, not the slots left by the title demo', () {
+    // Measured: a new game after the title demo ran.
+    final demo = {
+      ..._field(),
+      'party_slot.0': 0x00,
+      'party_member.0': 3,
+      'party_slot.1': 0x00,
+      'party_member.1': 4,
+      'party_slot.2': 0x00,
+      'party_member.2': 0,
+      'party_order.0': 0,
+      'party_order.1': 4,
+      'party_order.2': 3,
+      'party_order.3': 0,
+      'party_order.4': 0,
+    };
+    List<int> party(int? count) =>
+        [for (final c in SmrpgState({...demo, 'party_count': count}).party) c.index];
+    expect(party(1), [0]);
+    expect(party(2), [0, 4]);
+    expect(party(3), [0, 4, 3]);
+    // Five have joined: only the first three are active.
+    expect(
+      SmrpgState({
+        ...demo,
+        'party_count': 5,
+        'party_order.1': 1,
+        'party_order.2': 2,
+        'party_order.3': 3,
+        'party_order.4': 4,
+      }).party.map((c) => c.index),
+      [0, 2, 1],
+    );
+    // Not readable (RetroArch) or junk: the battle slots.
+    expect(party(null), [0, 4, 3]);
+    expect(party(0xC9), [0, 4, 3]);
+  });
+
   test('battle FP from the battle copy, checked against the max', () {
     expect(SmrpgState({..._battle(), 'battle_fp': 4}).battleFp, 4);
     // Above the max FP (10): not the FP count, hidden.

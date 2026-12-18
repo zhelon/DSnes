@@ -37,6 +37,8 @@ extern "C" const unsigned char* dsnes_wram();
 extern "C" void dsnes_clean_top(int lines, int hideBg, int bgModes, int objPalette,
                                 int objNameselect, const uint64_t* objTiles, int mathOffModes);
 extern "C" unsigned dsnes_wram_size();
+extern "C" const unsigned char* dsnes_iram();
+extern "C" unsigned dsnes_iram_size();
 extern "C" unsigned char* dsnes_wram_mut();
 extern "C" bool dsnes_read_bg_tiles(int bg, int bpp, int cols, int rows, const int* entries,
                                     uint32_t* out);
@@ -742,6 +744,19 @@ Java_com_sebappz_dsnes_EmuNative_nativeReadWram(JNIEnv* env, jclass, jint offset
   int n = std::min(length, size - offset);
   jbyteArray arr = env->NewByteArray(n);
   env->SetByteArrayRegion(arr, 0, n, reinterpret_cast<const jbyte*>(dsnes_wram() + offset));
+  return arr;
+}
+
+// SA-1 I-RAM ($00:3000-37FF); null when the game has no SA-1.
+JNIEXPORT jbyteArray JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeReadIram(JNIEnv* env, jclass, jint offset, jint length) {
+  if (g_state.load() != 1) return nullptr;
+  const unsigned char* iram = dsnes_iram();
+  int size = (int)dsnes_iram_size();
+  if (!iram || offset < 0 || length <= 0 || offset >= size) return nullptr;
+  int n = std::min(length, size - offset);
+  jbyteArray arr = env->NewByteArray(n);
+  env->SetByteArrayRegion(arr, 0, n, reinterpret_cast<const jbyte*>(iram + offset));
   return arr;
 }
 

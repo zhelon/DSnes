@@ -20,6 +20,7 @@ object EmuNative {
     /** 0 idle, 1 playing, 2 paused. */
     @JvmStatic external fun nativeState(): Int
     @JvmStatic external fun nativeReadWram(offset: Int, length: Int): ByteArray?
+    @JvmStatic external fun nativeReadIram(offset: Int, length: Int): ByteArray?
     @JvmStatic external fun nativeWriteWram(offset: Int, data: ByteArray): Boolean
     @JvmStatic external fun nativeSetCrop(
         y: Int, h: Int, clean: Boolean, hideBg: Int, bgModes: Int, cleanLines: Int,
@@ -57,6 +58,11 @@ object EmuNative {
                 val offset = call.argument<Int>("offset") ?: return result.error("bad_args", null, null)
                 val length = call.argument<Int>("length") ?: return result.error("bad_args", null, null)
                 result.success(nativeReadWram(offset, length))
+            }
+            "readIram" -> {
+                val offset = call.argument<Int>("offset") ?: return result.error("bad_args", null, null)
+                val length = call.argument<Int>("length") ?: return result.error("bad_args", null, null)
+                result.success(nativeReadIram(offset, length))
             }
             "writeWram" -> {
                 // Patches applied together before the next frame (in-app

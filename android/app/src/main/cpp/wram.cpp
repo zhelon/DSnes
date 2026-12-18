@@ -19,3 +19,14 @@ extern "C" unsigned char* dsnes_wram_mut() {
 extern "C" unsigned dsnes_wram_size() {
   return sizeof(SuperFamicom::cpu.wram);
 }
+
+// SA-1 cartridges only: the chip's 2 KiB I-RAM ($00:3000-37FF), null for any
+// other game. SMRPG keeps its party there.
+extern "C" const unsigned char* dsnes_iram() {
+  if (!SuperFamicom::cartridge.has.SA1) return nullptr;
+  return SuperFamicom::sa1.iram.data();
+}
+
+extern "C" unsigned dsnes_iram_size() {
+  return SuperFamicom::cartridge.has.SA1 ? SuperFamicom::sa1.iram.size() : 0;
+}

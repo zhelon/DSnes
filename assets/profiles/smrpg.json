@@ -246,6 +246,22 @@
       "source": "https://github.com/TheRealSolidusSnake/SMRPG_apworld/blob/a092040c45cc2367a841797867d951eafb88771d/Rom.py#L24, Client.py#L115-L116. Checked on an AYN Thor on 2026-12-12: the 16th byte is the coin count (15 coins)."
     },
     {
+      "id": "party_count",
+      "address": "0x003032",
+      "decoder": "u8",
+      "todo": "characters who have joined (1-5); the first 3 of party_order are the active party. SA-1 I-RAM: only the built-in emulator reads it (null elsewhere, e.g. RetroArch with Snes9x).",
+      "source": "https://github.com/Yoshifanatic1/Super-Mario-RPG-Disassembly/blob/57cb707669d71bb55817a0f88d28b3018c8bec57/SMRPG/Routine_Macros_SMRPG.asm#L100737-L100775 (CODE_C37240 fills the battle party slots from $3032, at most 3, and $3033+). Checked with the built-in emulator's core on 2026-12-18: 1 in a new game, 2 and 3 in the title demo's scenes with two and three characters."
+    },
+    {
+      "id": "party_order",
+      "address": "0x003033",
+      "decoder": "u8",
+      "todo": "characters in party order (0 lead .. 4 Mallow, record order); entries past party_count are stale. SA-1 I-RAM, see party_count.",
+      "source": "https://github.com/Yoshifanatic1/Super-Mario-RPG-Disassembly/blob/57cb707669d71bb55817a0f88d28b3018c8bec57/SMRPG/Routine_Macros_SMRPG.asm#L100737-L100775 (CODE_C37240 copies them to the battle slots' character byte). Checked with party_count on 2026-12-18.",
+      "count": 5,
+      "stride": 1
+    },
+    {
       "id": "party_member",
       "address": "0x7EFA81",
       "decoder": "u8",

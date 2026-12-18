@@ -34,6 +34,15 @@ void main() {
     expect(InAppEmuSource.wramOffset(0x400000), isNull);
   });
 
+  test('bus addresses map to SA-1 I-RAM offsets', () {
+    expect(InAppEmuSource.iramOffset(0x003032), 0x32);
+    expect(InAppEmuSource.iramOffset(0x8037FF), 0x7FF);
+    expect(InAppEmuSource.iramOffset(0x003800), isNull);
+    expect(InAppEmuSource.iramOffset(0x002FFF), isNull);
+    expect(InAppEmuSource.iramOffset(0x7E3032), isNull); // WRAM
+    expect(InAppEmuSource.iramOffset(0x403032), isNull); // BW-RAM
+  });
+
   test('auto source prefers the in-app emulator while it plays', () async {
     final inApp = _Fake('dsnes', CoreState.contentless);
     final auto = AutoMemorySource(inApp, _Fake('ra', CoreState.playing));
@@ -63,6 +72,10 @@ void main() {
     expect(s.crc32, 0x12345678);
     expect(await src.read(0x7E0010, 3), [1, 2, 3]);
     expect(calls.last.arguments, {'offset': 0x10, 'length': 3});
+    expect(calls.last.method, 'readWram');
+    expect(await src.read(0x003032, 6), [1, 2, 3]);
+    expect(calls.last.method, 'readIram');
+    expect(calls.last.arguments, {'offset': 0x32, 'length': 6});
     expect(await src.read(0x700000, 3), isNull);
   });
 }

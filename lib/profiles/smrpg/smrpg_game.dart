@@ -222,26 +222,49 @@ class SmrpgState {
     ];
   }
 
-  /// Characters in the party (up to 3), from the battle party slots: a slot
+  /// Characters in the party (up to 3), from the game's own list
+  /// (`party_count`, `party_order`). It is in the SA-1's RAM, which only the
+  /// built-in emulator reads; without it, from the battle party slots: a slot
   /// in use (see [_slotUsed]) names its character in
   /// `party_member` (record index). The slots are filled in battle and keep
   /// their values afterwards; before the first battle only character 0, who is
-  /// always in the party.
+  /// always in the party. After the title demo those slots hold the demo's
+  /// party until the first battle.
   ///
   /// The game reorders those slots (battle HUD order in battle, the menu's
   /// order when the menu opens), so the field view sorts them by
   /// [fieldOrder] to keep the cards still.
   List<SmrpgCharacter> get party {
-    final ids = <int>[];
-    for (var i = 0; i < 3; i++) {
-      final flag = _a('party_slot', i);
-      final id = _a('party_member', i);
-      if (!_slotUsed(flag) || id == null) continue;
-      if (id < smrpgCharacters.length && !ids.contains(id)) ids.add(id);
+    final ids = _partyList() ?? <int>[];
+    if (ids.isEmpty) {
+      for (var i = 0; i < 3; i++) {
+        final flag = _a('party_slot', i);
+        final id = _a('party_member', i);
+        if (!_slotUsed(flag) || id == null) continue;
+        if (id < smrpgCharacters.length && !ids.contains(id)) ids.add(id);
+      }
     }
     if (ids.isEmpty) ids.add(0);
     ids.sort((a, b) => fieldOrder.indexOf(a).compareTo(fieldOrder.indexOf(b)));
     return [for (final i in ids) character(i)];
+  }
+
+  /// The active party from the game's list, or null when it can't be read or
+  /// makes no sense (a count out of range, an unknown or repeated character).
+  List<int>? _partyList() {
+    final count = v['party_count'];
+    if (count == null || count < 1 || count > smrpgCharacters.length) {
+      return null;
+    }
+    final ids = <int>[];
+    for (var i = 0; i < count && i < 3; i++) {
+      final id = _a('party_order', i);
+      if (id == null || id >= smrpgCharacters.length || ids.contains(id)) {
+        return null;
+      }
+      ids.add(id);
+    }
+    return ids;
   }
 
   /// Field order of the party cards: character 0 first, then the others in the

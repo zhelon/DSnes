@@ -5,8 +5,9 @@ import 'memory_source.dart';
 /// [MemorySource] for DSnes' own emulator (bsnes in `EmulatorActivity`).
 ///
 /// Reads work RAM straight from the core through `com.sebappz.dsnes/emu`
-/// (native `EmuNative`), with no network. Only WRAM is readable: `$7E0000-
-/// $7FFFFF` and its mirror at `$0000-$1FFF` in banks `$00-$3F` / `$80-$BF`.
+/// (native `EmuNative`), with no network. Readable: WRAM (`$7E0000-$7FFFFF`
+/// and its mirror at `$0000-$1FFF` in banks `$00-$3F` / `$80-$BF`) and, in
+/// SA-1 games, the chip's I-RAM (`$3000-$37FF` in the same banks).
 class InAppEmuSource implements MemorySource {
   InAppEmuSource({MethodChannel? channel})
       : _channel = channel ?? const MethodChannel('com.sebappz.dsnes/emu');
@@ -15,6 +16,7 @@ class InAppEmuSource implements MemorySource {
   String? _lastError;
 
   static const _wramSize = 0x20000;
+  static const _iramSize = 0x800;
 
   /// [readMethod] of this source, to tell when the game runs in DSnes.
   static const method = 'DSnes (bsnes)';
@@ -54,24 +56,37 @@ class InAppEmuSource implements MemorySource {
   /// Offset into WRAM for a bus [address], or null outside WRAM.
   static int? wramOffset(int address) {
     if (address >= 0x7E0000 && address <= 0x7FFFFF) return address - 0x7E0000;
-    final bank = (address >> 16) & 0xFF;
     final low = address & 0xFFFF;
-    final lowBank = bank <= 0x3F || (bank >= 0x80 && bank <= 0xBF);
-    if (lowBank && low < 0x2000) return low;
+    if (_isLowBank(address) && low < 0x2000) return low;
     return null;
+  }
+
+  /// Offset into the SA-1's I-RAM for a bus [address], or null outside it.
+  static int? iramOffset(int address) {
+    final low = address & 0xFFFF;
+    if (!_isLowBank(address) || low < 0x3000 || low >= 0x3000 + _iramSize) {
+      return null;
+    }
+    return low - 0x3000;
+  }
+
+  static bool _isLowBank(int address) {
+    final bank = (address >> 16) & 0xFF;
+    return bank <= 0x3F || (bank >= 0x80 && bank <= 0xBF);
   }
 
   @override
   Future<Uint8List?> read(int address, int length) async {
-    final offset = wramOffset(address);
+    final wram = wramOffset(address);
+    final offset = wram ?? iramOffset(address);
     if (offset == null) {
-      _lastError = 'not WRAM: \$${address.toRadixString(16)}';
+      _lastError = 'not WRAM or I-RAM: \$${address.toRadixString(16)}';
       return null;
     }
-    final n = length.clamp(0, _wramSize - offset);
+    final n = length.clamp(0, (wram != null ? _wramSize : _iramSize) - offset);
     try {
       final data = await _channel.invokeMethod<Uint8List>(
-        'readWram',
+        wram != null ? 'readWram' : 'readIram',
         {'offset': offset, 'length': n},
       );
       _lastError = data == null ? 'no game' : null;
