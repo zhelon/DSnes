@@ -62,6 +62,20 @@ target_compile_definitions(bsnes PUBLIC
 target_compile_options(bsnes PRIVATE -O3 -fomit-frame-pointer -ffast-math -w
   $<$<COMPILE_LANGUAGE:CXX>:-std=c++17 -fexceptions -frtti>)
 
+#[[ Shaders for the top screen (cpp/shaders/): RetroArch Slang presets run by
+    librashader, which is loaded at run time (librashader.so in jniLibs, built by
+    tool/build_librashader.sh). Without it the module simply stays off. Turn the
+    whole module off with -DDSNES_SHADERS=OFF; the JNI entry points stay, answering "off". ]]
+option(DSNES_SHADERS "Build the shader module" ON)
+
 add_library(dsnes_emu SHARED dsnes_emu.cpp)
 target_compile_options(dsnes_emu PRIVATE -O2 -std=c++17 -Wall)
 target_link_libraries(dsnes_emu bsnes android log aaudio)
+target_sources(dsnes_emu PRIVATE shaders/shader_jni.cpp)
+if(DSNES_SHADERS)
+  target_sources(dsnes_emu PRIVATE shaders/shader_output.cpp)
+  target_compile_definitions(dsnes_emu PRIVATE DSNES_SHADERS)
+  target_link_libraries(dsnes_emu EGL GLESv3)
+else()
+  target_sources(dsnes_emu PRIVATE shaders/shader_off.cpp)
+endif()

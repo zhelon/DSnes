@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.view.Display
 import android.view.ViewGroup
 import android.view.WindowManager
-import io.flutter.embedding.android.FlutterView
 import io.flutter.embedding.engine.FlutterEngine
 
 /**
@@ -34,12 +33,6 @@ internal const val BOTTOM_WINDOW_FLAGS =
         WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
         WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 
-private fun attach(view: FlutterView, engine: FlutterEngine) {
-    view.attachToFlutterEngine(engine)
-    // No activity drives this engine's lifecycle: tell it to render.
-    engine.lifecycleChannel.appIsResumed()
-}
-
 /**
  * Activity mode: a real [android.app.Presentation] owned by the activity.
  * Android hides it when the activity stops.
@@ -50,7 +43,7 @@ class BottomScreenPresentation(
     private val engine: FlutterEngine,
 ) : Presentation(context, display), BottomWindow {
 
-    private var flutterView: FlutterView? = null
+    private var screen: BottomScreenView? = null
 
     init {
         window?.addFlags(BOTTOM_WINDOW_FLAGS)
@@ -58,15 +51,15 @@ class BottomScreenPresentation(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val view = FlutterView(context)
-        setContentView(view)
-        attach(view, engine)
-        flutterView = view
+        val view = BottomScreenView(context)
+        setContentView(view.root)
+        view.attach(engine)
+        screen = view
     }
 
     override fun onStop() {
-        flutterView?.detachFromFlutterEngine()
-        flutterView = null
+        screen?.detach()
+        screen = null
         super.onStop()
     }
 
@@ -98,14 +91,14 @@ class BottomOverlayWindow(
             context.createDisplayContext(display)
         }
     private val wm = windowContext.getSystemService(WindowManager::class.java)
-    private var view: FlutterView? = null
+    private var view: BottomScreenView? = null
     private var onDismiss: (() -> Unit)? = null
 
     override fun visible(): Boolean = view != null
 
     override fun show() {
         if (view != null) return
-        val v = FlutterView(windowContext)
+        val v = BottomScreenView(windowContext)
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -114,16 +107,16 @@ class BottomOverlayWindow(
             PixelFormat.OPAQUE,
         )
         lp.title = "DSnes bottom screen"
-        wm.addView(v, lp)
-        attach(v, engine)
+        wm.addView(v.root, lp)
+        v.attach(engine)
         view = v
     }
 
     override fun dismiss() {
         val v = view ?: return
         view = null
-        v.detachFromFlutterEngine()
-        wm.removeView(v)
+        v.detach()
+        wm.removeView(v.root)
         onDismiss?.invoke()
     }
 
@@ -141,24 +134,24 @@ class BottomInlineView(
     private val engine: FlutterEngine,
 ) : BottomWindow {
 
-    private var view: FlutterView? = null
+    private var view: BottomScreenView? = null
     private var onDismiss: (() -> Unit)? = null
 
     override fun visible(): Boolean = view != null
 
     override fun show() {
         if (view != null) return
-        val v = FlutterView(parent.context)
-        parent.addView(v, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        attach(v, engine)
+        val v = BottomScreenView(parent.context)
+        parent.addView(v.root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        v.attach(engine)
         view = v
     }
 
     override fun dismiss() {
         val v = view ?: return
         view = null
-        v.detachFromFlutterEngine()
-        parent.removeView(v)
+        v.detach()
+        parent.removeView(v.root)
         onDismiss?.invoke()
     }
 

@@ -11,6 +11,8 @@
 set -eu
 
 out=${1:?output apk}
+"$(dirname "$0")/build_librashader.sh" arm64-v8a
 flutter build apk --release --target-platform android-arm64 \
   --dart-define=DSNES_NO_UPDATER=true --android-project-arg noUpdater=true
 "$(dirname "$0")/sign_release.sh" build/app/outputs/flutter-apk/app-release.apk "$out"
+"$(dirname "$0")/check_apk_libs.sh" "$out" arm64-v8a

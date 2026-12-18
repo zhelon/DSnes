@@ -32,6 +32,9 @@
 #include <vector>
 
 #include "target-libretro/libretro.h"
+#ifdef DSNES_SHADERS
+#include "shaders/shader_output.h"
+#endif
 
 extern "C" const unsigned char* dsnes_wram();
 extern "C" void dsnes_clean_top(int lines, int hideBg, int bgModes, int objPalette,
@@ -441,6 +444,18 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
 
   std::lock_guard<std::mutex> lock(g_windowMutex);
   if (!g_window) return;
+#ifdef DSNES_SHADERS
+  if (dsnes_shader::ownsWindow()) {  // a shader draws the top screen (cpp/shaders/)
+    static std::vector<uint32_t> shaderRgba;
+    shaderRgba.resize((size_t)width * rows);
+    for (unsigned y = 0; y < rows; ++y) {
+      convertRow(static_cast<const uint8_t*>(data) + (top + y) * pitch,
+                 shaderRgba.data() + (size_t)y * width, width);
+    }
+    dsnes_shader::submit(shaderRgba.data(), width, rows, width);
+    return;
+  }
+#endif
   if ((int)width != g_windowW || (int)rows != g_windowH) {
     ANativeWindow_setBuffersGeometry(g_window, (int32_t)width, (int32_t)rows,
                                      WINDOW_FORMAT_RGBX_8888);
@@ -640,12 +655,29 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativePause(JNIEnv*, jclass, jboolean pa
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetSurface(JNIEnv* env, jclass, jobject surface) {
   std::lock_guard<std::mutex> lock(g_windowMutex);
+  /* surfaceChanged hands over the window surfaceCreated already gave: restarting the shader
+     output for it would rebuild the whole filter chain for nothing. */
+  if (surface && g_window) {
+    ANativeWindow* same = ANativeWindow_fromSurface(env, surface);
+    const bool unchanged = same == g_window;
+    ANativeWindow_release(same);
+    if (unchanged) {
+      g_windowW = g_windowH = 0;
+      return;
+    }
+  }
+#ifdef DSNES_SHADERS
+  dsnes_shader::setWindow(nullptr);
+#endif
   if (g_window) {
     ANativeWindow_release(g_window);
     g_window = nullptr;
   }
   g_windowW = g_windowH = 0;
   if (surface) g_window = ANativeWindow_fromSurface(env, surface);
+#ifdef DSNES_SHADERS
+  if (g_window) dsnes_shader::setWindow(g_window);  // takes it over only with a preset set
+#endif
 }
 
 JNIEXPORT void JNICALL

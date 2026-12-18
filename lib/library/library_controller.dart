@@ -339,6 +339,8 @@ class LibraryController extends GetxController {
         touchDiagonals: config.touchDiagonals,
         gameTop: config.portraitGameTop,
         padTop: config.portraitPadTop,
+        shader: config.shaderEnabled ? config.shaderId : null,
+        shaderBottom: config.shaderBottom,
         keys: Get.isRegistered<ControlsService>()
             ? Get.find<ControlsService>().mapping.value.androidKeyBits()
             : ControlsMapping.defaults.androidKeyBits(),

@@ -13,6 +13,7 @@ import 'games_sections.dart';
 import 'ra_login.dart';
 import 'backup_section.dart';
 import 'settings_controller.dart';
+import 'shader_settings.dart';
 
 /// One entry of the left menu.
 class _SectionDef {
@@ -1031,6 +1032,14 @@ class _GraphicsGuide extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text('gfx_dsnes_title'.tr, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        Text('shaders'.tr, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        const ShaderSettings(),
+        const Divider(height: 32),
+        Text('gfx_retroarch_title'.tr, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
         Text('gfx_intro'.tr),
         for (final (title, body) in _tips)
           ExpansionTile(
