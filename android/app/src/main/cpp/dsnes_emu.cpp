@@ -325,6 +325,11 @@ bool environment(unsigned cmd, void* data) {
       // none): it bleeds SMK's red edge lines into the race view.
       g_variables["bsnes_mode7_bgGrad"] = "0";
       g_variables["bsnes_mode7_windRad"] = "0";
+      // "Ignore window" (default "outside") is a widescreen hack. With HD Mode 7
+      // disabled its column is multiplied by a scale of 0, so every line takes
+      // the window state of its first pixel: games that mask the screen edges
+      // (SMRPG's maps) are all black.
+      if (!g_widescreen) g_variables["bsnes_mode7_igwin"] = "none";
 #endif
       return true;
     }
