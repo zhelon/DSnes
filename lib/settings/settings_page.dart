@@ -34,6 +34,7 @@ const _sections = <_SectionDef>[
   _SectionDef('retroarch', Icons.videogame_asset_rounded, _RetroArchSettings()),
   _SectionDef('graphics', Icons.auto_awesome_rounded, _GraphicsGuide()),
   _SectionDef('dev_viewer', Icons.code_rounded, _DevSettings()),
+  _SectionDef('credits', Icons.favorite_rounded, _Credits()),
   _SectionDef('about', Icons.info_rounded, _About()),
 ];
 
@@ -808,6 +809,44 @@ class _About extends StatelessWidget {
             link(Icons.language_rounded, 'about_website'.tr, Snes.websiteUrl, 'sebappz.com'),
             link(Icons.code_rounded, 'about_source'.tr, Snes.repoUrl, 'github.com/zhelon/DSnes'),
             link(Icons.coffee_rounded, 'about_kofi'.tr, Snes.kofiUrl, 'ko-fi.com/sebappz'),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// People who contributed code to DSnes, with their GitHub page.
+class _Credits extends StatelessWidget {
+  const _Credits();
+
+  /// Name, GitHub user and the key of what they did.
+  static const _contributors = [
+    ('Helder Reis', 'btd1337', 'credits_btd1337'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('credits_desc'.tr, style: t.bodyMedium),
+        const SizedBox(height: 16),
+        _DevCard(
+          icon: Icons.groups_rounded,
+          title: 'credits_contributors'.tr,
+          children: [
+            for (final (name, user, work) in _contributors)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.person_rounded, color: Snes.lavender),
+                title: Text('$name (@$user)'),
+                subtitle: Text('${work.tr}\ngithub.com/$user',
+                    style: t.bodySmall?.copyWith(color: Snes.muted)),
+                trailing: const Icon(Icons.open_in_new_rounded, size: 20),
+                onTap: () => Snes.open('https://github.com/$user'),
+              ),
           ],
         ),
       ],
