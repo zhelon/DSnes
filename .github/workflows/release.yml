@@ -1,8 +1,9 @@
 name: Release
 
-# A push of a version tag (v1.2.3) builds, signs and publishes the release. The build jobs never
-# see the signing keys; the signing job never runs code from the repository; only the last
-# job can write to the repository, and the owner approves the signing.
+# A push of a version tag (v1.2.3) tests, builds and signs the release, and leaves it as a draft
+# for the owner to try and publish. The build jobs never see the signing keys; the signing job
+# never runs code from the repository; only the last job can write to the repository, and the
+# owner approves the signing.
 on:
   push:
     tags: ["v*"]
@@ -15,11 +16,14 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  FLUTTER_VERSION: "3.50.1"
+  # The same version used to build and test on the owner's computer.
+  FLUTTER_VERSION: "3.44.6"
   NDK_VERSION: "30.0.16248370"
   CARGO_NDK_VERSION: "4.1.2"
   # To update: set the new version and the SHA-256 of cargo-ndk-x86_64-unknown-linux-gnu-v<version>.tgz from github.com/bbqsrc/cargo-ndk/releases.
   CARGO_NDK_SHA256: 9451622c4567e8abb2c8005001855e32901c0b716ccdd3a173a4375fd03426e1
+  # The release certificate. An APK signed with any other is never published: it could not update installed copies.
+  RELEASE_CERT_SHA256: 63b6da203444f8a07eb2fd1dcc90dac27c58f8bf442a57de9cc119322cea32ce
 
 jobs:
   version:
@@ -40,6 +44,38 @@ jobs:
             exit 1
           }
           echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: version
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: false
+
+      - name: Analyze and test (Dart)
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+
+      - name: Test (Kotlin)
+        run: |
+          # Creates the Gradle wrapper, which is not in the repository.
+          flutter build apk --config-only
+          cd android && ./gradlew :app:testDebugUnitTest
 
   librashader:
     needs: version
@@ -169,7 +205,7 @@ jobs:
           if-no-files-found: error
 
   sign:
-    needs: [version, apk]
+    needs: [version, test, apk]
     runs-on: ubuntu-26.04
     environment: release
     permissions: {}
@@ -214,9 +250,15 @@ jobs:
           done
           rm -rf "${keys}"
 
-          for apk in out/*.apk; do "${apksigner}" verify --print-certs "${apk}" > "${RUNNER_TEMP}/certs.txt"; done
-          fingerprint=$(grep "certificate SHA-256 digest" "${RUNNER_TEMP}/certs.txt" | sed 's/.*: //' | sort -u | paste -sd, -)
-          echo "fingerprint=${fingerprint}" >> "$GITHUB_OUTPUT"
+          for apk in out/*.apk; do
+            "${apksigner}" verify --print-certs "${apk}" > "${RUNNER_TEMP}/certs.txt"
+            fingerprint=$(grep "certificate SHA-256 digest" "${RUNNER_TEMP}/certs.txt" | sed 's/.*: //' | sort -u | paste -sd, -)
+            [ "${fingerprint}" = "${RELEASE_CERT_SHA256}" ] || {
+              echo "::error::$(basename "${apk}") is signed with ${fingerprint:-no certificate}, not with the release certificate"
+              exit 1
+            }
+          done
+          echo "fingerprint=${RELEASE_CERT_SHA256}" >> "$GITHUB_OUTPUT"
           (cd out && sha256sum *.apk > SHA256SUMS)
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -245,7 +287,7 @@ jobs:
         with:
           subject-path: out/*
 
-      - name: Publish the release
+      - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
           FINGERPRINT: ${{ needs.sign.outputs.fingerprint }}
@@ -262,6 +304,8 @@ jobs:
           Download \`DSnes-v${VERSION}.apk\` below and install it over your current version, or tap **Update** in the app. Your settings and library are kept.
 
           This is still a **beta**. Please report bugs or request games under [Issues](https://github.com/${GITHUB_REPOSITORY}/issues).
+
+          **Support development on Ko-fi:** https://ko-fi.com/sebappz
 
           \`DSnes-v${VERSION}_arm64-v8a.apk\` is a smaller build for app stores (IzzyOnDroid): arm64 devices only, and without the in-app update notice. Most people want \`DSnes-v${VERSION}.apk\`.
 
@@ -286,9 +330,9 @@ jobs:
           } > notes.md
           gh release create "${GITHUB_REF_NAME}" out/* -R "${GITHUB_REPOSITORY}" \
             --draft --verify-tag --notes-file notes.md --title "DSnes ${VERSION}"
-          gh release edit "${GITHUB_REF_NAME}" -R "${GITHUB_REPOSITORY}" --draft=false
           {
-            echo "### Release v${VERSION}"
+            echo "### Draft release v${VERSION}"
+            echo "Try its APK on a device, then publish it from the Releases page."
             echo "- Commit: \`${GITHUB_SHA}\`"
             echo "- Certificate SHA-256: \`${FINGERPRINT}\`"
             echo "- Attestation: ${ATTESTATION_URL}"
