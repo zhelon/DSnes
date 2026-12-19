@@ -310,7 +310,8 @@ class LibraryController extends GetxController {
   static const emuMenuKeys = [
     'emu_menu_title', 'emu_menu_resume', 'emu_menu_save', 'emu_menu_load',
     'emu_menu_exit', 'emu_menu_reset', 'emu_reset_failed', 'emu_menu_slot',
-    'emu_menu_empty', 'emu_menu_hint',
+    'emu_menu_empty', 'emu_menu_hint', 'emu_menu_quit', 'emu_quit_title',
+    'emu_quit_message', 'emu_quit_cancel', 'emu_quit_confirm',
     'emu_state_saved', 'emu_state_save_failed', 'emu_state_loaded',
     'emu_state_load_failed', 'emu_back_again', 'emu_not_rom',
   ];

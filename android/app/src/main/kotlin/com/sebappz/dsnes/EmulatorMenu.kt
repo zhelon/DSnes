@@ -32,10 +32,12 @@ class EmulatorMenu(
     private val onAction: (Action, slot: Int) -> Unit,
 ) : FrameLayout(context) {
 
-    enum class Action { RESUME, SAVE, LOAD, RESET, EXIT }
+    enum class Action { RESUME, SAVE, LOAD, RESET, EXIT, QUIT }
 
     companion object {
         const val SLOTS = 4
+        private const val CANCEL = 0
+        private const val QUIT = 1
         private const val BG = 0xCC000000.toInt()
         private const val SURFACE = 0xFF221F27.toInt()
         private const val EDGE = 0xFF3F3B48.toInt()
@@ -52,6 +54,9 @@ class EmulatorMenu(
         private set
 
     private val rows = mutableListOf<TextView>()
+    private val confirm: FrameLayout
+    private val confirmButtons = mutableListOf<TextView>()
+    private var confirmIndex = CANCEL
     private val slotLabel: TextView
     private val slotInfo: TextView
 
@@ -125,6 +130,7 @@ class EmulatorMenu(
             Action.LOAD to t("emu_menu_load", "Load state"),
             Action.RESET to t("emu_menu_reset", "Restart game"),
             Action.EXIT to t("emu_menu_exit", "Exit to library"),
+            Action.QUIT to t("emu_menu_quit", "Quit"),
         )
         actions.forEach { a ->
             val row = TextView(context).apply {
@@ -151,11 +157,84 @@ class EmulatorMenu(
         })
 
         addView(card, LayoutParams(dp(420f).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+
+        confirm = buildConfirm()
+        addView(confirm, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    private fun buildConfirm(): FrameLayout {
+        val box = FrameLayout(context).apply {
+            setBackgroundColor(BG)
+            isClickable = true
+            visibility = GONE
+        }
+        val card = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(SURFACE, 20f, EDGE)
+            val p = dp(24f).toInt()
+            setPadding(p, p, p, p)
+        }
+        card.addView(TextView(context).apply {
+            text = t("emu_quit_title", "Quit the emulator?")
+            setTextColor(TEXT)
+            textSize = 22f
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        card.addView(TextView(context).apply {
+            text = t("emu_quit_message", "The game will be closed and DSnes will exit. Progress not saved in a state is lost.")
+            setTextColor(MUTED)
+            textSize = 16f
+            setPadding(0, dp(10f).toInt(), 0, dp(10f).toInt())
+        })
+        listOf(
+            t("emu_quit_cancel", "Cancel"),
+            t("emu_quit_confirm", "Quit"),
+        ).forEachIndexed { i, label ->
+            val button = TextView(context).apply {
+                text = label
+                textSize = 18f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                val h = dp(18f).toInt()
+                val v = dp(12f).toInt()
+                setPadding(h, v, h, v)
+                setOnClickListener { confirmIndex = i; activate() }
+            }
+            confirmButtons += button
+            card.addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(6f).toInt()
+            })
+        }
+        box.addView(card, LayoutParams(dp(420f).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        return box
+    }
+
+    private val isConfirming get() = confirm.visibility == VISIBLE
+
+    private fun openConfirm() {
+        confirmIndex = CANCEL
+        refreshConfirm()
+        confirm.visibility = VISIBLE
+    }
+
+    /** Closes the quit confirmation, if open. Returns true when it was. */
+    fun cancelConfirm(): Boolean {
+        if (!isConfirming) return false
+        confirm.visibility = GONE
+        return true
+    }
+
+    private fun refreshConfirm() {
+        confirmButtons.forEachIndexed { i, button ->
+            val selected = i == confirmIndex
+            button.background = if (selected) rounded(PURPLE, 100f) else null
+            button.setTextColor(if (selected) Color.WHITE else TEXT)
+        }
     }
 
     val isOpen get() = visibility == VISIBLE
 
     fun open() {
+        confirm.visibility = GONE
         index = 0
         refresh()
         visibility = VISIBLE
@@ -166,17 +245,31 @@ class EmulatorMenu(
     }
 
     fun move(delta: Int) {
+        if (isConfirming) {
+            confirmIndex = (confirmIndex + delta + confirmButtons.size) % confirmButtons.size
+            refreshConfirm()
+            return
+        }
         index = (index + delta + actions.size) % actions.size
         refresh()
     }
 
     fun changeSlot(delta: Int) {
+        if (isConfirming) return
         slot = (slot + delta + SLOTS) % SLOTS
         refresh()
     }
 
     fun activate() {
+        if (isConfirming) {
+            if (confirmIndex == QUIT) onAction(Action.QUIT, slot) else cancelConfirm()
+            return
+        }
         val a = actions[index]
+        if (a == Action.QUIT) {
+            openConfirm()
+            return
+        }
         if (a == Action.LOAD && !stateFile(slot).exists()) return
         onAction(a, slot)
     }
