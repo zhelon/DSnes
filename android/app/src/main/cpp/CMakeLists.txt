@@ -59,8 +59,10 @@ target_include_directories(bsnes PUBLIC ${BSNES} ${BSNES}/bsnes)
 target_compile_definitions(bsnes PUBLIC
   __LIBRETRO__ GB_INTERNAL DISABLE_DEBUGGER PLATFORM_ANDROID
   $<$<STREQUAL:${DSNES_CORE},bsnes-hd>:DSNES_BSNES_HD>)
+#[[ bsnes-hd specializes std::is_signed for 128-bit integers; the libc++ of NDK 30 turns that into
+    an error (-w does not hide it). The code is third party, so the check is switched off here. ]]
 target_compile_options(bsnes PRIVATE -O3 -fomit-frame-pointer -ffast-math -w
-  $<$<COMPILE_LANGUAGE:CXX>:-std=c++17 -fexceptions -frtti>)
+  $<$<COMPILE_LANGUAGE:CXX>:-std=c++17 -fexceptions -frtti -Wno-invalid-specialization>)
 
 #[[ Shaders for the top screen (cpp/shaders/): RetroArch Slang presets run by
     librashader, which is loaded at run time (librashader.so in jniLibs, built by

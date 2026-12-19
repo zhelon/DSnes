@@ -102,7 +102,7 @@ tool/build_librashader.sh   # the shader library (Rust, cargo-ndk and the Androi
 flutter build apk --release
 ```
 
-Release APKs are built with `tool/build_github_apk.sh` (all ABIs) and `tool/build_store_apk.sh` (arm64). Both build the shader library first and check that the APK contains it.
+Release APKs are built with `tool/build_github_apk.sh` (all ABIs) and `tool/build_store_apk.sh` (arm64). Both build the shader library first and check that the APK contains it. Pushing a version tag also tests, builds and signs a release on GitHub and leaves it as a draft (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 To test without a second screen, add a simulated display on an emulator or phone:
 
