@@ -97,8 +97,11 @@ git clone --recursive https://github.com/zhelon/DSnes.git
 cd DSnes
 flutter pub get
 flutter analyze && flutter test
+tool/build_librashader.sh   # the shader library (Rust, cargo-ndk and the Android NDK); needed by the release builds
 flutter build apk --release
 ```
+
+Release APKs are built with `tool/build_github_apk.sh` (all ABIs) and `tool/build_store_apk.sh` (arm64). Both build the shader library first and check that the APK contains it.
 
 To test without a second screen, add a simulated display on an emulator or phone:
 

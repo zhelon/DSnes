@@ -149,6 +149,7 @@ class LibraryBridge(private val activity: Activity) {
                     .putExtra(EmulatorActivity.EXTRA_TOUCH_DIAGONALS, call.argument<Boolean>("touchDiagonals") ?: true)
                     .putExtra(EmulatorActivity.EXTRA_GAME_TOP, (call.argument<Number>("gameTop") ?: -1).toFloat())
                     .putExtra(EmulatorActivity.EXTRA_PAD_TOP, (call.argument<Number>("padTop") ?: -1).toFloat())
+                    .putExtra(EmulatorActivity.EXTRA_SHADER_BOTTOM, call.argument<Boolean>("shaderBottom") ?: true)
                     .putExtra(EmulatorActivity.EXTRA_TEXTS, android.os.Bundle().apply {
                         call.argument<Map<String, String>>("texts")?.forEach { (k, v) -> putString(k, v) }
                     })
@@ -156,7 +157,11 @@ class LibraryBridge(private val activity: Activity) {
                         call.argument<Map<String, Int>>("keys")?.forEach { (k, v) -> putInt(k, v) }
                     })
                 LastGame.remember(activity, uri, zip)
-                background(result) { playInternal(Uri.parse(uri), zip, extras) }
+                val shader = call.argument<String>("shader")
+                background(result) {
+                    extras.putExtra(EmulatorActivity.EXTRA_SHADER, ShaderStore.resolve(activity, shader))
+                    playInternal(Uri.parse(uri), zip, extras)
+                }
             }
             else -> result.notImplemented()
         }

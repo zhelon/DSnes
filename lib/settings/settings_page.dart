@@ -13,6 +13,7 @@ import 'games_sections.dart';
 import 'ra_login.dart';
 import 'backup_section.dart';
 import 'settings_controller.dart';
+import 'shader_settings.dart';
 
 /// One entry of the left menu.
 class _SectionDef {
@@ -194,7 +195,7 @@ class SettingsPage extends GetView<SettingsController> {
 }
 
 /// Left menu row. Focusing it with the pad also shows its section.
-class _NavItem extends StatelessWidget {
+class _NavItem extends StatefulWidget {
   const _NavItem({
     required this.def,
     required this.selected,
@@ -217,7 +218,21 @@ class _NavItem extends StatelessWidget {
   final VoidCallback onSelect;
 
   @override
+  State<_NavItem> createState() => _NavItemState();
+}
+
+class _NavItemState extends State<_NavItem> {
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final _NavItem(:def, :selected, :autofocus, :compact, :selectOnFocus, :onSelect) = widget;
     final t = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -227,7 +242,14 @@ class _NavItem extends StatelessWidget {
         child: InkWell(
           autofocus: autofocus,
           borderRadius: BorderRadius.circular(Snes.radius),
-          onTap: onSelect,
+          onTap: () {
+            // Take the focus too: the section shown before goes away with the
+            // control that had it, and the focus would fall on the first row,
+            // which would open its section instead of this one.
+            if (selectOnFocus) _focus.requestFocus();
+            onSelect();
+          },
+          focusNode: _focus,
           onFocusChange: (f) {
             if (f && !selected && selectOnFocus) onSelect();
           },
@@ -895,17 +917,22 @@ class _DevCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
         decoration: Snes.panel(color: Snes.surface),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              Icon(icon, color: Snes.lavender, size: 22),
-              const SizedBox(width: 10),
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-            ]),
-            const SizedBox(height: 6),
-            ...children,
-          ],
+        // Rows draw their focus and touch effects on the nearest Material,
+        // which the panel's colour would hide.
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Icon(icon, color: Snes.lavender, size: 22),
+                const SizedBox(width: 10),
+                Text(title, style: Theme.of(context).textTheme.titleMedium),
+              ]),
+              const SizedBox(height: 6),
+              ...children,
+            ],
+          ),
         ),
       );
 }
@@ -1070,6 +1097,14 @@ class _GraphicsGuide extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text('gfx_dsnes_title'.tr, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        Text('shaders'.tr, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        const ShaderSettings(),
+        const Divider(height: 32),
+        Text('gfx_retroarch_title'.tr, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
         Text('gfx_intro'.tr),
         for (final (title, body) in _tips)
           ExpansionTile(

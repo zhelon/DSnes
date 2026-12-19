@@ -20,6 +20,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private lateinit var library: LibraryBridge
+    private lateinit var shaders: ShaderStore
     private lateinit var backup: DsnesBackup
     private var libraryChannel: MethodChannel? = null
 
@@ -62,6 +63,9 @@ class MainActivity : FlutterActivity() {
         library = LibraryBridge(this)
         libraryChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/library")
             .also { it.setMethodCallHandler(library::handle) }
+        shaders = ShaderStore(this)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/shaders")
+            .setMethodCallHandler(shaders::handle)
         rememberOpenedRom(intent)
         val inputChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/input")
         gamepads?.dispose()
@@ -195,6 +199,7 @@ class MainActivity : FlutterActivity() {
             library.onImageResult(resultCode, data)
             return
         }
+        if (::shaders.isInitialized && shaders.onActivityResult(requestCode, resultCode, data)) return
         if (::backup.isInitialized && backup.onActivityResult(requestCode, resultCode, data)) return
         super.onActivityResult(requestCode, resultCode, data)
     }

@@ -121,6 +121,8 @@ class LibraryBridge {
     bool touchDiagonals = true,
     double? gameTop,
     double? padTop,
+    String? shader,
+    bool shaderBottom = true,
   }) =>
       _channel.invokeMethod<String>('playInternal', {
         'uri': g.uri,
@@ -137,5 +139,7 @@ class LibraryBridge {
         'touchDiagonals': touchDiagonals,
         'gameTop': gameTop ?? -1.0,
         'padTop': padTop ?? -1.0,
+        'shader': shader,
+        'shaderBottom': shaderBottom,
       });
 }
