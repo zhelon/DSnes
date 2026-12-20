@@ -93,6 +93,8 @@ const Map<String, String> esES = {
   'sm_minibosses': "Minijefes",
   'credits': "Créditos",
   'credits_desc': "DSnes es mejor gracias a quienes contribuyen al proyecto. ¡Gracias!",
+  'credits_developer': "Desarrollado por",
+  'credits_developer_desc': "Desarrollador principal de DSnes.",
   'credits_contributors': "Contribuidores",
   'credits_btd1337': "Abrir juegos desde otras apps, opción de cerrar DSnes en el menú de pausa, sombreadores y publicación automática de versiones.",
   'about': "Acerca de",

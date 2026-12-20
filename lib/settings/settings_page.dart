@@ -853,6 +853,22 @@ class _Credits extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _DevCard(
+          icon: Icons.code_rounded,
+          title: 'credits_developer'.tr,
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.person_rounded, color: Snes.lavender),
+              title: const Text('zhelon - TuGordoBello (Sebappz)'),
+              subtitle: Text('${'credits_developer_desc'.tr}\nsebappz.com',
+                  style: t.bodySmall?.copyWith(color: Snes.muted)),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 20),
+              onTap: () => Snes.open(Snes.websiteUrl),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
         Text('credits_desc'.tr, style: t.bodyMedium),
         const SizedBox(height: 16),
         _DevCard(

@@ -94,6 +94,8 @@ const Map<String, String> enUS = {
   'sm_minibosses': "Mini-bosses",
   'credits': "Credits",
   'credits_desc': "DSnes is better thanks to the people who contribute to the project. Thank you!",
+  'credits_developer': "Developed by",
+  'credits_developer_desc': "Main developer of DSnes.",
   'credits_contributors': "Contributors",
   'credits_btd1337': "Open games from other apps, Quit option in the pause menu, shaders and automated releases.",
   'about': "About",

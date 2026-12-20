@@ -94,6 +94,8 @@ const Map<String, String> ptBR = {
   'sm_minibosses': "Minichefes",
   'credits': "Créditos",
   'credits_desc': "O DSnes é melhor graças a quem contribui com o projeto. Obrigado!",
+  'credits_developer': "Desenvolvido por",
+  'credits_developer_desc': "Desenvolvedor principal do DSnes.",
   'credits_contributors': "Contribuidores",
   'credits_btd1337': "Abrir jogos a partir de outros apps, opção de fechar o DSnes no menu de pausa, sombreadores e publicação automática de versões.",
   'about': "Sobre",

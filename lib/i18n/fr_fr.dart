@@ -94,6 +94,8 @@ const Map<String, String> frFR = {
   'sm_minibosses': "Mini-boss",
   'credits': "Crédits",
   'credits_desc': "DSnes est meilleur grâce aux personnes qui contribuent au projet. Merci !",
+  'credits_developer': "Développé par",
+  'credits_developer_desc': "Développeur principal de DSnes.",
   'credits_contributors': "Contributeurs",
   'credits_btd1337': "Ouverture des jeux depuis d’autres applis, option pour quitter DSnes dans le menu pause, shaders et publication automatique des versions.",
   'about': "À propos",
