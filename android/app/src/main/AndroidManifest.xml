@@ -46,18 +46,73 @@
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <!-- "Open with" lists DSnes only for SNES ROMs: by a SNES file type, or by a name
+                 ending in .sfc or .smc (Android gives those files a generic type). Never a bare */* or .zip here, which would offer DSnes
+                 for APKs, PDFs and any other file. Launchers start this activity by name, so they can still
+                 pass a .zip. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:scheme="content"/>
                 <data android:scheme="file"/>
+                <data android:mimeType="application/vnd.nintendo.snes.rom"/>
+                <data android:mimeType="application/x-snes-rom"/>
+            </intent-filter>
+            <!-- A pathPattern stops at the first dot, so names with more dots need their own line. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content"/>
+                <data android:scheme="file"/>
+                <data android:host="*"/>
+                <data android:mimeType="*/*"/>
+                <data android:pathPattern=".*\\.sfc"/>
+                <data android:pathPattern=".*\\..*\\.sfc"/>
+                <data android:pathPattern=".*\\..*\\..*\\.sfc"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.sfc"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.sfc"/>
+                <data android:pathPattern=".*\\.smc"/>
+                <data android:pathPattern=".*\\..*\\.smc"/>
+                <data android:pathPattern=".*\\..*\\..*\\.smc"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.smc"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.smc"/>
+                <data android:pathPattern=".*\\.SFC"/>
+                <data android:pathPattern=".*\\..*\\.SFC"/>
+                <data android:pathPattern=".*\\..*\\..*\\.SFC"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.SFC"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.SFC"/>
+                <data android:pathPattern=".*\\.SMC"/>
+                <data android:pathPattern=".*\\..*\\.SMC"/>
+                <data android:pathPattern=".*\\..*\\..*\\.SMC"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.SMC"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.SMC"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:scheme="content"/>
                 <data android:scheme="file"/>
-                <data android:mimeType="*/*"/>
+                <data android:host="*"/>
+                <data android:pathPattern=".*\\.sfc"/>
+                <data android:pathPattern=".*\\..*\\.sfc"/>
+                <data android:pathPattern=".*\\..*\\..*\\.sfc"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.sfc"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.sfc"/>
+                <data android:pathPattern=".*\\.smc"/>
+                <data android:pathPattern=".*\\..*\\.smc"/>
+                <data android:pathPattern=".*\\..*\\..*\\.smc"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.smc"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.smc"/>
+                <data android:pathPattern=".*\\.SFC"/>
+                <data android:pathPattern=".*\\..*\\.SFC"/>
+                <data android:pathPattern=".*\\..*\\..*\\.SFC"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.SFC"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.SFC"/>
+                <data android:pathPattern=".*\\.SMC"/>
+                <data android:pathPattern=".*\\..*\\.SMC"/>
+                <data android:pathPattern=".*\\..*\\..*\\.SMC"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.SMC"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.SMC"/>
             </intent-filter>
         </activity>
         <!-- In-app emulator (phase 5.0): bsnes on the top screen -->
