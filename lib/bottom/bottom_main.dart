@@ -35,11 +35,11 @@ Future<void> runBottomScreen(List<String> args) async {
   await GetStorage.init(RamToolsController.storageName);
   Get.put(RamToolsController(), permanent: true);
   await GetStorage.init(AchievementsController.storageName);
-  Get.put(AchievementsController(engine), permanent: true);
+  final achievements = Get.put(AchievementsController(engine), permanent: true);
   Get.put(ScreenCaptureController(engine), permanent: true);
   Get.put(TileIconController(engine), permanent: true);
   await GetStorage.init(TopCropController.storageName);
-  Get.put(TopCropController(engine), permanent: true);
+  Get.put(TopCropController(engine, achievements: achievements), permanent: true);
   await GetStorage.init(DkcKongTracker.storageName);
   Get.put(DkcKongTracker(engine), permanent: true);
 

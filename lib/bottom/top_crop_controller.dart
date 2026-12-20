@@ -4,13 +4,17 @@ import 'package:get_storage/get_storage.dart';
 
 import '../profiles/game_profile.dart';
 import '../profiles/profile_engine.dart';
+import 'achievements_controller.dart';
 
 /// Crops the in-app emulator's top-screen picture to the profile's
 /// `topCrop` while in a level (e.g. SMK's race view, its map
-/// half being on the bottom screen). The player can turn it off. RetroArch
-/// is not affected.
+/// half being on the bottom screen). The player can turn it off, and the
+/// whole picture comes back while the achievements tab covers the panel, so
+/// the game's counters are always on one of the screens. RetroArch is not
+/// affected.
 class TopCropController extends GetxService {
-  TopCropController(this.engine, {MethodChannel? channel, GetStorage? storage})
+  TopCropController(this.engine,
+      {this.achievements, MethodChannel? channel, GetStorage? storage})
       : _channel = channel ?? const MethodChannel('com.sebappz.dsnes/emu'),
         _box = storage ?? GetStorage(storageName);
 
@@ -18,6 +22,7 @@ class TopCropController extends GetxService {
   static const _key = 'topCrop';
 
   final ProfileEngine engine;
+  final AchievementsController? achievements;
   final MethodChannel _channel;
   final GetStorage _box;
 
@@ -38,6 +43,18 @@ class TopCropController extends GetxService {
         _box.write(_key, v);
         _apply();
       }));
+    final ra = achievements;
+    if (ra != null) {
+      _workers
+        ..add(ever(ra.tab, (_) => _apply()))
+        ..add(ever(engine.config, (_) => _apply()));
+    }
+  }
+
+  /// The achievements tab is open in place of the game's panel.
+  bool get _panelCovered {
+    final ra = achievements;
+    return ra != null && ra.enabled && ra.tab.value == BottomTab.achievements;
   }
 
   void toggle() => enabled.value = !enabled.value;
@@ -53,7 +70,7 @@ class TopCropController extends GetxService {
   }
 
   Future<void> _apply() async {
-    final w = wanted(engine, enabled.value);
+    final w = wanted(engine, enabled.value && !_panelCovered);
     if (identical(w, _sent) && _started) return;
     _sent = w;
     _started = true;
