@@ -1,8 +1,9 @@
 // DSnes in-app emulator frontend (phase 5).
 //
 // Drives the bsnes libretro core (linked statically) on one emulation thread:
-// load the ROM, run frames, convert each frame to RGBA and draw it into an
-// ANativeWindow (the top-screen SurfaceView). Audio goes through a ring buffer
+// load the ROM, run frames and convert each frame to RGBA. A second thread
+// draws the latest one into an ANativeWindow (the top-screen SurfaceView), so
+// waiting for the display never delays the sound. Audio goes through a ring buffer
 // to an AAudio stream, and the emulation is paced by that buffer (it waits
 // while the buffer is full), so sound does not crackle from clock drift. If
 // AAudio cannot be opened, frames are paced by the clock instead. Input is a
@@ -393,6 +394,116 @@ void convertRow(const uint8_t* row, uint32_t* dst, unsigned width) {
   }
 }
 
+// Draws the top screen on its own thread. ANativeWindow_lock waits for the
+// display when its buffers are full, and a 60 Hz display is slightly slower
+// than the console (60.1 fps): on the emulation thread that wait held the
+// sound back too, until its buffer ran dry about once a second. Here a
+// picture the display has no time for is replaced by the next one.
+class Presenter {
+ public:
+  void start() {
+    stop_ = false;
+    thread_ = std::thread([this] { loop(); });
+  }
+
+  void stop() {
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      stop_ = true;
+    }
+    wake_.notify_one();
+    if (thread_.joinable()) thread_.join();
+    pending_ = false;
+  }
+
+  // Emulation thread: the picture to fill, then handed over by submit().
+  std::vector<uint32_t>& buffer() { return back_; }
+
+  void submit(unsigned width, unsigned height) {
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      back_.swap(ready_);
+      readyW_ = width;
+      readyH_ = height;
+      pending_ = true;
+    }
+    wake_.notify_one();
+  }
+
+  // Runs change() while nothing is being drawn. The thread lets it go first:
+  // with a picture always waiting, it could keep the mutex for a long time.
+  template <typename F>
+  void exclusive(F change) {
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      ++waiters_;
+    }
+    {
+      std::lock_guard<std::mutex> lock(drawMutex_);
+      change();
+    }
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      --waiters_;
+    }
+    wake_.notify_one();
+  }
+
+ private:
+  void loop() {
+    std::vector<uint32_t> front;
+    for (;;) {
+      unsigned w, h;
+      {
+        std::unique_lock<std::mutex> lock(mutex_);
+        wake_.wait(lock, [this] { return stop_ || (pending_ && waiters_ == 0); });
+        if (stop_) return;
+        front.swap(ready_);
+        w = readyW_;
+        h = readyH_;
+        pending_ = false;
+      }
+      std::lock_guard<std::mutex> lock(drawMutex_);
+      draw(front, w, h);
+    }
+  }
+
+  // g_window only changes inside exclusive(), so it is safe to use here.
+  static void draw(const std::vector<uint32_t>& rgba, unsigned width, unsigned height) {
+    if (!g_window) return;
+#ifdef DSNES_SHADERS
+    if (dsnes_shader::ownsWindow()) return;
+#endif
+    if ((int)width != g_windowW || (int)height != g_windowH) {
+      ANativeWindow_setBuffersGeometry(g_window, (int32_t)width, (int32_t)height,
+                                       WINDOW_FORMAT_RGBX_8888);
+      g_windowW = (int)width;
+      g_windowH = (int)height;
+    }
+    ANativeWindow_Buffer buf;
+    if (ANativeWindow_lock(g_window, &buf, nullptr) != 0) return;
+    const size_t columns = std::min<size_t>(width, (size_t)buf.stride);
+    for (unsigned y = 0; y < height && (int)y < buf.height; ++y) {
+      std::memcpy(static_cast<uint32_t*>(buf.bits) + (size_t)y * buf.stride,
+                  rgba.data() + (size_t)y * width, columns * sizeof(uint32_t));
+    }
+    ANativeWindow_unlockAndPost(g_window);
+  }
+
+  std::thread thread_;
+  std::mutex mutex_;      // the fields below
+  std::mutex drawMutex_;  // held while drawing, and to change the window
+  std::condition_variable wake_;
+  std::vector<uint32_t> back_;  // emulation thread only
+  std::vector<uint32_t> ready_;
+  unsigned readyW_ = 0, readyH_ = 0;
+  int waiters_ = 0;
+  bool pending_ = false;
+  bool stop_ = false;
+};
+
+Presenter g_presenter;
+
 extern "C" void dsnes_mode7_edges(bool patch);  // top_clean.cpp
 extern "C" void dsnes_mode7_scene();  // top_clean.cpp
 
@@ -442,33 +553,22 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
 
   if (g_widescreen) dsnes_mode7_edges(false);
 
-  std::lock_guard<std::mutex> lock(g_windowMutex);
-  if (!g_window) return;
+  std::vector<uint32_t>& picture = g_presenter.buffer();
+  picture.resize((size_t)width * rows);
+  for (unsigned y = 0; y < rows; ++y) {
+    convertRow(static_cast<const uint8_t*>(data) + (top + y) * pitch,
+               picture.data() + (size_t)y * width, width);
+  }
 #ifdef DSNES_SHADERS
-  if (dsnes_shader::ownsWindow()) {  // a shader draws the top screen (cpp/shaders/)
-    static std::vector<uint32_t> shaderRgba;
-    shaderRgba.resize((size_t)width * rows);
-    for (unsigned y = 0; y < rows; ++y) {
-      convertRow(static_cast<const uint8_t*>(data) + (top + y) * pitch,
-                 shaderRgba.data() + (size_t)y * width, width);
+  {
+    std::lock_guard<std::mutex> lock(g_windowMutex);
+    if (dsnes_shader::ownsWindow()) {  // a shader draws the top screen (cpp/shaders/)
+      dsnes_shader::submit(picture.data(), width, rows, width);
+      return;
     }
-    dsnes_shader::submit(shaderRgba.data(), width, rows, width);
-    return;
   }
 #endif
-  if ((int)width != g_windowW || (int)rows != g_windowH) {
-    ANativeWindow_setBuffersGeometry(g_window, (int32_t)width, (int32_t)rows,
-                                     WINDOW_FORMAT_RGBX_8888);
-    g_windowW = (int)width;
-    g_windowH = (int)rows;
-  }
-  ANativeWindow_Buffer buf;
-  if (ANativeWindow_lock(g_window, &buf, nullptr) != 0) return;
-  for (unsigned y = 0; y < rows && (int)y < buf.height; ++y) {
-    convertRow(static_cast<const uint8_t*>(data) + (top + y) * pitch,
-               static_cast<uint32_t*>(buf.bits) + y * buf.stride, width);
-  }
-  ANativeWindow_unlockAndPost(g_window);
+  g_presenter.submit(width, rows);
 }
 
 void audioSample(int16_t, int16_t) {}
@@ -530,6 +630,7 @@ void emuThread(std::string romPath) {
   retro_get_system_av_info(&av);
   double fps = av.timing.fps > 0 ? av.timing.fps : 60.0;
   LOGI("loaded %s, %.4f fps", romPath.c_str(), fps);
+  g_presenter.start();
   openAudio();
   g_underruns = 0;
   g_state = 1;
@@ -596,6 +697,7 @@ void emuThread(std::string romPath) {
   }
 
   closeAudio();
+  g_presenter.stop();
   {
     // Wake a request that came in while stopping.
     std::lock_guard<std::mutex> lock(g_stateMutex);
@@ -654,30 +756,32 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativePause(JNIEnv*, jclass, jboolean pa
 
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetSurface(JNIEnv* env, jclass, jobject surface) {
-  std::lock_guard<std::mutex> lock(g_windowMutex);
-  /* surfaceChanged hands over the window surfaceCreated already gave: restarting the shader
-     output for it would rebuild the whole filter chain for nothing. */
-  if (surface && g_window) {
-    ANativeWindow* same = ANativeWindow_fromSurface(env, surface);
-    const bool unchanged = same == g_window;
-    ANativeWindow_release(same);
-    if (unchanged) {
-      g_windowW = g_windowH = 0;
-      return;
+  g_presenter.exclusive([&] {
+    std::lock_guard<std::mutex> lock(g_windowMutex);
+    /* surfaceChanged hands over the window surfaceCreated already gave: restarting the shader
+       output for it would rebuild the whole filter chain for nothing. */
+    if (surface && g_window) {
+      ANativeWindow* same = ANativeWindow_fromSurface(env, surface);
+      const bool unchanged = same == g_window;
+      ANativeWindow_release(same);
+      if (unchanged) {
+        g_windowW = g_windowH = 0;
+        return;
+      }
     }
-  }
 #ifdef DSNES_SHADERS
-  dsnes_shader::setWindow(nullptr);
+    dsnes_shader::setWindow(nullptr);
 #endif
-  if (g_window) {
-    ANativeWindow_release(g_window);
-    g_window = nullptr;
-  }
-  g_windowW = g_windowH = 0;
-  if (surface) g_window = ANativeWindow_fromSurface(env, surface);
+    if (g_window) {
+      ANativeWindow_release(g_window);
+      g_window = nullptr;
+    }
+    g_windowW = g_windowH = 0;
+    if (surface) g_window = ANativeWindow_fromSurface(env, surface);
 #ifdef DSNES_SHADERS
-  if (g_window) dsnes_shader::setWindow(g_window);  // takes it over only with a preset set
+    if (g_window) dsnes_shader::setWindow(g_window);  // takes it over only with a preset set
 #endif
+  });
 }
 
 JNIEXPORT void JNICALL
