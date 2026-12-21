@@ -615,6 +615,7 @@ const Map<String, String> frFR = {
   'mmpr_continues': "Continues",
   'mmpr_score': "Score",
   'mmpr_lives': "Vies",
+  'mmpr_p2_unavailable': "Indisponible",
   'mmpr_health': "Santé",
   'mmpr_power': "POWER",
   'mmpr_power_ready': "Spécial prêt",

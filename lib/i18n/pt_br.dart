@@ -614,6 +614,7 @@ const Map<String, String> ptBR = {
   'mmpr_continues': "Continues",
   'mmpr_score': "Pontuação",
   'mmpr_lives': "Vidas",
+  'mmpr_p2_unavailable': "Indisponível",
   'mmpr_health': "Energia",
   'mmpr_power': "POWER",
   'mmpr_power_ready': "Especial pronto",

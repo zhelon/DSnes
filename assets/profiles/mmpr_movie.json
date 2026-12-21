@@ -27,6 +27,18 @@
       }
     ]
   },
+  "topCrop": {
+    "_comment": "Advanced view: the picture without the HUD strip at the bottom (portrait, health boxes, lives, POWER bar, score, credits and player 2's PRESS START box) and without the boss bar at the top, all on the bottom screen panel instead. Found on the AYN Thor (built-in emulator, USA ROM, 2026-12-21) at Mirror Maniac: hiding BG3 on mode 1 lines takes off the HUD, the boss name and its bar, and the scene goes on behind the HUD; the boss bar's blue band stays. The game draws only lines 22-211 (black above and below); the boss name and bar take lines 22-30, so the picture is lines 31-211.",
+    "y": 31,
+    "h": 181,
+    "hide": {
+      "bg": 3,
+      "bgModes": [
+        1
+      ],
+      "lines": 224
+    }
+  },
   "watch": [
     {
       "id": "in_game",

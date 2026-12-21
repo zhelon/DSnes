@@ -611,6 +611,7 @@ const Map<String, String> enUS = {
   'mmpr_continues': "Continues",
   'mmpr_score': "Score",
   'mmpr_lives': "Lives",
+  'mmpr_p2_unavailable': "Not available",
   'mmpr_health': "Health",
   'mmpr_power': "POWER",
   'mmpr_power_ready': "Special ready",

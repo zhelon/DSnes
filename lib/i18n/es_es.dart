@@ -613,6 +613,7 @@ const Map<String, String> esES = {
   'mmpr_continues': "Continues",
   'mmpr_score': "Puntaje",
   'mmpr_lives': "Vidas",
+  'mmpr_p2_unavailable': "No disponible",
   'mmpr_health': "Vida",
   'mmpr_power': "POWER",
   'mmpr_power_ready': "Especial listo",
