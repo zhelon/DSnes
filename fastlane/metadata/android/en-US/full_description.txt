@@ -6,6 +6,7 @@
 <li><b>Super Castlevania IV</b>: score, block, time, lives, health bars, hearts and sub-weapon</li>
 <li><b>Battletoads &amp; Double Dragon</b>: level, continues, and each player's health, lives and score</li>
 <li><b>Aladdin</b>: lives, hearts, apples, gems and level</li>
+<li><b>Mighty Morphin Power Rangers: The Movie</b>: stage, score, boss health, and each ranger's health, POWER and lives</li>
 <li><b>International Superstar Soccer Deluxe</b>: scoreboard and a radar with all 22 players</li>
 <li><b>Donkey Kong Country 1, 2 and 3</b>: progress per world and level</li>
 </ul>

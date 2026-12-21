@@ -13,7 +13,7 @@ CoreStatus playing(String name) =>
 
 /// Addresses with no public source, filled in from a measurement on the
 /// AYN Thor with the maintainer's approval (see each watch's source).
-const _measuredOnly = {'smrpg.battle_fp', 'smrpg.party_status', 'aladdin.in_level', 'aladdin.red_gems'};
+const _measuredOnly = {'smrpg.battle_fp', 'smrpg.party_status', 'aladdin.in_level', 'aladdin.red_gems', 'mmpr_movie.in_game'};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -121,6 +121,13 @@ void main() {
     expect((c.y, c.h, c.hideBg, c.hideBgModes, c.cleanLines), (0, 224, 3, 2, 40));
   });
 
+  test('Power Rangers: The Movie: panel only while a stage is played', () {
+    final p = registry.profiles.firstWhere((p) => p.id == 'mmpr_movie');
+    expect(p.inLevel({'in_game': 1}), isTrue);
+    // Title and character select screens.
+    expect(p.inLevel({'in_game': 0}), isFalse);
+  });
+
   test('SceneHold keeps a level for holdMs after the rule stops holding', () {
     final t0 = DateTime(2026);
     DateTime at(int ms) => t0.add(Duration(milliseconds: ms));
@@ -220,6 +227,11 @@ void main() {
       'Castlevania - Dracula X (USA)': null,
       'Aladdin (USA)': 'aladdin',
       'Aladdin (Europe)': 'aladdin',
+      'Mighty Morphin Power Rangers - The Movie (USA)': 'mmpr_movie',
+      'Mighty Morphin Power Rangers - The Movie (Europe)': 'mmpr_movie',
+      'Mighty Morphin Power Rangers_ The Movie': 'mmpr_movie',
+      'Mighty Morphin Power Rangers (USA)': null,
+      'Mighty Morphin Power Rangers - The Fighting Edition (USA)': null,
     };
     cases.forEach((name, id) {
       test(name, () => expect(registry.match(playing(name))?.id, id));
@@ -233,7 +245,7 @@ void main() {
   });
 
   group('panels render without overflow (bottom screen, all languages)', () {
-    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid', 'smk', 'smrpg', 'castlevania4', 'btdd', 'aladdin']) {
+    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid', 'smk', 'smrpg', 'castlevania4', 'btdd', 'aladdin', 'mmpr_movie']) {
       for (final locale in AppLocales.supported) {
         testWidgets('$p ${AppLocales.tagOf(locale)}', (tester) async {
           // 1080x1240 px at 1.5x (the emulator's overlay display density).
