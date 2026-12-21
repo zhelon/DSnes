@@ -5,6 +5,7 @@
 // Compiled into the bsnes static library like wram.cpp; the submodule is not
 // modified. bsnes keeps the per-line PPU state it renders from (ppu-fast
 // Line::io) private, hence the access macros below.
+#include <cstring>
 #define private public
 #define protected public
 #include <sfc/sfc.hpp>
@@ -27,30 +28,68 @@ extern "C" void dsnes_clean_top(int lines, int hideBg, int bgModes, int objPalet
   // the frame, so they can be redrawn. HD scales (2x+) cannot.
   bool hdScaled = ppufast.latch.hd && configuration.hacks.ppu.mode7.scale > 1;
   if (lines <= 0 || lines > 224 || hdScaled || ppufast.latch.ss) return;
-  uint8 savedY[128];
+
+  // A redraw reads OAM and VRAM as they are now, at the end of the frame, not
+  // as they were when the line was drawn. A game that writes sprites in a
+  // forced blank before vblank (Power Rangers: The Movie blanks lines 212+)
+  // would get next frame's sprites in the redraw. So each line is drawn twice
+  // from the current state, as it was and without the HUD, and only the
+  // pixels that differ between the two are taken from the redraw; every other
+  // pixel keeps the frame's own.
+  uint8 shownY[128], hiddenY[128];
+  bool hideObjects = false;
   for (int i = 0; i < 128; ++i) {
     auto& o = ppufast.objects[i];
-    savedY[i] = o.y;
-    if (objPalette >= 0 && o.palette == objPalette && o.nameselect == objNameselect) o.y = 240;
+    shownY[i] = hiddenY[i] = o.y;
+    if (objPalette >= 0 && o.palette == objPalette && o.nameselect == objNameselect) hiddenY[i] = 240;
     unsigned tile = (o.nameselect ? 256u : 0u) | o.character;
-    if (objTiles && (objTiles[tile >> 6] >> (tile & 63) & 1)) o.y = 240;
+    if (objTiles && (objTiles[tile >> 6] >> (tile & 63) & 1)) hiddenY[i] = 240;
+    hideObjects |= hiddenY[i] != shownY[i];
   }
+  auto setObjects = [](const uint8* ys) {
+    for (int i = 0; i < 128; ++i) ppufast.objects[i].y = ys[i];
+  };
+
+  // The row a line renders to, as PPU::Line::render computes it (HD only at
+  // 1x here). The accessors are defined in ppu.cpp, so the fields are read.
+  bool hd = ppufast.latch.hd;
+  unsigned wide = 256 + 2 * ppufast.wsExt;
+  unsigned width = hd ? wide : (ppufast.latch.hires ? 512 : 256);
+  static uint32 frame[1024], drawn[1024];
+  if (width > 1024) return;
+
   for (int y = 1; y <= lines; ++y) {
     auto& line = ppufast.lines[y];
     if (line.y != (uint)y || line.io.displayDisable) continue;
+    bool hideBgHere = (bgModes >> line.io.bgMode & 1) && hideBg >= 1 && hideBg <= 4;
+    bool mathOff = mathOffModes >> line.io.bgMode & 1;
+    if (!hideBgHere && !mathOff && !hideObjects) continue;
+
+    unsigned row = line.y + (!ppufast.latch.overscan ? 7 : 0);
+    // render(0) draws field 0: no interlace offset.
+    uint32* out = ppufast.output + (!hd ? row * 1024 : row * wide);
+    memcpy(frame, out, width * sizeof(uint32));
+    line.render(0);
+    memcpy(drawn, out, width * sizeof(uint32));
+
     auto saved = line.io;
-    if ((bgModes >> line.io.bgMode & 1) && hideBg >= 1 && hideBg <= 4) {
+    if (hideBgHere) {
       auto& bg = hideBg == 1 ? line.io.bg1 : hideBg == 2 ? line.io.bg2 : hideBg == 3 ? line.io.bg3 : line.io.bg4;
       bg.aboveEnable = false;
       bg.belowEnable = false;
     }
-    if (mathOffModes >> line.io.bgMode & 1) {
+    if (mathOff) {
       for (auto& e : line.io.col.enable) e = false;
     }
+    if (hideObjects) setObjects(hiddenY);
     line.render(0);
+    if (hideObjects) setObjects(shownY);
     line.io = saved;
+
+    for (unsigned x = 0; x < width; ++x) {
+      if (out[x] == drawn[x]) out[x] = frame[x];
+    }
   }
-  for (int i = 0; i < 128; ++i) ppufast.objects[i].y = savedY[i];
 }
 
 
