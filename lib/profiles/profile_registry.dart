@@ -12,6 +12,7 @@ import 'dkc2/dkc2_panel.dart';
 import 'dkc3/dkc3_panel.dart';
 import 'game_profile.dart';
 import 'issd/issd_panel.dart';
+import 'mmpr_movie/mmpr_panel.dart';
 import 'smk/smk_panel.dart';
 import 'smrpg/smrpg_panel.dart';
 import 'super_metroid/sm_panel.dart';
@@ -36,6 +37,7 @@ class ProfileRegistry {
     'assets/profiles/castlevania4.json',
     'assets/profiles/btdd.json',
     'assets/profiles/aladdin.json',
+    'assets/profiles/mmpr_movie.json',
   ];
 
   static final Map<String, ProfileWidgetBuilder> _widgets = {
@@ -49,6 +51,7 @@ class ProfileRegistry {
     'castlevania4': (p, v) => Cv4Panel(profile: p, values: v),
     'btdd': (p, v) => BtddPanel(profile: p, values: v),
     'aladdin': (p, v) => AladdinPanel(profile: p, values: v),
+    'mmpr_movie': (p, v) => MmprPanel(profile: p, values: v),
   };
 
   final List<GameProfile> profiles;
