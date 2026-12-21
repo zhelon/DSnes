@@ -10,6 +10,7 @@ import '../ui/app_theme.dart';
 import '../ui/single_screen_notice.dart';
 import '../ui/update_dialog.dart';
 import 'games_sections.dart';
+import 'ra_emulator_login_card.dart';
 import 'ra_login.dart';
 import 'backup_section.dart';
 import 'settings_controller.dart';
@@ -1077,6 +1078,17 @@ class _RetroAchievementsSettings extends GetView<SettingsController> {
             return RaAccountCard(profile: p);
           }
           return const RaLoginForm();
+        }),
+        Obx(() {
+          final authenticated =
+              controller.raProfile.value != null && controller.settings.config.value.hasRetroAchievements;
+          if (controller.raChecking.value || !authenticated || !controller.emulatorLogin.loginPending) {
+            return const SizedBox.shrink();
+          }
+          return Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: RaEmulatorLoginCard(login: controller.emulatorLogin),
+          );
         }),
         const SizedBox(height: 16),
         Theme(

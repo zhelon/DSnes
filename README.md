@@ -43,7 +43,7 @@ Built for the **AYN Thor**, which has a 1920×1080 AMOLED on top and a 1080×124
 - **Phones with one screen:** a one-time notice asks how to play, and the choice can be changed in Settings → Bottom screen. Upright, the game goes on top, with its panel and an on-screen controller below it. Sideways, the game fills the screen, with the controller on its sides. The on-screen controller (D-pad, A B X Y, L / R, Select / Start, pause and fast-forward) shows when no gamepad is connected. Its D-pad has arrows between the directions and easy diagonals for fighting game motions (Settings → Controls), and upright you can move the game and the controller with Settings → Controls → Adjust position. To leave a game, do the back gesture twice.
 - **Panel screen choice**: put the panel on any display, for devices whose main display is the lower one, such as the AYANEO Pocket DS.
 - **Game library** with box art, search, a "compatible only" filter, renaming, and a core choice per game. It also marks soft patches and MSU-1 packs.
-- **RetroAchievements tab** on the bottom screen, showing your progress in the running game.
+- **RetroAchievements** tab on the bottom screen, showing your progress in the running game. The built-in emulator unlocks achievements itself.
 - **Controller setup:** test every button and remap it for DSnes and its built-in emulator.
 - **Dark and light themes** in English, Español, Français and Português.
 - **Backups** (Settings → General): export your game saves, save states and settings to a `.dsnes` file, optionally protected with a password, and import it after reinstalling. An automatic backup can copy them to a folder you choose every time you leave a game or save a state.
@@ -89,7 +89,9 @@ Turn on **Settings → Network → Network Commands** in RetroArch (port 55355).
 
 ### RetroAchievements
 
-Sign in to RetroAchievements inside RetroArch, which is what awards the achievements. In **DSnes → Settings → RetroAchievements**, enter your username and your **web API key** (retroachievements.org → Settings → Keys). DSnes never asks for your password. The key stays on the device, encrypted with the Android Keystore.
+In **DSnes → Settings → RetroAchievements**, enter your username and your **web API key** (retroachievements.org → Settings → Keys) to see your progress. The username and the key stay on the device, encrypted with the Android Keystore.
+
+To earn achievements in the built-in emulator, also enter your **password** there, or sign in on the bottom screen's achievements tab while a game runs. DSnes uses the password once to sign in and keeps only a token, encrypted with the Android Keystore; the password is never stored. In RetroArch, sign in inside RetroArch, which awards its own achievements.
 
 ## Building from source
 
@@ -129,7 +131,7 @@ More of my apps are on **[sebappz.com](https://sebappz.com/)**.
 
 DSnes is made by **zhelon - TuGordoBello** ([Sebappz](https://sebappz.com/)) ([github.com/zhelon](https://github.com/zhelon)) and released under the **GNU GPL v3** (see [LICENSE](LICENSE)).
 
-The built-in emulator uses [bsnes](https://github.com/libretro/bsnes) (GPLv3, by byuu and contributors), included as a git submodule with its own license.
+The built-in emulator uses [bsnes](https://github.com/libretro/bsnes) (GPLv3, by byuu and contributors), included as a git submodule with its own license, and [rcheevos](https://github.com/RetroAchievements/rcheevos) (MIT, by RetroAchievements) for the achievements, also a git submodule.
 
 DSnes is an independent project. It is not affiliated with any console maker or game publisher. Game names appear only to say which games a panel supports. Box art comes from [libretro-thumbnails](https://github.com/libretro-thumbnails).
 

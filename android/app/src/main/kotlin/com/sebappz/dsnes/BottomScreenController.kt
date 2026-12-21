@@ -51,6 +51,11 @@ object BottomScreenController {
     /** Latest AppConfig JSON from Dart (entry-point arg for a new engine). */
     var lastConfig: String = "{}"
 
+    /** The built-in emulator unlocked an achievement: the bottom screen's list reloads. */
+    fun achievementUnlocked() {
+        main.post { bottomChannel?.invokeMethod("achievementUnlocked", null) }
+    }
+
     val isShowing: Boolean get() = presentation?.visible() == true
 
     /**
@@ -266,6 +271,12 @@ object BottomScreenController {
                     val rom = LastGame.readRom(appContext)
                     main.post { result.success(rom) }
                 }.start()
+                "setFocusable" -> {
+                    // A text field on the panel needs the keyboard (see BottomWindow.setFocusable).
+                    val on = call.arguments as? Boolean ?: false
+                    main.post { presentation?.setFocusable(on) }
+                    result.success(null)
+                }
                 "hideSelf" -> {
                     // No game for a while (see PanelIdleWatch): close the
                     // panel and, in service mode, its service.
@@ -279,6 +290,10 @@ object BottomScreenController {
         // In-app emulator state and work RAM for the profile engine.
         MethodChannel(eng.dartExecutor.binaryMessenger, "com.sebappz.dsnes/emu")
             .setMethodCallHandler { call, result -> EmuNative.handle(call, result) }
+        // The achievements tab asks whether the emulator is logged in (status only; login happens in Settings).
+        val ra = RaChannel.of(appContext)
+        MethodChannel(eng.dartExecutor.binaryMessenger, RaChannel.NAME)
+            .setMethodCallHandler(ra::handle)
         eng.dartExecutor.executeDartEntrypoint(
             DartExecutor.DartEntrypoint(loader.findAppBundlePath(), ENTRY_POINT),
             if (inline) listOf(lastConfig, "inline") else listOf(lastConfig),

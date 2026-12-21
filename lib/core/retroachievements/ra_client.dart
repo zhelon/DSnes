@@ -28,8 +28,9 @@ typedef RaHttpGet = Future<(int, String)> Function(Uri url);
 /// Read-only RetroAchievements Web API client. The web API key (`y`) is
 /// the user's own, from retroachievements.org settings; it is never logged.
 ///
-/// It does not unlock anything: RetroArch, logged in to the same account,
-/// awards achievements while the game runs. DSnes only shows progress.
+/// It does not unlock anything: achievements are awarded by RetroArch or by
+/// the built-in emulator, each logged in to the account. This client only
+/// reads progress.
 class RaClient {
   RaClient({required this.user, required this.apiKey, RaHttpGet? get})
       : _get = get ?? _httpGet;
@@ -120,6 +121,11 @@ class RaClient {
     }
     return null;
   }
+
+  /// True when the game exists on the site but not this ROM: the hash of the ROM is known, none of
+  /// the supported hashes is it, and the game was found by name only. An unknown hash proves nothing.
+  static bool isUnsupportedVersion(String? md5, RaGameListEntry? byHash, RaGameListEntry? byName) =>
+      md5 != null && md5.isNotEmpty && byHash == null && byName != null;
 
   /// RetroAchievements game for a ROM name from GET_STATUS ("Donkey Kong
   /// Country 2 - Diddy's Kong Quest (USA) (En,Fr)" matches "Donkey Kong

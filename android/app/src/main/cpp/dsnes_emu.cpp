@@ -32,6 +32,7 @@
 #include <thread>
 #include <vector>
 
+#include "achievements/ra_session.h"
 #include "target-libretro/libretro.h"
 #ifdef DSNES_SHADERS
 #include "shaders/shader_output.h"
@@ -105,6 +106,41 @@ StateOp g_stateOp = StateOp::None;
 std::string g_statePath;
 bool g_stateOk = false;
 
+/* Achievement progress (half-done conditions) travels with each state, in "<state>.ra", so
+   loading a state does not leave the achievements believing in a different moment. */
+void saveAchievementProgress(const std::string& statePath) {
+  const std::string raPath = statePath + ".ra";
+  const std::vector<uint8_t> progress = dsnes_ra::RaSession::serializeProgress();
+  if (progress.empty()) {
+    std::remove(raPath.c_str());  // an old file would belong to a different moment
+    return;
+  }
+  const std::string tmp = raPath + ".tmp";
+  FILE* f = std::fopen(tmp.c_str(), "wb");
+  if (!f) return;
+  bool ok = std::fwrite(progress.data(), 1, progress.size(), f) == progress.size();
+  ok = std::fclose(f) == 0 && ok;
+  if (!ok || std::rename(tmp.c_str(), raPath.c_str()) != 0) std::remove(tmp.c_str());
+}
+
+/* A state without a ".ra" file (taken before achievements existed, or while logged out) resets
+   the runtime instead: stale progress from the moment before the load would be wrong. */
+void loadAchievementProgress(const std::string& statePath) {
+  FILE* f = std::fopen((statePath + ".ra").c_str(), "rb");
+  if (!f) {
+    dsnes_ra::RaSession::reset();
+    return;
+  }
+  std::vector<uint8_t> buf;
+  uint8_t chunk[16 * 1024];
+  size_t n;
+  while ((n = std::fread(chunk, 1, sizeof chunk, f)) > 0) buf.insert(buf.end(), chunk, chunk + n);
+  std::fclose(f);
+  if (buf.empty() || !dsnes_ra::RaSession::deserializeProgress(buf.data(), buf.size())) {
+    dsnes_ra::RaSession::reset();
+  }
+}
+
 bool saveState(const std::string& path) {
   size_t size = retro_serialize_size();
   if (size == 0) return false;
@@ -119,6 +155,7 @@ bool saveState(const std::string& path) {
     std::remove(tmp.c_str());
     return false;
   }
+  saveAchievementProgress(path);
   return true;
 }
 
@@ -130,7 +167,9 @@ bool loadState(const std::string& path) {
   size_t n;
   while ((n = std::fread(chunk, 1, sizeof chunk, f)) > 0) buf.insert(buf.end(), chunk, chunk + n);
   std::fclose(f);
-  return !buf.empty() && retro_unserialize(buf.data(), buf.size());
+  if (buf.empty() || !retro_unserialize(buf.data(), buf.size())) return false;
+  loadAchievementProgress(path);
+  return true;
 }
 
 // WRAM writes from the bottom screen (e.g. using an item), queued and applied
@@ -164,6 +203,7 @@ void serviceStateRequest() {
   if (g_stateOp == StateOp::None) return;
   if (g_stateOp == StateOp::Reset) {
     retro_reset();  // like the console's reset button
+    dsnes_ra::RaSession::reset();
     g_stateOk = true;
     LOGI("reset");
   } else {
@@ -630,6 +670,7 @@ void emuThread(std::string romPath) {
   retro_get_system_av_info(&av);
   double fps = av.timing.fps > 0 ? av.timing.fps : 60.0;
   LOGI("loaded %s, %.4f fps", romPath.c_str(), fps);
+  dsnes_ra::RaSession::loadGame(romPath);
   g_presenter.start();
   openAudio();
   g_underruns = 0;
@@ -650,6 +691,7 @@ void emuThread(std::string romPath) {
     if (g_paused) {
       if (!wasPaused && g_stream) AAudioStream_requestPause(g_stream);
       wasPaused = true;
+      dsnes_ra::RaSession::idle();
       std::this_thread::sleep_for(std::chrono::milliseconds(16));
       next = clock::now();
       continue;
@@ -668,9 +710,11 @@ void emuThread(std::string romPath) {
       g_skipOutput = true;
       retro_run();
       g_skipOutput = false;
+      dsnes_ra::RaSession::afterFrame();  // a real frame: see RaSession::afterFrame
       ++frames;
     }
     retro_run();
+    dsnes_ra::RaSession::afterFrame();
     coreTotal += std::chrono::duration<double, std::milli>(clock::now() - t0).count();
     ++frames;
 
@@ -706,6 +750,7 @@ void emuThread(std::string romPath) {
     g_stateOk = false;
     g_stateCv.notify_all();
   }
+  dsnes_ra::RaSession::unloadGame();  // before the core frees the memory the session reads
   retro_unload_game();  // writes battery saves (.srm)
   retro_deinit();
   g_state = 0;

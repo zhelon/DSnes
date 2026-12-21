@@ -12,6 +12,13 @@ const _raSite = 'https://retroachievements.org';
 Future<void> _open(String url) =>
     launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
+/* The three actions of the card share one row: less padding than the default buttons, which
+   leave room for two at most on a narrow card. */
+final _compactButton = ButtonStyle(
+  visualDensity: VisualDensity.compact,
+  padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: 10)),
+);
+
 /// Connected account: avatar, user, points, profile link, sign out.
 class RaAccountCard extends GetView<SettingsController> {
   const RaAccountCard({super.key, required this.profile});
@@ -21,73 +28,95 @@ class RaAccountCard extends GetView<SettingsController> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final pic = profile.userPic;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: Snes.panel(color: Snes.surface, border: Snes.green),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox.square(
-              dimension: 72,
-              child: pic == null
-                  ? ColoredBox(
-                      color: Snes.surfaceHigh,
-                      child: Icon(Icons.person_rounded, size: 40, color: Snes.muted))
-                  : Image.network(
-                      pic.startsWith('http') ? pic : 'https://media.retroachievements.org$pic',
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => ColoredBox(
-                          color: Snes.surfaceHigh,
-                          child: Icon(Icons.person_rounded, size: 40, color: Snes.muted)),
+    return Obx(() {
+      final pending = controller.emulatorLogin.loginPending;
+      return Container(
+        padding: const EdgeInsets.all(18),
+        decoration: Snes.panel(color: Snes.surface, border: pending ? Snes.yellow : Snes.green),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox.square(
+                dimension: 72,
+                child: pic == null
+                    ? ColoredBox(
+                        color: Snes.surfaceHigh,
+                        child: Icon(Icons.person_rounded, size: 40, color: Snes.muted))
+                    : Image.network(
+                        pic.startsWith('http') ? pic : 'https://media.retroachievements.org$pic',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => ColoredBox(
+                            color: Snes.surfaceHigh,
+                            child: Icon(Icons.person_rounded, size: 40, color: Snes.muted)),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Flexible(
+                      child: Text(profile.user,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
                     ),
+                    const SizedBox(width: 10),
+                    if (pending) InfoTag('ra_login_pending_tag'.tr, Snes.yellow),
+                  ]),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 16, runSpacing: 4, children: [
+                    _Points(
+                        icon: Icons.emoji_events_rounded,
+                        color: Snes.yellow,
+                        text: 'ra_points_hardcore'.trParams({'points': '${profile.totalPoints}'})),
+                    _Points(
+                        icon: Icons.emoji_events_outlined,
+                        color: Snes.muted,
+                        text: 'ra_points_softcore'.trParams({'points': '${profile.softcorePoints}'})),
+                  ]),
+                  const SizedBox(height: 8),
+                  Obx(() {
+                    final error = controller.raEmulatorError.value;
+                    if (error == null) return const SizedBox(height: 4);
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 8, bottom: 4),
+                      child: Text(error.tr,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Snes.red)),
+                    );
+                  }),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 4, runSpacing: 4, children: [
+                    FilledButton.tonalIcon(
+                      style: _compactButton,
+                      onPressed: () => _open('$_raSite/user/${Uri.encodeComponent(profile.user)}'),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                      label: Text('ra_view_profile'.tr),
+                    ),
+                    if (controller.emulatorLogin.status.value.loggedIn)
+                      TextButton.icon(
+                        style: _compactButton,
+                        onPressed: controller.emulatorLogin.logout,
+                        icon: const Icon(Icons.lock_open_rounded, size: 18),
+                        label: Text('ra_emu_log_out'.tr),
+                      ),
+                    TextButton.icon(
+                      style: _compactButton,
+                      onPressed: controller.clearRetroAchievements,
+                      icon: const Icon(Icons.logout_rounded, size: 18),
+                      label: Text('ra_remove'.tr),
+                    ),
+                  ]),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Flexible(
-                    child: Text(profile.user,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-                  ),
-                  const SizedBox(width: 10),
-                  InfoTag('ra_connected_tag'.tr, Snes.green),
-                ]),
-                const SizedBox(height: 6),
-                Wrap(spacing: 16, runSpacing: 4, children: [
-                  _Points(
-                      icon: Icons.emoji_events_rounded,
-                      color: Snes.yellow,
-                      text: 'ra_points_hardcore'.trParams({'points': '${profile.totalPoints}'})),
-                  _Points(
-                      icon: Icons.emoji_events_outlined,
-                      color: Snes.muted,
-                      text: 'ra_points_softcore'.trParams({'points': '${profile.softcorePoints}'})),
-                ]),
-                const SizedBox(height: 12),
-                Wrap(spacing: 10, runSpacing: 8, children: [
-                  FilledButton.tonalIcon(
-                    onPressed: () => _open('$_raSite/user/${Uri.encodeComponent(profile.user)}'),
-                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                    label: Text('ra_view_profile'.tr),
-                  ),
-                  TextButton.icon(
-                    onPressed: controller.clearRetroAchievements,
-                    icon: const Icon(Icons.logout_rounded, size: 18),
-                    label: Text('ra_remove'.tr),
-                  ),
-                ]),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    });
   }
 }
 
@@ -162,7 +191,7 @@ class RaLoginForm extends GetView<SettingsController> {
                   autocorrect: false,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
-                    labelText: 'ra_username'.tr,
+                    labelText: '* ${'ra_username'.tr}',
                     prefixIcon:
                         narrow ? null : const Icon(Icons.person_rounded),
                     border: const OutlineInputBorder(),
@@ -174,9 +203,9 @@ class RaLoginForm extends GetView<SettingsController> {
                       autocorrect: false,
                       enableSuggestions: false,
                       obscureText: !controller.raKeyVisible.value,
-                      onSubmitted: (_) => controller.saveRetroAchievements(),
+                      textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
-                        labelText: 'ra_api_key'.tr,
+                        labelText: '* ${'ra_api_key'.tr}',
                         helperText: 'ra_api_key_help'.tr,
                         helperMaxLines: 3,
                         prefixIcon:
@@ -199,6 +228,32 @@ class RaLoginForm extends GetView<SettingsController> {
                                 : Icons.visibility),
                           ),
                         ]),
+                      ),
+                    )),
+                const SizedBox(height: 12),
+                Obx(() => TextField(
+                      controller: controller.raPasswordCtrl,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      obscureText: !controller.raPasswordVisible.value,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => controller.saveRetroAchievements(),
+                      decoration: InputDecoration(
+                        labelText: 'ra_password_optional'.tr,
+                        helperText: 'ra_password_help'.tr,
+                        helperMaxLines: 3,
+                        prefixIcon: narrow
+                            ? null
+                            : const Icon(Icons.lock_outline_rounded),
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          tooltip: 'ra_emu_show_password'.tr,
+                          visualDensity: narrow ? compact : null,
+                          onPressed: () => controller.raPasswordVisible.toggle(),
+                          icon: Icon(controller.raPasswordVisible.value
+                              ? Icons.visibility_off
+                              : Icons.visibility),
+                        ),
                       ),
                     )),
               ]);

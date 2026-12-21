@@ -78,6 +78,9 @@ class MainActivity : FlutterActivity() {
         val secrets = SecretStore(applicationContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/secrets")
             .setMethodCallHandler(secrets::handle)
+        val ra = RaChannel.of(applicationContext)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, RaChannel.NAME)
+            .setMethodCallHandler(ra::handle)
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/display")
         BottomScreenController.mainChannel = channel
         channel.setMethodCallHandler { call, result ->

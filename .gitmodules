@@ -4,3 +4,6 @@
 [submodule "third_party/bsnes-hd"]
 	path = third_party/bsnes-hd
 	url = https://github.com/DerKoun/bsnes-hd.git
+[submodule "third_party/rcheevos"]
+	path = third_party/rcheevos
+	url = https://github.com/RetroAchievements/rcheevos

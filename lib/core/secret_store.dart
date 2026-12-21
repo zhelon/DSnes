@@ -7,6 +7,7 @@ class SecretStore {
 
   static const _channel = MethodChannel('com.sebappz.dsnes/secrets');
   static const raApiKey = 'ra_api_key';
+  static const raUser = 'ra_user';
 
   Future<String?> read(String name) async {
     try {

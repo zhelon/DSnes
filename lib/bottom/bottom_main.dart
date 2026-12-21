@@ -54,6 +54,8 @@ Future<void> runBottomScreen(List<String> args) async {
         await Get.updateLocale(AppLocales.fromTag(next.localeTag));
       }
       if (themeChanged) applyTheme(next.lightTheme, amoled: true);
+    } else if (call.method == 'achievementUnlocked') {
+      Get.find<AchievementsController>().onAchievementUnlocked();
     }
     return null;
   });

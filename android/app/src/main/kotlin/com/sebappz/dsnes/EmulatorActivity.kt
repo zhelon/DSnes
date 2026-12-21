@@ -159,6 +159,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private val main = Handler(Looper.getMainLooper())
+    private var unlockBanner: RaUnlockBanner? = null
     private lateinit var surface: SurfaceView
     private lateinit var stats: TextView
     private lateinit var menu: EmulatorMenu
@@ -377,6 +378,15 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         )
         root.addView(menu, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
+        unlockBanner = RaUnlockBanner(this).also { banner ->
+            RaNative.eventListener = { event ->
+                when (event.type) {
+                    RaEvent.UNLOCK -> banner.show(event)
+                    RaEvent.WARNING -> main.post { showRaWarning(event.description) }
+                    else -> Unit
+                }
+            }
+        }
         hideSystemBars()
         registerBackGesture()
 
@@ -412,12 +422,28 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         val saves = File(filesDir, "emu/saves").apply { mkdirs() }
         val system = File(filesDir, "emu/system").apply { mkdirs() }
         val widescreen = widescreenGames.containsMatchIn(EmuNative.gameName ?: "")
+        val account = RaNative.attach(applicationContext)
+        val raUser = account.user
+        val raToken = account.token
+        if (!raUser.isNullOrEmpty() && !raToken.isNullOrEmpty()) {
+            RaNative.nativeLoginWithToken(raUser, raToken)
+        }
         if (!nativeStart(rom, saves.absolutePath, system.absolutePath, widescreen)) {
             // A previous session is still shutting down.
             nativeStop()
             nativeStart(rom, saves.absolutePath, system.absolutePath, widescreen)
         }
         main.post(statsTick)
+    }
+
+    /** [code] is one of the translation keys the native module sends in a warning. */
+    private fun showRaWarning(code: String) {
+        val fallback = when (code) {
+            RaEvent.WARN_OFFLINE -> "Achievements will be sent when the connection is back"
+            RaEvent.WARN_ROM -> "Could not read the game for achievements"
+            else -> "Achievements server error"
+        }
+        Toast.makeText(this, text(code, fallback), Toast.LENGTH_SHORT).show()
     }
 
     private fun hideSystemBars() {
@@ -443,6 +469,9 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     override fun onDestroy() {
         main.removeCallbacks(statsTick)
+        RaNative.eventListener = null
+        unlockBanner?.dispose()
+        unlockBanner = null
         EmuNative.onCropChanged = null
         EmuNative.cropLines = 0
         nativeStop()  // unloads the game, which writes the battery save

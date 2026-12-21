@@ -6,9 +6,12 @@ import 'package:get_storage/get_storage.dart';
 import '../core/app_config.dart';
 import '../core/memory/in_app_emu_source.dart';
 import '../core/retroachievements/ra_client.dart';
+import '../core/retroachievements/ra_login_channel.dart';
 import '../core/retroachievements/ra_models.dart';
 import '../library/rom_hash_index.dart';
 import '../profiles/profile_engine.dart';
+import '../settings/ra_emulator_login_controller.dart';
+import 'bottom_window_focus.dart';
 
 enum BottomTab { panel, achievements }
 
@@ -17,21 +20,34 @@ enum BottomTab { panel, achievements }
 /// The game is found by ROM hash (computed by the library and looked up by
 /// the name from GET_STATUS), else by name, in the SNES game list (cached 7
 /// days), then progress is refreshed every minute
-/// while the achievements tab is open. Read-only: RetroArch, logged in to
-/// the same account, is what awards achievements.
+/// while the achievements tab is open (every 15 s when the built-in emulator
+/// runs with a login, which is what awards achievements there). Progress is
+/// read-only: RetroArch, logged in to the same account, awards the others.
 class AchievementsController extends GetxService {
-  AchievementsController(this.engine, {RaClient Function(AppConfig)? clientFor})
-      : _clientFor = clientFor ??
+  AchievementsController(this.engine,
+      {RaClient Function(AppConfig)? clientFor, RaLoginChannel? loginChannel})
+      : _loginChannel = loginChannel ?? const RaLoginChannel(),
+        _clientFor = clientFor ??
             ((c) => RaClient(user: c.raUser ?? '', apiKey: c.raApiKey ?? ''));
 
   static const storageName = 'dsnes_ra';
   static const _listTtl = Duration(days: 7);
   static const _listKey = 'snesGamesV2';
   static const _refresh = Duration(seconds: 60);
+  static const _refreshAwarding = Duration(seconds: 15);
 
   final ProfileEngine engine;
   final RaClient Function(AppConfig) _clientFor;
+  final RaLoginChannel _loginChannel;
   late final GetStorage _box = GetStorage(storageName);
+
+  /// Sign-in form shown in the tab while the built-in emulator has no login.
+  late final login = RaEmulatorLoginController(
+    channel: _loginChannel,
+    onUserChanged: (_) => refreshLogin(),
+    windowFocus: const BottomWindowFocus(),
+    fixedUser: () => engine.config.value.raUser,
+  );
 
   final tab = BottomTab.panel.obs;
   final progress = Rxn<RaGameProgress>();
@@ -42,6 +58,10 @@ class AchievementsController extends GetxService {
   final error = RxnString();
   final lastUpdate = Rxn<DateTime>();
 
+  /// The running game is on the site, but this version of the ROM is not one it supports: the list
+  /// is the site's, and its achievements cannot be earned with this ROM.
+  final unsupportedVersion = false.obs;
+
   Timer? _timer;
   String? _gameName;
   int? _gameId;
@@ -49,9 +69,28 @@ class AchievementsController extends GetxService {
 
   bool get enabled => engine.config.value.hasRetroAchievements;
 
-  /// The game runs in DSnes' own emulator, which does not award
-  /// achievements (only RetroArch does).
+  /// The game runs in DSnes' own emulator.
   bool get inAppEmulator => engine.readMethod.value == InAppEmuSource.method;
+
+  /// The built-in emulator holds a RetroAchievements login.
+  final emulatorLoggedIn = false.obs;
+
+  /// The built-in emulator is the one awarding achievements.
+  bool get awardedByDsnes => inAppEmulator && emulatorLoggedIn.value;
+
+  /// The tab asks for a login instead of listing achievements.
+  bool get needsEmulatorLogin => inAppEmulator && !emulatorLoggedIn.value;
+
+  Future<void> refreshLogin() async {
+    final was = awardedByDsnes;
+    await login.refresh();
+    final st = login.status.value;
+    final account = engine.config.value.raUser;
+    // A login of another user name than the account's does not count.
+    emulatorLoggedIn.value = st.loggedIn &&
+        (account == null || st.user?.toLowerCase() == account.toLowerCase());
+    if (was != awardedByDsnes) _schedule();
+  }
 
   @override
   void onInit() {
@@ -59,8 +98,15 @@ class AchievementsController extends GetxService {
     _workers
       ..add(ever(engine.status, (_) => _onStatus()))
       ..add(ever(engine.config, (_) => _onConfig()))
-      ..add(ever(tab, (_) => _schedule()));
+      ..add(ever(engine.readMethod, (_) => _schedule()))
+      ..add(ever(tab, (_) => _onTab()));
+    refreshLogin();
     _onStatus();
+  }
+
+  void _onTab() {
+    if (tab.value == BottomTab.achievements) refreshLogin();
+    _schedule();
   }
 
   String? _accountKey;
@@ -69,6 +115,7 @@ class AchievementsController extends GetxService {
     final key = '${engine.config.value.raUser}|${engine.config.value.raApiKey}';
     if (key == _accountKey) return;
     _accountKey = key;
+    refreshLogin();
     _gameName = null;
     _gameId = null;
     progress.value = null;
@@ -84,6 +131,7 @@ class AchievementsController extends GetxService {
     _gameName = name;
     _gameId = null;
     matchedBy.value = null;
+    unsupportedVersion.value = false;
     progress.value = null;
     error.value = null;
     if (name != null && enabled) refresh();
@@ -93,12 +141,27 @@ class AchievementsController extends GetxService {
   void _schedule() {
     _timer?.cancel();
     if (!enabled || _gameName == null || tab.value != BottomTab.achievements) return;
-    _timer = Timer.periodic(_refresh, (_) => refresh());
+    if (unsupportedVersion.value) return;
+    _timer = Timer.periodic(awardedByDsnes ? _refreshAwarding : _refresh, (_) => refresh());
+  }
+
+  /* The server takes a moment to show an unlock it has just received, so the list is read again
+     a few times, not once. */
+  static const _afterUnlock = [Duration(seconds: 1), Duration(seconds: 4), Duration(seconds: 10)];
+
+  /// The built-in emulator reported an unlocked achievement.
+  Future<void> onAchievementUnlocked() async {
+    for (final wait in _afterUnlock) {
+      await Future<void>.delayed(wait);
+      await refresh();
+    }
   }
 
   Future<void> refresh() async {
     final name = _gameName;
     if (!enabled || name == null || loading.value) return;
+    /* Nothing of this list can be earned, and it does not change with the game: read once. */
+    if (unsupportedVersion.value && progress.value != null) return;
     loading.value = true;
     try {
       final client = _clientFor(engine.config.value);
@@ -111,6 +174,7 @@ class AchievementsController extends GetxService {
       progress.value = await client.gameProgress(_gameId!);
       lastUpdate.value = DateTime.now();
       error.value = null;
+      if (unsupportedVersion.value) _schedule();
     } on RaException catch (e) {
       error.value = e.error.key;
     } finally {
@@ -132,6 +196,7 @@ class AchievementsController extends GetxService {
     }
     final byName = RaClient.matchGame(romName, games);
     matchedBy.value = byName == null ? null : 'name';
+    unsupportedVersion.value = RaClient.isUnsupportedVersion(md5, byHash, byName);
     return byName?.id;
   }
 
@@ -158,6 +223,7 @@ class AchievementsController extends GetxService {
 
   @override
   void onClose() {
+    login.dispose();
     _timer?.cancel();
     for (final w in _workers) {
       w.dispose();

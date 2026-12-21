@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:dsnes/core/display_bridge.dart';
 import 'package:dsnes/core/settings_service.dart';
 import 'package:dsnes/i18n/app_translations.dart';
@@ -10,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+
+import 'support/test_storage_folder.dart';
 
 /// Wide Settings: the left menu opens the section it gives the focus to, so
 /// the focus must not fall on its first row when a control goes away.
@@ -25,7 +25,7 @@ void main() {
     addTearDown(Get.reset);
     messenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/path_provider'),
-        (_) async => Directory.systemTemp.path);
+        TestStorageFolder.handler());
     messenger.setMockMethodCallHandler(
       shaders,
       (call) async => switch (call.method) {

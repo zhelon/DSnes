@@ -115,8 +115,9 @@ class AppConfig {
   /// Android's main display (`Display.DEFAULT_DISPLAY`).
   static const mainDisplay = 0;
 
-  /// RetroAchievements username and web API key (read-only progress). The
-  /// password is never stored: achievements are awarded by RetroArch.
+  /// RetroAchievements username and web API key, used to read progress. The
+  /// built-in emulator's login (user and token) is kept natively in the
+  /// encrypted SecretStore; a password is never stored here.
   final String? raUser;
   final String? raApiKey;
 
@@ -327,10 +328,12 @@ class AppConfig {
 
   String encode() => jsonEncode(toJson());
 
-  /// For get_storage: everything except secrets. The RetroAchievements key
-  /// lives in the Android Keystore-backed [SecretStore]; [encode] (with the
-  /// key) is only sent in memory to the bottom engine.
-  String encodeForStorage() => jsonEncode(toJson()..remove('raApiKey'));
+  /// For get_storage: everything except secrets. The RetroAchievements user
+  /// and key live in the Android Keystore-backed [SecretStore]; [encode] (with
+  /// them) is only sent in memory to the bottom engine.
+  String encodeForStorage() => jsonEncode(toJson()
+    ..remove('raApiKey')
+    ..remove('raUser'));
 
   static AppConfig decode(String? s) {
     if (s == null || s.isEmpty) return const AppConfig();

@@ -26,6 +26,13 @@ interface BottomWindow {
     fun show()
     fun dismiss()
     fun setOnDismissListener(listener: () -> Unit)
+
+    /**
+     * Lets the window take input focus, so the system keyboard can open for a text field; off
+     * again, the game's buttons keep going to the game. Windows that already live in a focusable
+     * activity have nothing to change.
+     */
+    fun setFocusable(focusable: Boolean) {}
 }
 
 internal const val BOTTOM_WINDOW_FLAGS =
@@ -68,6 +75,16 @@ class BottomScreenPresentation(
     override fun setOnDismissListener(listener: () -> Unit) {
         super.setOnDismissListener { listener() }
     }
+
+    override fun setFocusable(focusable: Boolean) {
+        val w = window ?: return
+        if (focusable) {
+            w.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        } else {
+            w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+        }
+    }
 }
 
 /**
@@ -92,9 +109,22 @@ class BottomOverlayWindow(
         }
     private val wm = windowContext.getSystemService(WindowManager::class.java)
     private var view: BottomScreenView? = null
+    private var params: WindowManager.LayoutParams? = null
     private var onDismiss: (() -> Unit)? = null
 
     override fun visible(): Boolean = view != null
+
+    override fun setFocusable(focusable: Boolean) {
+        val v = view ?: return
+        val lp = params ?: return
+        if (focusable) {
+            lp.flags = lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+            lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        } else {
+            lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        }
+        wm.updateViewLayout(v.root, lp)
+    }
 
     override fun show() {
         if (view != null) return
@@ -110,11 +140,13 @@ class BottomOverlayWindow(
         wm.addView(v.root, lp)
         v.attach(engine)
         view = v
+        params = lp
     }
 
     override fun dismiss() {
         val v = view ?: return
         view = null
+        params = null
         v.detach()
         wm.removeView(v.root)
         onDismiss?.invoke()

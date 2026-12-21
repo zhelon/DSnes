@@ -197,10 +197,11 @@ void main() {
   });
 
   group('config', () {
-    test('the API key is never written to plain storage', () {
+    test('the user name and the API key are never written to plain storage', () {
       final c = const AppConfig().withRetroAchievements('player', 'secret-key');
       expect(c.encodeForStorage(), isNot(contains('secret-key')));
-      expect(c.encodeForStorage(), contains('player'));
+      expect(c.encodeForStorage(), isNot(contains('player')));
+      expect(AppConfig.decode(c.encode()).raUser, 'player');
       // The in-memory relay to the bottom engine still carries it.
       expect(AppConfig.decode(c.encode()).raApiKey, 'secret-key');
       expect(AppConfig.decode(c.encodeForStorage()).raApiKey, isNull);

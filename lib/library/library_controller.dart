@@ -314,6 +314,7 @@ class LibraryController extends GetxController {
     'emu_quit_message', 'emu_quit_cancel', 'emu_quit_confirm',
     'emu_state_saved', 'emu_state_save_failed', 'emu_state_loaded',
     'emu_state_load_failed', 'emu_back_again', 'emu_not_rom',
+    'ra_warn_offline', 'ra_warn_rom', 'ra_warn_server',
   ];
 
   /// Plays [g] in the in-app emulator. Returns an error key, or null.

@@ -60,3 +60,6 @@ docs/reddit-post.md
 # librashader, built by tool/build_librashader.sh (shaders for the built-in emulator)
 /android/app/src/main/jniLibs/
 /build/librashader/
+
+*.env*
+!.env.example

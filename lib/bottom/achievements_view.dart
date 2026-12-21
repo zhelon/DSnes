@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../core/retroachievements/ra_models.dart';
+import '../settings/ra_emulator_login_card.dart';
 import 'achievements_controller.dart';
 
 /// RetroAchievements progress for the running game (bottom screen).
@@ -11,6 +12,12 @@ class AchievementsView extends GetView<AchievementsController> {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
+      if (controller.needsEmulatorLogin) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: RaEmulatorLoginCard(login: controller.login),
+        );
+      }
       final p = controller.progress.value;
       final err = controller.error.value;
       if (p == null) {
@@ -39,19 +46,12 @@ class AchievementsView extends GetView<AchievementsController> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Header(progress: p, loading: controller.loading.value, onRefresh: controller.refresh),
-          if (controller.inAppEmulator)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-              child: Row(children: [
-                Icon(Icons.info_outline, size: 18, color: Theme.of(context).colorScheme.outline),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text('ra_in_app_no_unlock'.tr,
-                      style: Theme.of(context).textTheme.bodySmall),
-                ),
-              ]),
-            ),
+          _Header(
+            progress: p,
+            loading: controller.loading.value,
+            onRefresh: controller.unsupportedVersion.value ? null : controller.refresh,
+          ),
+          if (controller.unsupportedVersion.value) const _UnsupportedVersionNotice(),
           if (err != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -73,11 +73,44 @@ class AchievementsView extends GetView<AchievementsController> {
   }
 }
 
+class _UnsupportedVersionNotice extends StatelessWidget {
+  const _UnsupportedVersionNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(Icons.info_outline, color: scheme.outline),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('ra_unsupported_title'.tr, style: t.titleSmall),
+                const SizedBox(height: 4),
+                Text('ra_unsupported_body'.tr, style: t.bodySmall),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 class _Header extends StatelessWidget {
   const _Header({required this.progress, required this.loading, required this.onRefresh});
   final RaGameProgress progress;
   final bool loading;
-  final VoidCallback onRefresh;
+  final VoidCallback? onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -116,14 +149,15 @@ class _Header extends StatelessWidget {
             ),
           ]),
         ),
-        IconButton(
-          tooltip: 'rescan'.tr,
-          onPressed: loading ? null : onRefresh,
-          icon: loading
-              ? const SizedBox(
-                  width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.refresh),
-        ),
+        if (onRefresh != null)
+          IconButton(
+            tooltip: 'rescan'.tr,
+            onPressed: loading ? null : onRefresh,
+            icon: loading
+                ? const SizedBox(
+                    width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.refresh),
+          ),
       ]),
     );
   }
