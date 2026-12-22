@@ -620,6 +620,7 @@ const Map<String, String> enUS = {
   'mmpr_hard': "Hard",
   'mmpr_boss': "Boss",
   'mmpr_escape': "Escape the lair",
+  'mmpr_path': "Path",
   'mmpr_choosing': "Choosing a ranger",
   'aladdin_level': "Level",
   'aladdin_apples': "Apples",

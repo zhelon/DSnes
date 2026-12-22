@@ -622,6 +622,7 @@ const Map<String, String> esES = {
   'mmpr_hard': "Difícil",
   'mmpr_boss': "Jefe",
   'mmpr_escape': "Escapa de la guarida",
+  'mmpr_path': "Recorrido",
   'mmpr_choosing': "Eligiendo ranger",
   'aladdin_level': "Nivel",
   'aladdin_apples': "Manzanas",

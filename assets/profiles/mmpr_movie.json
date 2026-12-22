@@ -59,6 +59,12 @@
       "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x0390: \"Area [8-bit] 0x01 = Stage 1 - Area 1 ... 0x04 = Stage 1 - Area 4 (Boss) ... 0x16 = Final Boss\"). Checked on an AYN Thor with the built-in emulator on 2026-12-21 (USA ROM): 01h in stage 1 area 1, 02h in area 2, 04h at Mirror Maniac; 00h on the title screen."
     },
     {
+      "id": "camera_x",
+      "address": "0x7E0041",
+      "decoder": "u16le",
+      "source": "Found by comparing RAM on an AYN Thor (built-in emulator, USA ROM, 2026-12-22), no published note: the left edge of the screen in the area, in pixels. In stage 1 it goes from 256 to 3840 in area 1 and from 257 to 5632 in area 2, stays at 256 on the rooftop (area 3), and starts again at about 256 in each area. Also at $0061 and $0114. The player's X ($022C) moves with it, 130 px to the right when the camera follows."
+    },
+    {
       "id": "continues",
       "address": "0x7E0602",
       "decoder": "u8",
