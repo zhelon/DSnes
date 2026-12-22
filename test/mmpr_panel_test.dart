@@ -1,5 +1,7 @@
 import 'package:dsnes/i18n/app_translations.dart';
+import 'package:dsnes/profiles/common/level_path.dart';
 import 'package:dsnes/profiles/mmpr_movie/mmpr_panel.dart';
+import 'package:dsnes/profiles/mmpr_movie/mmpr_path.dart';
 import 'package:dsnes/profiles/profile_registry.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,6 +85,41 @@ void main() {
     expect(mmprEscapeSeconds(0x04, 59), isNull);
   });
 
+  group('stage path', () {
+    final path = mmprStage1Path;
+    double at(int area, int? camera, [double? boss]) {
+      final p = mmprPathPosition(path, area, camera, boss)!;
+      return pathFraction(path.sections, p.section, p.at);
+    }
+
+    test('only stage 1 is measured', () {
+      expect(mmprPathFor(0x01), isNotNull);
+      expect(mmprPathFor(0x04), isNotNull);
+      expect(mmprPathFor(0x05), isNull);
+      expect(mmprPathFor(null), isNull);
+    });
+
+    test('scrolling areas follow the camera', () {
+      expect(at(0x01, 256), 0);
+      expect(at(0x01, 3840), closeTo(3584 / (3584 + 5375 + 900 + 1400), 1e-9));
+      expect(at(0x02, 257), at(0x01, 3840));
+      expect(at(0x01, 2048), greaterThan(at(0x01, 1024)));
+    });
+
+    test('the boss area fills as the boss loses health', () {
+      final before = at(0x04, 0);
+      expect(at(0x04, 256, 1), before);
+      expect(at(0x04, 256, 0), 1);
+      expect(at(0x04, 256, 0.5), greaterThan(before));
+    });
+
+    test('food sits inside its area', () {
+      for (final f in path.food) {
+        expect(f.at, inInclusiveRange(0.03, 0.97));
+      }
+    });
+  });
+
   test('score as the HUD shows it', () {
     expect(mmprScore(1200), '1200');
     expect(mmprScore(10500), '10500');
@@ -95,6 +132,7 @@ void main() {
     const full = {
       'in_game': 1,
       'area': 0x04,
+      'camera_x': 300,
       'difficulty': 2,
       'continues': 4,
       'score': 999999,

@@ -623,6 +623,7 @@ const Map<String, String> ptBR = {
   'mmpr_hard': "Difícil",
   'mmpr_boss': "Chefe",
   'mmpr_escape': "Fuja do covil",
+  'mmpr_path': "Percurso",
   'mmpr_choosing': "Escolhendo ranger",
   'aladdin_level': "Fase",
   'aladdin_apples': "Maçãs",

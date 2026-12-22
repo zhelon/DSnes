@@ -6,7 +6,9 @@ import 'package:get/get.dart';
 import '../../ui/app_theme.dart';
 import '../common/crop_toggle.dart';
 import '../common/dkc_widgets.dart' show PendingAddressesNote;
+import '../common/level_path.dart';
 import '../game_profile.dart';
+import 'mmpr_path.dart';
 
 /// Bottom-screen panel for Mighty Morphin Power Rangers: The Movie: stage,
 /// difficulty, continues and score, the boss and its health during a boss
@@ -34,6 +36,7 @@ class _MmprPanelState extends State<MmprPanel> {
     final stage = mmprStage(v['area']);
     final twoPlayers = mmprPlayerTwoIn(v['p2_status']);
     final escape = mmprEscapeSeconds(v['area'], v['escape_timer']);
+    final path = mmprPathFor(v['area']);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
       child: Column(
@@ -57,6 +60,13 @@ class _MmprPanelState extends State<MmprPanel> {
             ],
           ),
           const SizedBox(height: 10),
+          if (path != null) ...[
+            _PathCard(
+              path: path,
+              position: mmprPathPosition(path, v['area'], v['camera_x'], bossOn ? bossFraction : null),
+            ),
+            const SizedBox(height: 10),
+          ],
           if (bossOn)
             _BossCard(name: stage?.boss, hp: v['boss_hp'], fraction: bossFraction)
           else if (escape != null)
@@ -278,6 +288,36 @@ class _BossCard extends StatelessWidget {
           Text(
             _n(hp),
             style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700, fontFeatures: _tabular),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The stage as a path: the areas, the food and how far the player is.
+class _PathCard extends StatelessWidget {
+  const _PathCard({required this.path, required this.position});
+  final MmprStagePath path;
+  final PathPosition? position;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: _card(),
+      child: Row(
+        children: [
+          Text(
+            'mmpr_path'.tr,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: t.labelMedium?.copyWith(color: Snes.muted),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: LevelPath(sections: path.sections, position: position, markers: path.food, height: 18),
           ),
         ],
       ),

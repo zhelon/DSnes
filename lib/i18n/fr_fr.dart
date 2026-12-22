@@ -624,6 +624,7 @@ const Map<String, String> frFR = {
   'mmpr_hard': "Difficile",
   'mmpr_boss': "Boss",
   'mmpr_escape': "Fuyez le repaire",
+  'mmpr_path': "Parcours",
   'mmpr_choosing': "Choix du ranger",
   'aladdin_level': "Niveau",
   'aladdin_apples': "Pommes",
