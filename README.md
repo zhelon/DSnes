@@ -13,6 +13,7 @@
   <a href="https://ko-fi.com/sebappz"><img src="https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
   <a href="https://sebappz.com/"><img src="https://img.shields.io/badge/web-sebappz.com-6C5FD3" alt="sebappz.com"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-3DBA6A" alt="GPLv3"></a>
+  <a href="https://www.reddit.com/r/DSnes/"><img src="https://img.shields.io/badge/reddit-r%2FDSnes-FF4500?logo=reddit&logoColor=white" alt="r/DSnes on Reddit"></a>
 </p>
 
 <p align="center">
@@ -122,6 +123,8 @@ To learn how it works, read [docs/PLAN.md](docs/PLAN.md). In short:
 
 ## Support
 
+Questions, screenshots and ideas are welcome on **[r/DSnes](https://www.reddit.com/r/DSnes/)**. Bugs and game requests go to [Issues](https://github.com/zhelon/DSnes/issues).
+
 DSnes is free, and it will stay free. If it adds something to your games, you can buy me a coffee:
 
 <a href="https://ko-fi.com/sebappz"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white&style=for-the-badge" alt="Ko-fi"></a>
@@ -147,5 +150,7 @@ DSnes is an independent project. It is not affiliated with any console maker or 
 3. Elige tu carpeta de ROMs y toca un juego. La estrella verde marca los juegos con pantalla de abajo.
 
 Puedes jugar con el emulador integrado o con RetroArch. Para RetroArch, activa sus **Comandos de red**. La app es gratis, de código abierto, y no incluye juegos.
+
+Comparte capturas, preguntas e ideas en **[r/DSnes](https://www.reddit.com/r/DSnes/)**.
 
 Si te gusta, puedes apoyarla en **[Ko-fi](https://ko-fi.com/sebappz)**. Encuentra más apps en **[sebappz.com](https://sebappz.com/)**.
