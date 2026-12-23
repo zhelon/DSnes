@@ -19,6 +19,7 @@
 <p align="center">
   <a href="https://github.com/zhelon/DSnes/releases/latest"><img src="https://img.shields.io/github/v/release/zhelon/DSnes?label=Download%20APK&logo=github" alt="Download the APK from GitHub"></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/zhelon/DSnes"><img src="https://img.shields.io/badge/Get%20it%20on-Obtainium-7B4BB7" alt="Get it on Obtainium"></a>
+  <a href="https://rookieenough.github.io/Orion-Data/app/?id=dsnes"><img src="https://img.shields.io/badge/Get%20it%20on-Orion%20Store-2563EB" alt="Get it on Orion Store"></a>
 </p>
 
 <p align="center">
@@ -79,7 +80,7 @@ Want another game? Use **Settings → Request a game** in the app, or [open an i
 
 ## Getting started
 
-1. Download the latest APK from [Releases](https://github.com/zhelon/DSnes/releases) and install it. Or add this repository to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates automatically.
+1. Download the latest APK from [Releases](https://github.com/zhelon/DSnes/releases) and install it. Or add this repository to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates automatically, or install it from [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=dsnes).
 2. Open DSnes and allow **Display over other apps**. The bottom screen needs this.
 3. Choose your ROM folder (`.sfc`, `.smc` or `.zip`) and tap a game. A green star marks games that have a bottom-screen panel.
 
@@ -145,7 +146,7 @@ DSnes is an independent project. It is not affiliated with any console maker or 
 
 **DSnes** le da a tus juegos de SNES una segunda pantalla en consolas Android de doble pantalla, como la AYN Thor. El juego corre arriba. Abajo, DSnes muestra en vivo lo que lee de la memoria del juego: un radar con los 22 jugadores en ISS Deluxe; el circuito con todos los karts, tu posición y tu ítem en SMK; el equipo, el inventario y la vida en batalla en SMRPG; el mapa explorado en Super Metroid; letras KONG, DK Coins y salas bonus en Donkey Kong Country; tus logros de RetroAchievements; y más.
 
-1. Descarga el APK desde [Releases](https://github.com/zhelon/DSnes/releases) e instálalo.
+1. Descarga el APK desde [Releases](https://github.com/zhelon/DSnes/releases) e instálalo, o desde [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=dsnes).
 2. Abre DSnes y da el permiso **Mostrar sobre otras apps**.
 3. Elige tu carpeta de ROMs y toca un juego. La estrella verde marca los juegos con pantalla de abajo.
 
