@@ -1,0 +1,400 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../common/dkc_widgets.dart' show PendingAddressesNote;
+import '../game_profile.dart';
+
+/// Bottom-screen panel for Yoshi's Island while a level is played: the
+/// level's stars, red coins and flowers (what the pause screen lists), the
+/// level score they add up to, and the lives and coins, read from RAM.
+class YiPanel extends StatelessWidget {
+  const YiPanel({super.key, required this.profile, required this.values});
+
+  final GameProfile profile;
+  final Map<String, int?> values;
+
+  static const ink = Color(0xFF3A2A1E);
+  static const paper = Color(0xFFFFF6DC);
+  static const starColor = Color(0xFFF2B705);
+  static const redColor = Color(0xFFE0453A);
+  static const flowerColor = Color(0xFF5DA9E9);
+  static const green = Color(0xFF4CAF50);
+
+  /// Crayon-paper backdrop, as the game's own look.
+  static const _paperGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFFFF6DC), Color(0xFFF6E3B4)],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final stars = yiStars(values['stars']);
+    final red = yiRedCoins(values['red_coins']);
+    final flowers = yiFlowers(values['flowers']);
+    final score = yiScore(stars, red, flowers);
+    return DecoratedBox(
+      decoration: const BoxDecoration(gradient: _paperGradient),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _TopRow(score: score, lives: values['lives'], coins: values['coins']),
+            const SizedBox(height: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _Tally(
+                      label: 'yi_stars'.tr,
+                      icon: const Icon(Icons.star_rounded, color: starColor, size: 40),
+                      value: stars,
+                      max: yiMaxStars,
+                      color: starColor,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: _Tally(
+                      label: 'yi_red_coins'.tr,
+                      icon: const _CoinIcon(),
+                      value: red,
+                      max: yiMaxRedCoins,
+                      color: redColor,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: _Tally(
+                      label: 'yi_flowers'.tr,
+                      icon: CustomPaint(
+                        size: const Size(40, 40),
+                        painter: _FlowerPainter(lit: (flowers ?? 0) > 0),
+                      ),
+                      value: flowers,
+                      max: yiMaxFlowers,
+                      color: flowerColor,
+                      segmented: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            PendingAddressesNote(profile: profile),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+const yiMaxStars = 30;
+const yiMaxRedCoins = 20;
+const yiMaxFlowers = 5;
+
+/// Whole stars from the countdown in tenths ($03B6): 109 is 10, as the
+/// pause screen shows it; never above the 30 the game counts.
+int? yiStars(int? tenths) => tenths == null ? null : (tenths ~/ 10).clamp(0, yiMaxStars);
+
+int? yiRedCoins(int? v) => v?.clamp(0, yiMaxRedCoins);
+
+int? yiFlowers(int? v) => v?.clamp(0, yiMaxFlowers);
+
+/// The level score of the pause screen: one point per star and per red coin,
+/// ten per flower, out of 100.
+int? yiScore(int? stars, int? red, int? flowers) {
+  if (stars == null || red == null || flowers == null) return null;
+  return stars + red + flowers * 10;
+}
+
+const _tabular = [ui.FontFeature.tabularFigures()];
+
+TextStyle? _label(BuildContext context) => Theme.of(
+  context,
+).textTheme.labelLarge?.copyWith(color: YiPanel.ink, fontWeight: FontWeight.w800, letterSpacing: 1.1);
+
+BoxDecoration _card(Color color) => BoxDecoration(
+  color: Colors.white.withValues(alpha: 0.7),
+  borderRadius: BorderRadius.circular(18),
+  border: Border.all(color: color, width: 2.5),
+);
+
+/// The level score ring, then the lives and the coins.
+class _TopRow extends StatelessWidget {
+  const _TopRow({required this.score, required this.lives, required this.coins});
+  final int? score;
+  final int? lives;
+  final int? coins;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final perfect = score == 100;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: _card(perfect ? YiPanel.green : YiPanel.ink.withValues(alpha: 0.5)),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 76,
+            height: 76,
+            child: CustomPaint(
+              painter: _RingPainter(fraction: (score ?? 0) / 100, color: perfect ? YiPanel.green : YiPanel.starColor),
+              child: Center(
+                child: Text(
+                  score == null ? '?' : '$score',
+                  style: t.headlineSmall?.copyWith(
+                    color: YiPanel.ink,
+                    fontWeight: FontWeight.w900,
+                    fontFeatures: _tabular,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('yi_score'.tr.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: _label(context)),
+                Text(
+                  '${score ?? '?'} / 100',
+                  maxLines: 1,
+                  style: t.titleMedium?.copyWith(color: YiPanel.ink, fontFeatures: _tabular),
+                ),
+              ],
+            ),
+          ),
+          _Stat(icon: Icons.favorite_rounded, color: YiPanel.green, label: 'yi_lives'.tr, value: lives),
+          const SizedBox(width: 14),
+          _Stat(icon: Icons.circle, color: YiPanel.starColor, label: 'yi_coins'.tr, value: coins),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.icon, required this.color, required this.label, required this.value});
+  final IconData icon;
+  final Color color;
+  final String label;
+  final int? value;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(width: 4),
+            Text(
+              value == null ? '?' : '$value',
+              style: t.titleLarge?.copyWith(color: YiPanel.ink, fontWeight: FontWeight.w800, fontFeatures: _tabular),
+            ),
+          ],
+        ),
+        Text(label, maxLines: 1, style: t.labelSmall?.copyWith(color: YiPanel.ink)),
+      ],
+    );
+  }
+}
+
+/// A count out of [max] with a bar; the border turns green when complete.
+class _Tally extends StatelessWidget {
+  const _Tally({
+    required this.label,
+    required this.icon,
+    required this.value,
+    required this.max,
+    required this.color,
+    this.segmented = false,
+  });
+  final String label;
+  final Widget icon;
+  final int? value;
+  final int max;
+  final Color color;
+
+  /// One piece per item (the five flowers) instead of a continuous bar.
+  final bool segmented;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final done = value == max;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      decoration: _card(done ? YiPanel.green : color),
+      child: Row(
+        children: [
+          icon,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _label(context),
+                      ),
+                    ),
+                    Text(
+                      '${value ?? '?'} / $max',
+                      style: t.titleLarge?.copyWith(
+                        color: YiPanel.ink,
+                        fontWeight: FontWeight.w900,
+                        fontFeatures: _tabular,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                SizedBox(
+                  height: 8,
+                  child: segmented
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var i = 0; i < max; i++) ...[
+                              if (i > 0) const SizedBox(width: 6),
+                              Expanded(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: i < (value ?? 0)
+                                        ? (done ? YiPanel.green : color)
+                                        : color.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        )
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: LinearProgressIndicator(
+                            value: (value ?? 0) / max,
+                            minHeight: 8,
+                            color: done ? YiPanel.green : color,
+                            backgroundColor: color.withValues(alpha: 0.18),
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A red coin, drawn by DSnes.
+class _CoinIcon extends StatelessWidget {
+  const _CoinIcon();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 38,
+    height: 38,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: const RadialGradient(
+        center: Alignment(-0.35, -0.4),
+        radius: 0.9,
+        colors: [Color(0xFFFF8A7A), YiPanel.redColor],
+      ),
+      border: Border.all(color: const Color(0xFF8A1F18), width: 3),
+    ),
+  );
+}
+
+/// The level score as a ring filled up to [fraction].
+class _RingPainter extends CustomPainter {
+  const _RingPainter({required this.fraction, required this.color});
+  final double fraction;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Rect.fromLTWH(5, 5, size.width - 10, size.height - 10);
+    final base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8
+      ..color = YiPanel.ink.withValues(alpha: 0.12);
+    canvas.drawArc(r, 0, 2 * math.pi, false, base);
+    final f = fraction.clamp(0.0, 1.0);
+    if (f > 0) {
+      canvas.drawArc(
+        r,
+        -math.pi / 2,
+        2 * math.pi * f,
+        false,
+        base
+          ..color = color
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.fraction != fraction || old.color != color;
+}
+
+/// A smiling flower in DSnes' own drawing: petals and a face when [lit], a
+/// faint outline otherwise.
+class _FlowerPainter extends CustomPainter {
+  const _FlowerPainter({required this.lit});
+  final bool lit;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final pr = size.width * 0.2;
+    final petal = Paint()
+      ..color = lit ? YiPanel.flowerColor : YiPanel.ink.withValues(alpha: 0.15)
+      ..style = lit ? PaintingStyle.fill : PaintingStyle.stroke
+      ..strokeWidth = 2;
+    for (var i = 0; i < 6; i++) {
+      final a = i * math.pi / 3;
+      canvas.drawCircle(c + Offset(math.cos(a), math.sin(a)) * (pr * 1.4), pr, petal);
+    }
+    final face = Paint()..color = lit ? const Color(0xFFFFE14D) : YiPanel.paper;
+    canvas.drawCircle(c, pr * 1.2, face);
+    if (!lit) return;
+    final eye = Paint()..color = YiPanel.ink;
+    canvas.drawCircle(c + Offset(-pr * 0.4, -pr * 0.25), pr * 0.15, eye);
+    canvas.drawCircle(c + Offset(pr * 0.4, -pr * 0.25), pr * 0.15, eye);
+    canvas.drawArc(
+      Rect.fromCircle(center: c + Offset(0, pr * 0.1), radius: pr * 0.5),
+      0.2,
+      math.pi - 0.4,
+      false,
+      Paint()
+        ..color = YiPanel.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FlowerPainter old) => old.lit != lit;
+}

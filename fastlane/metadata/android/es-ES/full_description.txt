@@ -7,6 +7,7 @@
 <li><b>Battletoads &amp; Double Dragon</b>: nivel, continues, y la vida, vidas y puntaje de cada jugador</li>
 <li><b>Aladdin</b>: vidas, corazones, manzanas, gemas y nivel</li>
 <li><b>Mighty Morphin Power Rangers: The Movie</b>: escenario, puntaje, vida del jefe, y la vida, el POWER y las vidas de cada ranger</li>
+<li><b>Super Mario World 2: Yoshi's Island</b>: estrellas, monedas rojas y flores del nivel, y el puntaje del nivel</li>
 <li><b>International Superstar Soccer Deluxe</b>: marcador y un radar con los 22 jugadores</li>
 <li><b>Donkey Kong Country 1, 2 y 3</b>: progreso por mundo y nivel</li>
 </ul>

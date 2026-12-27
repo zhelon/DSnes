@@ -1,0 +1,66 @@
+{
+  "id": "yoshis_island",
+  "title": "Super Mario World 2: Yoshi's Island",
+  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM). Every value was found by comparing RAM dumps on an AYN Thor (built-in emulator, USA ROM V1.1, 2026-12-27) against the game's pause screen, which lists the level's stars, red coins and flowers; no published note was used.",
+  "detect": {
+    "systems": [],
+    "crc32": [],
+    "nameContains": [
+      "Yoshi's Island",
+      "Yoshi_s Island",
+      "Yoshis Island",
+      "Super Mario World 2"
+    ],
+    "nameExcludes": [],
+    "_todo": "crc32 of the headerless USA dumps (V1.0 and V1.1); the measured ROM is a zip with a 512-byte copier header."
+  },
+  "scene": {
+    "_comment": "Panel while a level is played: $0118 = 0Fh (also while paused); 22h on the world map. Measured on the AYN Thor.",
+    "all": [
+      {
+        "watch": "game_mode",
+        "levelValues": [
+          "0F"
+        ]
+      }
+    ]
+  },
+  "watch": [
+    {
+      "id": "game_mode",
+      "address": "0x7E0118",
+      "decoder": "u8",
+      "source": "Found by comparing RAM on an AYN Thor (built-in emulator, USA ROM V1.1, 2026-12-27), no published note: 0Fh in every dump taken in level 1-1, paused or not, and 22h in both dumps taken on the world 1 map."
+    },
+    {
+      "id": "lives",
+      "address": "0x7E0379",
+      "decoder": "u8",
+      "source": "Found by comparing RAM on an AYN Thor (built-in emulator, USA ROM V1.1, 2026-12-27), no published note: 3 and then 4, as the life counter in the pause screen's status bar."
+    },
+    {
+      "id": "coins",
+      "address": "0x7E037B",
+      "decoder": "u8",
+      "source": "Found by comparing RAM on an AYN Thor (built-in emulator, USA ROM V1.1, 2026-12-27), no published note: one more for each coin taken (22, 23, 24) and the coin counter of the pause screen's status bar (36, 60)."
+    },
+    {
+      "id": "red_coins",
+      "address": "0x7E03B4",
+      "decoder": "u8",
+      "source": "Found by comparing RAM on an AYN Thor (built-in emulator, USA ROM V1.1, 2026-12-27), no published note: the red coins of the level, out of 20, as the pause screen shows them (0, 2, 11); 0 on the world map."
+    },
+    {
+      "id": "stars",
+      "address": "0x7E03B6",
+      "decoder": "u16le",
+      "source": "Found by comparing RAM on an AYN Thor (built-in emulator, USA ROM V1.1, 2026-12-27), no published note: the star countdown in tenths. It read 109 with 10 stars and 189 with 18 on the pause screen, which shows the whole stars (the value divided by 10); 0 on the world map."
+    },
+    {
+      "id": "flowers",
+      "address": "0x7E03B8",
+      "decoder": "u8",
+      "source": "Found by comparing RAM on an AYN Thor (built-in emulator, USA ROM V1.1, 2026-12-27), no published note: the flowers of the level, out of 5, as the pause screen shows them (0, 1, 2); 0 on the world map."
+    }
+  ]
+}
