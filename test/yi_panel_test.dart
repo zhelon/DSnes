@@ -40,6 +40,9 @@ void main() {
     expect(yiLevelScores(v), [100, 100, 47, 0, 0, 0, 0, 0]);
     expect(yiWorldTotal(yiLevelScores(v)), 247);
     expect(yiWorldTotal(yiLevelScores(const {})), isNull);
+    expect(yiLevelsToUnlock(yiLevelScores(v)), 6);
+    expect(yiLevelsToUnlock(List.filled(8, 100)), 0);
+    expect(yiLevelsToUnlock(yiLevelScores(const {})), isNull);
   });
 
   group('map view renders in all languages', () {
@@ -76,6 +79,9 @@ void main() {
           expect(find.text('2 / 8'), findsOneWidget);
           expect(find.text('47'), findsOneWidget);
           expect(find.text('1-8'), findsOneWidget);
+          expect(find.text('Extra'), findsOneWidget);
+          expect(find.text('Bonus'), findsOneWidget);
+          expect(find.textContaining('6'), findsWidgets);
         });
       }
     }

@@ -143,6 +143,11 @@ List<int?> yiLevelScores(Map<String, int?> values) => [
 /// unknown.
 int? yiWorldTotal(List<int?> scores) => scores.contains(null) ? null : scores.fold<int>(0, (a, b) => a + b!);
 
+/// Levels still short of 100 before the world's two "?" stages (Extra and
+/// Bonus) open, as the game asks: 100 in all eight levels. Null if any score
+/// is unknown.
+int? yiLevelsToUnlock(List<int?> scores) => scores.contains(null) ? null : scores.where((s) => s != 100).length;
+
 const _tabular = [ui.FontFeature.tabularFigures()];
 
 TextStyle? _label(BuildContext context) => Theme.of(
@@ -441,6 +446,7 @@ class _MapView extends StatelessWidget {
     final scores = yiLevelScores(values);
     final total = yiWorldTotal(scores);
     final perfect = scores.where((s) => s == 100).length;
+    final toUnlock = yiLevelsToUnlock(scores);
     final max = yiWorldLevels * 100;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -511,16 +517,23 @@ class _MapView extends StatelessWidget {
         Expanded(
           child: Column(
             children: [
+              // As the game's own map: 1-1 to 1-5, then 1-6 to 1-8 and the
+              // two "?" stages (Extra and Bonus).
               for (var row = 0; row < 2; row++) ...[
                 if (row > 0) const SizedBox(height: 10),
                 Expanded(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (var col = 0; col < 4; col++) ...[
-                        if (col > 0) const SizedBox(width: 10),
+                      for (var col = 0; col < 5; col++) ...[
+                        if (col > 0) const SizedBox(width: 8),
                         Expanded(
-                          child: _LevelTile(index: row * 4 + col, score: scores[row * 4 + col]),
+                          child: row * 5 + col < yiWorldLevels
+                              ? _LevelTile(index: row * 5 + col, score: scores[row * 5 + col])
+                              : _SecretTile(
+                                  label: (row * 5 + col == yiWorldLevels ? 'yi_extra' : 'yi_bonus').tr,
+                                  open: toUnlock == 0,
+                                ),
                         ),
                       ],
                     ],
@@ -529,6 +542,18 @@ class _MapView extends StatelessWidget {
               ],
             ],
           ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          toUnlock == null
+              ? ''
+              : toUnlock == 0
+              ? 'yi_secret_open'.tr
+              : 'yi_secret_progress'.trParams({'n': '$toUnlock'}),
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: t.titleSmall?.copyWith(color: YiPanel.ink, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
       ],
@@ -583,6 +608,41 @@ class _LevelTile extends StatelessWidget {
               s == null ? '?' : (cleared ? '$s' : '–'),
               style: t.headlineMedium?.copyWith(color: ink, fontWeight: FontWeight.w900, fontFeatures: _tabular),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One of the world's two "?" stages on the map view: locked until every
+/// level has 100, then open. Its own score is not measured yet.
+class _SecretTile extends StatelessWidget {
+  const _SecretTile({required this.label, required this.open});
+  final String label;
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final ink = open ? Colors.white : YiPanel.ink.withValues(alpha: 0.6);
+    return Container(
+      decoration: BoxDecoration(
+        color: open ? YiPanel.starColor : YiPanel.ink.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: YiPanel.ink.withValues(alpha: 0.55), width: 2),
+      ),
+      padding: const EdgeInsets.all(6),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: t.labelLarge?.copyWith(color: ink, fontWeight: FontWeight.w800),
+            ),
+            Icon(open ? Icons.lock_open_rounded : Icons.lock_rounded, size: 34, color: ink),
           ],
         ),
       ),
