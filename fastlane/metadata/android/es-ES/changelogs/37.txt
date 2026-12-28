@@ -1,0 +1,1 @@
+Nuevo: trucos para el emulador de DSnes. Agrega códigos Game Genie, Pro Action Replay o dirección=valor por juego en la biblioteca, o importa un archivo .cht de RetroArch. Mientras juegas, actívalos o desactívalos y escribe nuevos en la pestaña Trucos de la pantalla de abajo, o en el menú de pausa en teléfonos. Pedido por Devilzord.
