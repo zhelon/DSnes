@@ -13,8 +13,7 @@ import io.flutter.embedding.engine.FlutterEngine
 /**
  * A window on the bottom display that hosts the bottom FlutterEngine.
  *
- * Both implementations use the same window flags (see docs/PLAN.md
- * "Focus and input" for device results):
+ * Both implementations use the same window flags:
  *  - FLAG_NOT_FOCUSABLE: never takes input focus, so key and gamepad events
  *    keep going to RetroArch on the top display. Touches still arrive.
  *  - FLAG_NOT_TOUCH_MODAL: touches outside go to the windows behind
