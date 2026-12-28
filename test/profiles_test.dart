@@ -13,7 +13,7 @@ CoreStatus playing(String name) =>
 
 /// Addresses with no public source, filled in from a measurement on the
 /// AYN Thor with the maintainer's approval (see each watch's source).
-const _measuredOnly = {'smrpg.battle_fp', 'smrpg.party_status', 'aladdin.in_level', 'aladdin.red_gems', 'mmpr_movie.in_game', 'mmpr_movie.camera_x'};
+const _measuredOnly = {'smrpg.battle_fp', 'smrpg.party_status', 'aladdin.in_level', 'aladdin.red_gems', 'mmpr_movie.in_game', 'mmpr_movie.camera_x', 'yoshis_island.game_mode', 'yoshis_island.lives', 'yoshis_island.coins', 'yoshis_island.red_coins', 'yoshis_island.stars', 'yoshis_island.flowers', 'yoshis_island.level_scores'};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -232,6 +232,10 @@ void main() {
       'Mighty Morphin Power Rangers_ The Movie': 'mmpr_movie',
       'Mighty Morphin Power Rangers (USA)': null,
       'Mighty Morphin Power Rangers - The Fighting Edition (USA)': null,
+      'Super Mario World 2 - Yoshi\'s Island (USA)': 'yoshis_island',
+      'Super Mario World 2 - Yoshi\'s Island (U) (V1.1)': 'yoshis_island',
+      'Super Mario World 2 - Yoshi_s Island (USA) (Rev 1)': 'yoshis_island',
+      'Super Mario World (USA)': null,
     };
     cases.forEach((name, id) {
       test(name, () => expect(registry.match(playing(name))?.id, id));
@@ -245,7 +249,7 @@ void main() {
   });
 
   group('panels render without overflow (bottom screen, all languages)', () {
-    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid', 'smk', 'smrpg', 'castlevania4', 'btdd', 'aladdin', 'mmpr_movie']) {
+    for (final p in ['dkc1', 'dkc2', 'dkc3', 'issd', 'super_metroid', 'smk', 'smrpg', 'castlevania4', 'btdd', 'aladdin', 'mmpr_movie', 'yoshis_island']) {
       for (final locale in AppLocales.supported) {
         testWidgets('$p ${AppLocales.tagOf(locale)}', (tester) async {
           // 1080x1240 px at 1.5x (the emulator's overlay display density).

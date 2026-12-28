@@ -16,6 +16,7 @@ import 'mmpr_movie/mmpr_panel.dart';
 import 'smk/smk_panel.dart';
 import 'smrpg/smrpg_panel.dart';
 import 'super_metroid/sm_panel.dart';
+import 'yoshis_island/yi_panel.dart';
 
 /// Builds the bottom-screen widget of a profile from its decoded values.
 typedef ProfileWidgetBuilder = Widget Function(
@@ -38,6 +39,7 @@ class ProfileRegistry {
     'assets/profiles/btdd.json',
     'assets/profiles/aladdin.json',
     'assets/profiles/mmpr_movie.json',
+    'assets/profiles/yoshis_island.json',
   ];
 
   static final Map<String, ProfileWidgetBuilder> _widgets = {
@@ -52,6 +54,7 @@ class ProfileRegistry {
     'btdd': (p, v) => BtddPanel(profile: p, values: v),
     'aladdin': (p, v) => AladdinPanel(profile: p, values: v),
     'mmpr_movie': (p, v) => MmprPanel(profile: p, values: v),
+    'yoshis_island': (p, v) => YiPanel(profile: p, values: v),
   };
 
   final List<GameProfile> profiles;

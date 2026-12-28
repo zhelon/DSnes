@@ -7,6 +7,7 @@
 <li><b>Battletoads &amp; Double Dragon</b>: fase, continues, e a energia, vidas e pontuação de cada jogador</li>
 <li><b>Aladdin</b>: vidas, corações, maçãs, gemas e fase</li>
 <li><b>Mighty Morphin Power Rangers: The Movie</b>: fase, pontuação, vida do chefe, e a vida, o POWER e as vidas de cada ranger</li>
+<li><b>Super Mario World 2: Yoshi's Island</b>: estrelas, moedas vermelhas e flores da fase, a pontuação da fase, e a melhor pontuação de cada fase no mapa</li>
 <li><b>International Superstar Soccer Deluxe</b>: placar e um radar com os 22 jogadores</li>
 <li><b>Donkey Kong Country 1, 2 e 3</b>: progresso por mundo e fase</li>
 </ul>
