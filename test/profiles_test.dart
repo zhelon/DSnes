@@ -13,7 +13,7 @@ CoreStatus playing(String name) =>
 
 /// Addresses with no public source, filled in from a measurement on the
 /// AYN Thor with the maintainer's approval (see each watch's source).
-const _measuredOnly = {'smrpg.battle_fp', 'smrpg.party_status', 'aladdin.in_level', 'aladdin.red_gems', 'mmpr_movie.in_game', 'mmpr_movie.camera_x', 'yoshis_island.game_mode', 'yoshis_island.lives', 'yoshis_island.coins', 'yoshis_island.red_coins', 'yoshis_island.stars', 'yoshis_island.flowers'};
+const _measuredOnly = {'smrpg.battle_fp', 'smrpg.party_status', 'aladdin.in_level', 'aladdin.red_gems', 'mmpr_movie.in_game', 'mmpr_movie.camera_x', 'yoshis_island.game_mode', 'yoshis_island.lives', 'yoshis_island.coins', 'yoshis_island.red_coins', 'yoshis_island.stars', 'yoshis_island.flowers', 'yoshis_island.level_scores'};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

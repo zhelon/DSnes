@@ -24,12 +24,61 @@ void main() {
     expect(yiScore(null, 2, 1), isNull);
   });
 
-  test('panel only in a level: game mode 0Fh, not the map (22h)', () async {
+  test('panel in a level (game mode 0Fh) and on the map (22h), not elsewhere', () async {
     final registry = await ProfileRegistry.load();
     final p = registry.profiles.firstWhere((x) => x.id == 'yoshis_island');
     expect(p.inLevel({'game_mode': 0x0F}), isTrue);
-    expect(p.inLevel({'game_mode': 0x22}), isFalse);
+    expect(p.inLevel({'game_mode': 0x22}), isTrue); // world map: level scores
+    expect(p.inLevel({'game_mode': 0x02}), isFalse);
     expect(p.inLevel({'game_mode': null}), isNull);
+  });
+
+  test('world scores as the SCORE screen shows them', () {
+    final v = {
+      for (var i = 0; i < 8; i++) 'level_scores.$i': [100, 100, 47, 0, 0, 0, 0, 0][i],
+    };
+    expect(yiLevelScores(v), [100, 100, 47, 0, 0, 0, 0, 0]);
+    expect(yiWorldTotal(yiLevelScores(v)), 247);
+    expect(yiWorldTotal(yiLevelScores(const {})), isNull);
+  });
+
+  group('map view renders in all languages', () {
+    late ProfileRegistry registry;
+    setUpAll(() async => registry = await ProfileRegistry.load());
+    final values = {
+      'game_mode': 0x22,
+      for (var i = 0; i < 8; i++) 'level_scores.$i': [100, 100, 47, 0, 0, 0, 0, 0][i],
+    };
+    for (final (name, size, dpr, scale) in [
+      ('portrait', const Size(1080, 1240), 1.5, 1.0),
+      ('landscape, larger text', const Size(1240, 820), 2.30625, 1.15),
+    ]) {
+      for (final locale in AppLocales.supported) {
+        testWidgets('$name ${AppLocales.tagOf(locale)}', (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = dpr;
+          addTearDown(tester.view.reset);
+          final profile = registry.profiles.firstWhere((x) => x.id == 'yoshis_island');
+          await tester.pumpWidget(
+            GetMaterialApp(
+              translations: AppTranslations(),
+              locale: locale,
+              fallbackLocale: AppLocales.fallback,
+              theme: ThemeData(brightness: Brightness.dark),
+              home: MediaQuery(
+                data: MediaQueryData(size: size / dpr, textScaler: TextScaler.linear(scale)),
+                child: Scaffold(body: ProfileRegistry.buildWidget(profile, values)!),
+              ),
+            ),
+          );
+          expect(tester.takeException(), isNull);
+          expect(find.text('247 / 800'), findsOneWidget);
+          expect(find.text('2 / 8'), findsOneWidget);
+          expect(find.text('47'), findsOneWidget);
+          expect(find.text('1-8'), findsOneWidget);
+        });
+      }
+    }
   });
 
   group('panel renders in all languages', () {

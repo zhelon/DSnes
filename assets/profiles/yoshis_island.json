@@ -15,22 +15,31 @@
     "_todo": "crc32 of the headerless USA dumps (V1.0 and V1.1); the measured ROM is a zip with a 512-byte copier header."
   },
   "scene": {
-    "_comment": "Panel while a level is played: $0118 = 0Fh (also while paused); 22h on the world map. Measured on the AYN Thor.",
+    "_comment": "Panel in a level ($0118 = 0Fh, also while paused) and on the world map ($0118 = 22h, also on its SCORE screen); the cover elsewhere. Measured on the AYN Thor.",
     "all": [
       {
         "watch": "game_mode",
         "levelValues": [
-          "0F"
+          "0F",
+          "22"
         ]
       }
     ]
   },
   "watch": [
     {
+      "id": "level_scores",
+      "address": "0x7E02B8",
+      "decoder": "u8",
+      "count": 8,
+      "stride": 1,
+      "source": "Found by comparing RAM on an AYN Thor (built-in emulator, USA ROM V1.1, 2026-12-27), no published note: the best score of levels 1-1 to 1-8, one byte each, 0 for a level not cleared yet. It read 0 0 0 before 1-1 was cleared, 100 0 0 after, then 100 100 47 with the world 1 SCORE screen showing 100, 100 and 47. Where the other worlds and the extra levels start is not measured yet."
+    },
+    {
       "id": "game_mode",
       "address": "0x7E0118",
       "decoder": "u8",
-      "source": "Found by comparing RAM on an AYN Thor (built-in emulator, USA ROM V1.1, 2026-12-27), no published note: 0Fh in every dump taken in level 1-1, paused or not, and 22h in both dumps taken on the world 1 map."
+      "source": "Found by comparing RAM on an AYN Thor (built-in emulator, USA ROM V1.1, 2026-12-27), no published note: 0Fh in every dump taken in levels 1-1 and 1-2, paused or not, and 22h in every dump taken on the world 1 map, with or without its SCORE screen."
     },
     {
       "id": "lives",

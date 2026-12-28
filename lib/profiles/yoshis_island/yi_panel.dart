@@ -7,9 +7,10 @@ import 'package:get/get.dart';
 import '../common/dkc_widgets.dart' show PendingAddressesNote;
 import '../game_profile.dart';
 
-/// Bottom-screen panel for Yoshi's Island while a level is played: the
+/// Bottom-screen panel for Yoshi's Island, read from RAM. In a level: the
 /// level's stars, red coins and flowers (what the pause screen lists), the
-/// level score they add up to, and the lives and coins, read from RAM.
+/// level score they add up to, and the lives and coins. On the world map:
+/// the best score of each level of the world, as its SCORE screen shows.
 class YiPanel extends StatelessWidget {
   const YiPanel({super.key, required this.profile, required this.values});
 
@@ -32,10 +33,7 @@ class YiPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stars = yiStars(values['stars']);
-    final red = yiRedCoins(values['red_coins']);
-    final flowers = yiFlowers(values['flowers']);
-    final score = yiScore(stars, red, flowers);
+    final onMap = values['game_mode'] == yiModeMap;
     return DecoratedBox(
       decoration: const BoxDecoration(gradient: _paperGradient),
       child: Padding(
@@ -43,56 +41,78 @@ class YiPanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _TopRow(score: score, lives: values['lives'], coins: values['coins']),
-            const SizedBox(height: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _Tally(
-                      label: 'yi_stars'.tr,
-                      icon: const Icon(Icons.star_rounded, color: starColor, size: 40),
-                      value: stars,
-                      max: yiMaxStars,
-                      color: starColor,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Expanded(
-                    child: _Tally(
-                      label: 'yi_red_coins'.tr,
-                      icon: const _CoinIcon(),
-                      value: red,
-                      max: yiMaxRedCoins,
-                      color: redColor,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Expanded(
-                    child: _Tally(
-                      label: 'yi_flowers'.tr,
-                      icon: CustomPaint(
-                        size: const Size(40, 40),
-                        painter: _FlowerPainter(lit: (flowers ?? 0) > 0),
-                      ),
-                      value: flowers,
-                      max: yiMaxFlowers,
-                      color: flowerColor,
-                      segmented: true,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
+            Expanded(child: onMap ? _MapView(values: values) : _levelView()),
             PendingAddressesNote(profile: profile),
           ],
         ),
       ),
     );
   }
+
+  Widget _levelView() {
+    final stars = yiStars(values['stars']);
+    final red = yiRedCoins(values['red_coins']);
+    final flowers = yiFlowers(values['flowers']);
+    final score = yiScore(stars, red, flowers);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TopRow(score: score, lives: values['lives'], coins: values['coins']),
+        const SizedBox(height: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _Tally(
+                  label: 'yi_stars'.tr,
+                  icon: const Icon(Icons.star_rounded, color: starColor, size: 40),
+                  value: stars,
+                  max: yiMaxStars,
+                  color: starColor,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Expanded(
+                child: _Tally(
+                  label: 'yi_red_coins'.tr,
+                  icon: const _CoinIcon(),
+                  value: red,
+                  max: yiMaxRedCoins,
+                  color: redColor,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Expanded(
+                child: _Tally(
+                  label: 'yi_flowers'.tr,
+                  icon: CustomPaint(
+                    size: const Size(40, 40),
+                    painter: _FlowerPainter(lit: (flowers ?? 0) > 0),
+                  ),
+                  value: flowers,
+                  max: yiMaxFlowers,
+                  color: flowerColor,
+                  segmented: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
 }
+
+/// `game_mode` ($0118) on the world map, with or without its SCORE screen.
+const yiModeMap = 0x22;
+
+/// Levels of a world with a measured score (1-1 to 1-8).
+const yiWorldLevels = 8;
+
+/// The castles and forts of world 1 (1-4 and 1-8).
+const yiCastles = {3, 7};
 
 const yiMaxStars = 30;
 const yiMaxRedCoins = 20;
@@ -112,6 +132,16 @@ int? yiScore(int? stars, int? red, int? flowers) {
   if (stars == null || red == null || flowers == null) return null;
   return stars + red + flowers * 10;
 }
+
+/// Best scores of the world's levels ($02B8, one byte each, 0 when not
+/// cleared), null where unknown.
+List<int?> yiLevelScores(Map<String, int?> values) => [
+  for (var i = 0; i < yiWorldLevels; i++) values['level_scores.$i']?.clamp(0, 100),
+];
+
+/// The world's total of best scores, out of 100 per level; null if any is
+/// unknown.
+int? yiWorldTotal(List<int?> scores) => scores.contains(null) ? null : scores.fold<int>(0, (a, b) => a + b!);
 
 const _tabular = [ui.FontFeature.tabularFigures()];
 
@@ -397,4 +427,165 @@ class _FlowerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FlowerPainter old) => old.lit != lit;
+}
+
+/// The world map: each level's best score, as the SCORE screen shows it
+/// (red at 100, green when cleared, empty when not), and the world's total.
+class _MapView extends StatelessWidget {
+  const _MapView({required this.values});
+  final Map<String, int?> values;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final scores = yiLevelScores(values);
+    final total = yiWorldTotal(scores);
+    final perfect = scores.where((s) => s == 100).length;
+    final max = yiWorldLevels * 100;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: _card(perfect == yiWorldLevels ? YiPanel.green : YiPanel.ink.withValues(alpha: 0.5)),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 64,
+                height: 64,
+                child: CustomPaint(
+                  painter: _RingPainter(
+                    fraction: (total ?? 0) / max,
+                    color: perfect == yiWorldLevels ? YiPanel.green : YiPanel.starColor,
+                  ),
+                  child: Center(
+                    child: Text(
+                      '1',
+                      style: t.headlineSmall?.copyWith(color: YiPanel.ink, fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'yi_world'.trParams({'n': '1'}).toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _label(context),
+                    ),
+                    Text(
+                      '${total ?? '?'} / $max',
+                      maxLines: 1,
+                      style: t.titleLarge?.copyWith(
+                        color: YiPanel.ink,
+                        fontWeight: FontWeight.w900,
+                        fontFeatures: _tabular,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '$perfect / $yiWorldLevels',
+                    style: t.titleLarge?.copyWith(
+                      color: YiPanel.redColor,
+                      fontWeight: FontWeight.w900,
+                      fontFeatures: _tabular,
+                    ),
+                  ),
+                  Text('yi_perfect'.tr, maxLines: 1, style: t.labelSmall?.copyWith(color: YiPanel.ink)),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: Column(
+            children: [
+              for (var row = 0; row < 2; row++) ...[
+                if (row > 0) const SizedBox(height: 10),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var col = 0; col < 4; col++) ...[
+                        if (col > 0) const SizedBox(width: 10),
+                        Expanded(
+                          child: _LevelTile(index: row * 4 + col, score: scores[row * 4 + col]),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+/// One level of the world on the map view: its name and best score.
+class _LevelTile extends StatelessWidget {
+  const _LevelTile({required this.index, required this.score});
+  final int index;
+  final int? score;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final s = score;
+    final perfect = s == 100;
+    final cleared = s != null && s > 0;
+    final fill = perfect
+        ? YiPanel.redColor
+        : cleared
+        ? YiPanel.green
+        : Colors.white.withValues(alpha: 0.5);
+    final ink = cleared ? Colors.white : YiPanel.ink.withValues(alpha: 0.6);
+    return Container(
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: YiPanel.ink.withValues(alpha: 0.55), width: 2),
+      ),
+      padding: const EdgeInsets.all(6),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (yiCastles.contains(index)) ...[
+                  Icon(Icons.castle_rounded, size: 18, color: ink),
+                  const SizedBox(width: 4),
+                ],
+                Text(
+                  '1-${index + 1}',
+                  style: t.labelLarge?.copyWith(color: ink, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+            Text(
+              s == null ? '?' : (cleared ? '$s' : '–'),
+              style: t.headlineMedium?.copyWith(color: ink, fontWeight: FontWeight.w900, fontFeatures: _tabular),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
