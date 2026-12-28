@@ -315,6 +315,10 @@ class LibraryController extends GetxController {
     'emu_state_saved', 'emu_state_save_failed', 'emu_state_loaded',
     'emu_state_load_failed', 'emu_back_again', 'emu_not_rom',
     'ra_warn_offline', 'ra_warn_rom', 'ra_warn_server',
+    // The pause menu's cheats page (EmulatorCheats.kt).
+    'emu_menu_cheats', 'cheats_title', 'cheats_menu_empty', 'cheats_menu_hint',
+    'cheats_add_code', 'cheats_name', 'cheats_code', 'cheats_code_help',
+    'cheats_code_invalid', 'cheats_default_name', 'save', 'cancel',
   ];
 
   /// Plays [g] in the in-app emulator. Returns an error key, or null.

@@ -33,7 +33,7 @@ import java.util.zip.CRC32
  * shows it; its profile engine reads work RAM through [EmuNative]. Buttons use
  * the default positional layout (bottom face button is SNES B, like
  * RetroArch); the DSnes mapping comes later. L2 (or Back) opens the pause
- * menu ([EmulatorMenu]): save / load state, restart the game and exit. Hold SELECT + START to
+ * menu ([EmulatorMenu]): save / load state, cheats, restart the game and exit. Hold SELECT + START to
  * leave at once.
  */
 class EmulatorActivity : Activity(), SurfaceHolder.Callback {
@@ -574,6 +574,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     private fun onMenuAction(action: EmulatorMenu.Action, slot: Int) {
         when (action) {
             EmulatorMenu.Action.RESUME -> closeMenu()
+            // Opened inside the menu (EmulatorCheats); nothing to do here.
+            EmulatorMenu.Action.CHEATS -> Unit
             // Not while a state is being saved: closing would cut it short.
             EmulatorMenu.Action.EXIT -> if (!stateBusy) finish()
             EmulatorMenu.Action.QUIT -> if (!stateBusy) quitApp()
@@ -618,6 +620,13 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     /** Gamepad input while the menu is open. */
     private fun menuKey(event: KeyEvent): Boolean {
+        if (menu.isTyping) {
+            // The cheats form: the keyboard types; back or B closes the form.
+            val back = event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_BUTTON_B
+            if (!back) return super.dispatchKeyEvent(event)
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) menu.cancelConfirm()
+            return true
+        }
         if (event.action != KeyEvent.ACTION_DOWN) return true
         when (event.keyCode) {
             KeyEvent.KEYCODE_DPAD_UP -> menu.move(-1)

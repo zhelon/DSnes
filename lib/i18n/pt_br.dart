@@ -371,6 +371,9 @@ const Map<String, String> ptBR = {
   'cheats_default_name': 'Código @n',
   'cheats_keypad_hint': 'Game Genie (DD62-3B1F) ou Pro Action Replay (7E0DBE05). Junte vários com +.',
   'cheats_backspace': 'Apagar',
+  'emu_menu_cheats': 'Cheats',
+  'cheats_menu_empty': 'Ainda não há cheats. Adicione um código Game Genie ou Pro Action Replay.',
+  'cheats_menu_hint': 'A ligar / desligar  ·  B voltar',
   'retry': 'Tentar de novo',
   'ra_explain':
       'Quem libera as conquistas é o RetroArch enquanto você joga, então faça login nele também (passos abaixo). O DSnes usa seu usuário e sua Web API key para mostrar seu progresso na tela de baixo. Sua senha nunca é salva aqui.',

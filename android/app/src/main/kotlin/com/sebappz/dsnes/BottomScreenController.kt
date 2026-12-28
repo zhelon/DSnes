@@ -56,6 +56,11 @@ object BottomScreenController {
         main.post { bottomChannel?.invokeMethod("achievementUnlocked", null) }
     }
 
+    /** The cheat list changed in the pause menu: the bottom screen's Cheats tab reloads. */
+    fun cheatsChanged() {
+        main.post { bottomChannel?.invokeMethod("cheatsChanged", null) }
+    }
+
     val isShowing: Boolean get() = presentation?.visible() == true
 
     /**

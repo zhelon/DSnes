@@ -59,6 +59,8 @@ Future<void> runBottomScreen(List<String> args) async {
       if (themeChanged) applyTheme(next.lightTheme, amoled: true);
     } else if (call.method == 'achievementUnlocked') {
       Get.find<AchievementsController>().onAchievementUnlocked();
+    } else if (call.method == 'cheatsChanged') {
+      await Get.find<BottomCheatsController>().reload();
     }
     return null;
   });

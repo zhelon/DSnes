@@ -72,6 +72,50 @@ object CheatStore {
         return write(context, game, root.toString())
     }
 
+    private val gameGenie = Regex("^[0-9A-F]{4}-[0-9A-F]{4}$")
+    private val actionReplay = Regex("^[0-9A-F]{8}$")
+    private val raw = Regex("^([0-9A-F]{6})[=:]([0-9A-F]{2})$")
+    private val rawCompare = Regex("^[0-9A-F]{6}=[0-9A-F]{2}\\?[0-9A-F]{2}$")
+    private val separators = Regex("[+\\s,;]+")
+
+    /**
+     * The code in upper case, several joined by "+", or null when a part is
+     * not a code the core understands. Same rules as `CheatCode.normalize`
+     * in lib/library/cheats.dart, for the pause menu's form.
+     */
+    fun normalize(input: String): String? {
+        val parts = input.uppercase().split(separators).filter { it.isNotEmpty() }
+        if (parts.isEmpty()) return null
+        val out = mutableListOf<String>()
+        for (p in parts) {
+            if (gameGenie.matches(p) || actionReplay.matches(p) || rawCompare.matches(p)) {
+                out += p
+                continue
+            }
+            val m = raw.matchEntire(p) ?: return null
+            out += "${m.groupValues[1]}=${m.groupValues[2]}"
+        }
+        return out.joinToString("+")
+    }
+
+    /** The game's cheats, in order, for the pause menu. */
+    data class Entry(val name: String, val code: String, val enabled: Boolean)
+
+    fun entries(json: String?): List<Entry> {
+        if (json == null) return emptyList()
+        val list = try {
+            JSONObject(json).optJSONArray("cheats")
+        } catch (_: Exception) {
+            null
+        } ?: return emptyList()
+        val out = mutableListOf<Entry>()
+        for (i in 0 until list.length()) {
+            val c = list.optJSONObject(i) ?: continue
+            out += Entry(c.optString("name"), c.optString("code"), c.optBoolean("enabled"))
+        }
+        return out
+    }
+
     /** The codes switched on, for [EmuNative.nativeSetCheats]. */
     fun enabledCodes(json: String?): Array<String> {
         if (json == null) return emptyArray()

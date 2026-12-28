@@ -369,6 +369,9 @@ const Map<String, String> enUS = {
   'cheats_default_name': 'Code @n',
   'cheats_keypad_hint': 'Game Genie (DD62-3B1F) or Pro Action Replay (7E0DBE05). Join codes with +.',
   'cheats_backspace': 'Delete',
+  'emu_menu_cheats': 'Cheats',
+  'cheats_menu_empty': 'No cheats yet. Add a Game Genie or Pro Action Replay code.',
+  'cheats_menu_hint': 'A switch on / off  ·  B back',
   'retry': 'Retry',
   'ra_explain':
       'RetroArch earns the achievements while you play: log in there too (steps below). DSnes uses your username and web API key to show your progress on the bottom screen. Your password is never stored here.',
