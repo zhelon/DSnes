@@ -364,7 +364,11 @@ const Map<String, String> enUS = {
   'cheats_deleted': 'Cheat deleted',
   'cheats_undo': 'Undo',
   'cheats_delete': 'Delete',
-  'cheats_bottom_help': 'Changes apply right away. Add or edit codes in the library.',
+  'cheats_bottom_help': 'Changes apply right away. Rename or delete codes in the library.',
+  'cheats_add_code': 'Add code',
+  'cheats_default_name': 'Code @n',
+  'cheats_keypad_hint': 'Game Genie (DD62-3B1F) or Pro Action Replay (7E0DBE05). Join codes with +.',
+  'cheats_backspace': 'Delete',
   'retry': 'Retry',
   'ra_explain':
       'RetroArch earns the achievements while you play: log in there too (steps below). DSnes uses your username and web API key to show your progress on the bottom screen. Your password is never stored here.',

@@ -57,9 +57,23 @@ object EmuNative {
     fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "cheats" -> {
-                // The running game's list (JSON), or null.
+                // The running game's list (JSON, empty when it has none), or null
+                // when the built-in emulator is not running.
                 val game = cheatGame
-                result.success(if (nativeState() == 0 || game == null) null else CheatStore.read(context, game))
+                result.success(
+                    if (nativeState() == 0 || game == null) null
+                    else CheatStore.read(context, game) ?: "{\"cheats\":[]}"
+                )
+            }
+            "addCheat" -> {
+                // A code typed on the bottom screen, already checked in Dart.
+                val name = call.argument<String>("name") ?: return result.error("bad_args", null, null)
+                val code = call.argument<String>("code") ?: return result.error("bad_args", null, null)
+                val game = cheatGame
+                if (nativeState() == 0 || game == null || code.isBlank()) return result.success(false)
+                val ok = CheatStore.add(context, game, name, code)
+                if (ok) applyCheats(context, game)
+                result.success(ok)
             }
             "setCheatEnabled" -> {
                 val index = call.argument<Int>("index") ?: return result.error("bad_args", null, null)

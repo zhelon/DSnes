@@ -365,7 +365,11 @@ const Map<String, String> esES = {
   'cheats_deleted': 'Truco eliminado',
   'cheats_undo': 'Deshacer',
   'cheats_delete': 'Eliminar',
-  'cheats_bottom_help': 'Los cambios se aplican al momento. Agrega o edita códigos en la biblioteca.',
+  'cheats_bottom_help': 'Los cambios se aplican al momento. Cambia el nombre o borra códigos en la biblioteca.',
+  'cheats_add_code': 'Agregar código',
+  'cheats_default_name': 'Código @n',
+  'cheats_keypad_hint': 'Game Genie (DD62-3B1F) o Pro Action Replay (7E0DBE05). Une varios con +.',
+  'cheats_backspace': 'Borrar',
   'retry': 'Reintentar',
   'ra_explain':
       'Los logros los gana RetroArch mientras juegas, así que inicia sesión también allí (pasos abajo). DSnes usa tu usuario y tu Web API key para mostrar tu progreso en la pantalla de abajo. Tu contraseña nunca se guarda aquí.',

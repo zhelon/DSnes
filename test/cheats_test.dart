@@ -175,7 +175,9 @@ cheat2_code = "zz"
       expect(effectiveTab(BottomTab.cheats, hasProfile: true, raEnabled: true, hasCheats: false),
           BottomTab.panel);
       expect(effectiveTab(BottomTab.panel, hasProfile: false, raEnabled: true, hasCheats: true),
-          BottomTab.panel);
+          BottomTab.achievements);
+      expect(effectiveTab(BottomTab.cheats, hasProfile: false, raEnabled: true, hasCheats: true),
+          BottomTab.cheats);
     });
   });
 }

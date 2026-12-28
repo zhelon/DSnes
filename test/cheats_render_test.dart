@@ -82,4 +82,66 @@ void main() {
       expect(calls.last.arguments, {'index': 1, 'enabled': true});
     });
   }
+
+  for (final locale in AppLocales.supported) {
+    testWidgets('bottom keypad ${AppLocales.tagOf(locale)}', (tester) async {
+      // The Thor's bottom window: 1240x1080 px at 2.30625 (538x468 dp).
+      const size = Size(1240, 1080);
+      const dpr = 2.30625;
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = dpr;
+      addTearDown(tester.view.reset);
+      addTearDown(Get.reset);
+      final calls = <MethodCall>[];
+      var stored = <Cheat>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(emu, (call) async {
+        calls.add(call);
+        if (call.method == 'cheats') return CheatList.encode(stored);
+        if (call.method == 'addCheat') {
+          final a = call.arguments as Map;
+          stored = [...stored, Cheat(name: a['name'] as String, code: a['code'] as String, enabled: true)];
+        }
+        return true;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(emu, null));
+      final c = Get.put(BottomCheatsController(CoreStatus.unknown.obs));
+      await tester.pumpWidget(_app(locale, size, dpr, const Scaffold(body: CheatsView())));
+      await tester.pumpAndSettle();
+      // Running with no codes yet: the tab is offered so the first one can be typed.
+      expect(c.available, isTrue);
+      expect(c.cheats, isEmpty);
+
+      await tester.tap(find.text('cheats_add_code'.tr));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(CheatKeypad), findsOneWidget);
+
+      Future<void> type(String keys) async {
+        for (final k in keys.split('')) {
+          await tester.tap(find.widgetWithText(OutlinedButton, k));
+        }
+        await tester.pump();
+      }
+
+      await type('7E09C2');
+      await tester.tap(find.text('save'.tr));
+      await tester.pumpAndSettle();
+      expect(c.invalid.value, isTrue);
+      expect(find.text('cheats_code_invalid'.tr), findsOneWidget);
+      expect(calls.where((m) => m.method == 'addCheat'), isEmpty);
+
+      await type('E7+7E09C303');
+      expect(c.entry.value, '7E09C2E7+7E09C303');
+      await tester.tap(find.byIcon(Icons.backspace_outlined));
+      await type('3');
+      await tester.tap(find.text('save'.tr));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final add = calls.lastWhere((m) => m.method == 'addCheat');
+      expect(add.arguments,
+          {'name': 'cheats_default_name'.trParams({'n': '1'}), 'code': '7E09C2E7+7E09C303'});
+      expect(find.byType(CheatKeypad), findsNothing);
+      expect(c.cheats.single.enabled, isTrue);
+    });
+  }
 }

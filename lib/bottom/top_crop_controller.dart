@@ -52,7 +52,7 @@ class TopCropController extends GetxService {
         ..add(ever(engine.config, (_) => _apply()));
     }
     final c = cheats;
-    if (c != null) _workers.add(ever(c.cheats, (_) => _apply()));
+    if (c != null) _workers.add(ever(c.running, (_) => _apply()));
   }
 
   /// The achievements or cheats tab is open in place of the game's panel.

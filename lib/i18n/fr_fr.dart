@@ -367,7 +367,11 @@ const Map<String, String> frFR = {
   'cheats_deleted': 'Code supprimé',
   'cheats_undo': 'Annuler',
   'cheats_delete': 'Supprimer',
-  'cheats_bottom_help': "Les changements s'appliquent tout de suite. Ajoutez ou modifiez les codes dans la bibliothèque.",
+  'cheats_bottom_help': "Les changements s'appliquent tout de suite. Renommez ou supprimez les codes dans la bibliothèque.",
+  'cheats_add_code': 'Ajouter un code',
+  'cheats_default_name': 'Code @n',
+  'cheats_keypad_hint': 'Game Genie (DD62-3B1F) ou Pro Action Replay (7E0DBE05). Reliez plusieurs codes avec +.',
+  'cheats_backspace': 'Effacer',
   'retry': 'Réessayer',
   'ra_explain':
       'C\'est RetroArch qui débloque les succès pendant que vous jouez : connectez-vous aussi dans RetroArch (étapes ci-dessous). DSnes utilise votre nom d\'utilisateur et votre clé Web API pour afficher votre progression sur l\'écran du bas. Votre mot de passe n\'est jamais enregistré ici.',

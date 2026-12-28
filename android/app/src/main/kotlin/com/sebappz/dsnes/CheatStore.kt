@@ -8,8 +8,8 @@ import java.io.File
 /**
  * Cheat codes of each game for the built-in emulator, one JSON file per game
  * next to its battery save (`emu/saves/<rom name>.cheats.json`), so backups
- * carry them. The library (top engine) edits the list; the bottom screen and
- * the emulator only read it and switch codes on or off.
+ * carry them. The library (top engine) edits the list; the bottom screen
+ * switches codes on or off and adds new ones while the game runs.
  *
  * File: `{"cheats":[{"name":"…","code":"…","enabled":true}]}`. Codes are
  * checked in Dart (lib/library/cheats.dart) before they are saved.
@@ -54,6 +54,21 @@ object CheatStore {
         val list = root.optJSONArray("cheats") ?: return false
         if (index !in 0 until list.length()) return false
         list.getJSONObject(index).put("enabled", enabled)
+        return write(context, game, root.toString())
+    }
+
+    /** Adds a code, switched on, at the end of the game's list. */
+    @Synchronized
+    fun add(context: Context, game: String, name: String, code: String): Boolean {
+        val root = read(context, game)?.let {
+            try {
+                JSONObject(it)
+            } catch (_: Exception) {
+                null
+            }
+        } ?: JSONObject()
+        val list = root.optJSONArray("cheats") ?: JSONArray().also { root.put("cheats", it) }
+        list.put(JSONObject().put("name", name).put("code", code).put("enabled", true))
         return write(context, game, root.toString())
     }
 
