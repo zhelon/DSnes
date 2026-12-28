@@ -1,0 +1,1 @@
+New: cheat codes for the DSnes emulator. Add Game Genie, Pro Action Replay or address=value codes per game in the library, or import a RetroArch .cht file. While playing, switch them on or off and type new ones in the bottom screen's Cheats tab, or in the pause menu on phones. Requested by Devilzord.

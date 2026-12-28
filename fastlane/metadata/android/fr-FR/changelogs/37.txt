@@ -1,0 +1,1 @@
+Nouveau : codes de triche pour l'émulateur de DSnes. Ajoutez des codes Game Genie, Pro Action Replay ou adresse=valeur par jeu dans la bibliothèque, ou importez un fichier .cht de RetroArch. Pendant la partie, activez-les ou désactivez-les et saisissez-en de nouveaux dans l'onglet Codes de l'écran du bas, ou dans le menu pause sur téléphone. Demandé par Devilzord.
