@@ -202,6 +202,10 @@ class MainActivity : FlutterActivity() {
             library.onImageResult(resultCode, data)
             return
         }
+        if (requestCode == LibraryBridge.REQUEST_PICK_TEXT) {
+            library.onTextResult(resultCode, data)
+            return
+        }
         if (::shaders.isInitialized && shaders.onActivityResult(requestCode, resultCode, data)) return
         if (::backup.isInitialized && backup.onActivityResult(requestCode, resultCode, data)) return
         super.onActivityResult(requestCode, resultCode, data)

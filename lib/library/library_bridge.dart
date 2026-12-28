@@ -62,6 +62,16 @@ class LibraryBridge {
   /// when cancelled.
   Future<Uint8List?> pickImage() => _channel.invokeMethod<Uint8List>('pickImage');
 
+  /// Text of a file picked in the system picker (a .cht cheat list), or null.
+  Future<String?> pickTextFile() => _channel.invokeMethod<String>('pickTextFile');
+
+  /// Cheat list (JSON) of the game whose ROM is named [game] (no extension).
+  Future<String?> readCheats(String game) =>
+      _channel.invokeMethod<String>('readCheats', {'game': game});
+
+  Future<bool> writeCheats(String game, String json) async =>
+      await _channel.invokeMethod<bool>('writeCheats', {'game': game, 'json': json}) ?? false;
+
   Future<Uint8List?> readBytes(String uri) =>
       _channel.invokeMethod<Uint8List>('readBytes', {'uri': uri});
 

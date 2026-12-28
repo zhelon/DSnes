@@ -5,16 +5,17 @@ import 'package:get_storage/get_storage.dart';
 import '../profiles/game_profile.dart';
 import '../profiles/profile_engine.dart';
 import 'achievements_controller.dart';
+import 'cheats_tab.dart';
 
 /// Crops the in-app emulator's top-screen picture to the profile's
 /// `topCrop` while in a level (e.g. SMK's race view, its map
 /// half being on the bottom screen). The player can turn it off, and the
-/// whole picture comes back while the achievements tab covers the panel, so
+/// whole picture comes back while the achievements or cheats tab covers the panel, so
 /// the game's counters are always on one of the screens. RetroArch is not
 /// affected.
 class TopCropController extends GetxService {
   TopCropController(this.engine,
-      {this.achievements, MethodChannel? channel, GetStorage? storage})
+      {this.achievements, this.cheats, MethodChannel? channel, GetStorage? storage})
       : _channel = channel ?? const MethodChannel('com.sebappz.dsnes/emu'),
         _box = storage ?? GetStorage(storageName);
 
@@ -23,6 +24,7 @@ class TopCropController extends GetxService {
 
   final ProfileEngine engine;
   final AchievementsController? achievements;
+  final BottomCheatsController? cheats;
   final MethodChannel _channel;
   final GetStorage _box;
 
@@ -49,12 +51,19 @@ class TopCropController extends GetxService {
         ..add(ever(ra.tab, (_) => _apply()))
         ..add(ever(engine.config, (_) => _apply()));
     }
+    final c = cheats;
+    if (c != null) _workers.add(ever(c.cheats, (_) => _apply()));
   }
 
-  /// The achievements tab is open in place of the game's panel.
+  /// The achievements or cheats tab is open in place of the game's panel.
   bool get _panelCovered {
     final ra = achievements;
-    return ra != null && ra.enabled && ra.tab.value == BottomTab.achievements;
+    if (ra == null) return false;
+    return effectiveTab(ra.tab.value,
+            hasProfile: engine.profile.value != null,
+            raEnabled: ra.enabled,
+            hasCheats: cheats?.available ?? false) !=
+        BottomTab.panel;
   }
 
   void toggle() => enabled.value = !enabled.value;

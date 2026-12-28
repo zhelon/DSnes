@@ -41,6 +41,9 @@ class LibraryBridge(private val activity: Activity) {
     companion object {
         const val REQUEST_PICK_FOLDER = 4201
         const val REQUEST_PICK_IMAGE = 4210
+        const val REQUEST_PICK_TEXT = 4211
+        /** Largest picked text file (a .cht cheat list) read into memory. */
+        private const val MAX_TEXT_BYTES = 2 * 1024 * 1024
         /** Largest picked cover image read into memory. */
         private const val MAX_IMAGE_BYTES = 20 * 1024 * 1024
         private const val TAG = "DSnesLibrary"
@@ -60,6 +63,7 @@ class LibraryBridge(private val activity: Activity) {
     private val main = Handler(Looper.getMainLooper())
     private var pendingPick: MethodChannel.Result? = null
     private var pendingImage: MethodChannel.Result? = null
+    private var pendingText: MethodChannel.Result? = null
 
     /** ROM another app asked to open; Dart takes it with `takeOpenedRom`. */
     @Volatile
@@ -105,6 +109,16 @@ class LibraryBridge(private val activity: Activity) {
         when (call.method) {
             "pickFolder" -> pickFolder(result)
             "pickImage" -> pickImage(result)
+            "pickTextFile" -> pickTextFile(result)
+            "readCheats" -> {
+                val game = call.argument<String>("game") ?: return result.error("bad_args", null, null)
+                background(result) { CheatStore.read(activity, game) }
+            }
+            "writeCheats" -> {
+                val game = call.argument<String>("game") ?: return result.error("bad_args", null, null)
+                val json = call.argument<String>("json") ?: return result.error("bad_args", null, null)
+                background(result) { CheatStore.write(activity, game, json) }
+            }
             "scanFolder" -> {
                 val uri = call.argument<String>("uri") ?: return result.error("bad_args", null, null)
                 background(result) { scan(Uri.parse(uri)) }
@@ -188,6 +202,42 @@ class LibraryBridge(private val activity: Activity) {
             .addCategory(Intent.CATEGORY_OPENABLE)
             .setType("image/*")
         activity.startActivityForResult(i, REQUEST_PICK_IMAGE)
+    }
+
+    // ---- cheat list ----
+
+    /** Opens the system picker for any file; returns its text (UTF-8), or null. */
+    private fun pickTextFile(result: MethodChannel.Result) {
+        pendingText?.success(null)
+        pendingText = result
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*")  // .cht has no registered MIME type
+        activity.startActivityForResult(i, REQUEST_PICK_TEXT)
+    }
+
+    /** From MainActivity.onActivityResult. */
+    fun onTextResult(resultCode: Int, data: Intent?) {
+        val r = pendingText ?: return
+        pendingText = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            r.success(null)
+            return
+        }
+        background(r) {
+            activity.contentResolver.openInputStream(uri)?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    if (out.size() > MAX_TEXT_BYTES) throw IllegalStateException("file too large")
+                }
+                out.toString(Charsets.UTF_8.name())
+            }
+        }
     }
 
     /** From MainActivity.onActivityResult. */

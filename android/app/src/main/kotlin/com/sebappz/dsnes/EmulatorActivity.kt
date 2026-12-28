@@ -433,6 +433,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             nativeStop()
             nativeStart(rom, saves.absolutePath, system.absolutePath, widescreen)
         }
+        EmuNative.cheatGame = stateName
+        EmuNative.applyCheats(this, stateName)
         main.post(statsTick)
     }
 

@@ -12,6 +12,7 @@ import 'core/display_bridge.dart';
 import 'core/settings_service.dart';
 import 'core/update_service.dart';
 import 'i18n/app_translations.dart';
+import 'library/cheats_page.dart';
 import 'library/cover_service.dart';
 import 'library/library_binding.dart';
 import 'library/library_bridge.dart';
@@ -68,6 +69,7 @@ Future<void> main() async {
           name: '/settings', page: () => const SettingsPage(), binding: SettingsBinding()),
       GetPage(
           name: '/controls', page: () => const ControlsPage(), binding: ControlsBinding()),
+      GetPage(name: '/cheats', page: () => const CheatsPage(), binding: CheatsBinding()),
       GetPage(
           name: '/controls/layout',
           page: () => const TouchLayoutPage(),

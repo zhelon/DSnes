@@ -6,6 +6,7 @@ import '../profiles/profile_engine.dart';
 import '../profiles/profile_registry.dart';
 import 'achievements_controller.dart';
 import 'achievements_view.dart';
+import 'cheats_tab.dart';
 import 'dev_page.dart';
 import 'now_playing_view.dart';
 import '../ui/app_theme.dart';
@@ -35,12 +36,17 @@ class BottomPage extends GetView<ProfileEngine> {
             gameName: status.gameName,
             subtitle: p == null ? 'no_profile'.tr : null,
           );
-          final BottomTab tab = p == null
-              ? (ra.enabled ? BottomTab.achievements : BottomTab.panel)
-              : ra.tab.value;
+          final hasCheats = Get.isRegistered<BottomCheatsController>() &&
+              Get.find<BottomCheatsController>().available;
+          final tab = effectiveTab(ra.tab.value,
+              hasProfile: p != null, raEnabled: ra.enabled, hasCheats: hasCheats);
+          final segments =
+              tabSegments(hasProfile: p != null, raEnabled: ra.enabled, hasCheats: hasCheats);
           final Widget body;
-          if (tab == BottomTab.achievements && ra.enabled) {
+          if (tab == BottomTab.achievements) {
             body = const AchievementsView();
+          } else if (tab == BottomTab.cheats) {
+            body = const CheatsView();
           } else if (p == null || (p.scene != null && controller.inLevel() != true)) {
             // Profiles without a scene rule (no sourced "no save loaded"
             // check yet) always show their panel.
@@ -50,19 +56,26 @@ class BottomPage extends GetView<ProfileEngine> {
           }
           return Column(children: [
             _StatusStrip(),
-            if (ra.enabled && p != null)
+            if (segments.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: SegmentedButton<BottomTab>(
                   segments: [
-                    ButtonSegment(
-                        value: BottomTab.panel,
-                        icon: const Icon(Icons.dashboard),
-                        label: Text('tab_panel'.tr)),
-                    ButtonSegment(
-                        value: BottomTab.achievements,
-                        icon: const Icon(Icons.emoji_events),
-                        label: Text('tab_achievements'.tr)),
+                    for (final seg in segments)
+                      switch (seg) {
+                        BottomTab.panel => ButtonSegment(
+                            value: BottomTab.panel,
+                            icon: const Icon(Icons.dashboard),
+                            label: Text('tab_panel'.tr)),
+                        BottomTab.achievements => ButtonSegment(
+                            value: BottomTab.achievements,
+                            icon: const Icon(Icons.emoji_events),
+                            label: Text('tab_achievements'.tr)),
+                        BottomTab.cheats => ButtonSegment(
+                            value: BottomTab.cheats,
+                            icon: const Icon(Icons.auto_fix_high),
+                            label: Text('tab_cheats'.tr)),
+                      },
                   ],
                   selected: {tab},
                   onSelectionChanged: (v) => ra.tab.value = v.first,

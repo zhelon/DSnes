@@ -685,6 +685,16 @@ class _GameSheet extends GetView<LibraryController> {
               );
             }),
             Text('game_core_help'.tr, style: t.bodySmall?.copyWith(color: Snes.muted)),
+            const SizedBox(height: 22),
+            Text('cheats_title'.tr, style: t.titleSmall),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => Get.toNamed('/cheats', arguments: game),
+              icon: const Icon(Icons.auto_fix_high),
+              label: Text('cheats_open'.tr),
+            ),
+            const SizedBox(height: 6),
+            Text('cheats_sheet_help'.tr, style: t.bodySmall?.copyWith(color: Snes.muted)),
           ],
         ),
       ),
