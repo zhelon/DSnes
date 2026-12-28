@@ -13,6 +13,7 @@ import '../profiles/profile_registry.dart';
 import '../ui/app_theme.dart';
 import 'achievements_controller.dart';
 import 'bottom_page.dart';
+import 'cheats_tab.dart';
 import 'panel_idle_watch.dart';
 import 'ram_tools_controller.dart';
 import 'screen_capture_controller.dart';
@@ -39,7 +40,9 @@ Future<void> runBottomScreen(List<String> args) async {
   Get.put(ScreenCaptureController(engine), permanent: true);
   Get.put(TileIconController(engine), permanent: true);
   await GetStorage.init(TopCropController.storageName);
-  Get.put(TopCropController(engine, achievements: achievements), permanent: true);
+  final cheats = Get.put(BottomCheatsController(engine.status), permanent: true);
+  Get.put(TopCropController(engine, achievements: achievements, cheats: cheats),
+      permanent: true);
   await GetStorage.init(DkcKongTracker.storageName);
   Get.put(DkcKongTracker(engine), permanent: true);
 
@@ -56,6 +59,8 @@ Future<void> runBottomScreen(List<String> args) async {
       if (themeChanged) applyTheme(next.lightTheme, amoled: true);
     } else if (call.method == 'achievementUnlocked') {
       Get.find<AchievementsController>().onAchievementUnlocked();
+    } else if (call.method == 'cheatsChanged') {
+      await Get.find<BottomCheatsController>().reload();
     }
     return null;
   });

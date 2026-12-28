@@ -53,6 +53,11 @@ class GameEntry {
   /// extension (inside the zip when there is one).
   String get title => stripExtension(innerName ?? fileName);
 
+  /// Name of the built-in emulator's files for this game (battery save,
+  /// states, cheat list): the ROM's file name without extension, inside the
+  /// zip when there is one.
+  String get saveName => stripExtension((innerName ?? fileName).split('/').last);
+
   /// Every name worth matching against (zip name and the ROM inside).
   List<String> get names => {
         stripExtension(fileName),

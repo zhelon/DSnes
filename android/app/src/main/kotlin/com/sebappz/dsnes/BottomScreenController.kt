@@ -56,6 +56,11 @@ object BottomScreenController {
         main.post { bottomChannel?.invokeMethod("achievementUnlocked", null) }
     }
 
+    /** The cheat list changed in the pause menu: the bottom screen's Cheats tab reloads. */
+    fun cheatsChanged() {
+        main.post { bottomChannel?.invokeMethod("cheatsChanged", null) }
+    }
+
     val isShowing: Boolean get() = presentation?.visible() == true
 
     /**
@@ -289,7 +294,7 @@ object BottomScreenController {
         bottomChannel = channel
         // In-app emulator state and work RAM for the profile engine.
         MethodChannel(eng.dartExecutor.binaryMessenger, "com.sebappz.dsnes/emu")
-            .setMethodCallHandler { call, result -> EmuNative.handle(call, result) }
+            .setMethodCallHandler { call, result -> EmuNative.handle(appContext, call, result) }
         // The achievements tab asks whether the emulator is logged in (status only; login happens in Settings).
         val ra = RaChannel.of(appContext)
         MethodChannel(eng.dartExecutor.binaryMessenger, RaChannel.NAME)

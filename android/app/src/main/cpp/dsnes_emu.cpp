@@ -25,6 +25,7 @@
 #include <condition_variable>
 #include <cstdarg>
 #include <cstdio>
+#include <cctype>
 #include <cstring>
 #include <map>
 #include <mutex>
@@ -195,6 +196,42 @@ void serviceWrites() {
     std::memcpy(wram + p.offset, p.bytes.data(), p.bytes.size());
   }
   LOGI("applied %d WRAM write(s)", (int)pending.size());
+}
+
+// Cheat codes from the app (Game Genie, Pro Action Replay or address=data,
+// several joined by "+"). The whole list is replaced and applied between
+// frames on the emulation thread: the core only adds codes, so a change
+// resets them all first.
+std::mutex g_cheatMutex;
+std::vector<std::string> g_cheats;
+bool g_cheatsDirty = false;
+
+void serviceCheats() {
+  std::vector<std::string> codes;
+  {
+    std::lock_guard<std::mutex> lock(g_cheatMutex);
+    if (!g_cheatsDirty) return;
+    g_cheatsDirty = false;
+    codes = g_cheats;
+  }
+  retro_cheat_reset();
+  unsigned index = 0;
+  for (const auto& entry : codes) {
+    size_t start = 0;
+    while (start <= entry.size()) {
+      size_t end = entry.find('+', start);
+      if (end == std::string::npos) end = entry.size();
+      std::string part;
+      for (size_t i = start; i < end; ++i) {
+        char c = entry[i];
+        if (c == ' ') continue;
+        part += (char)std::tolower((unsigned char)c);  // the core reads lower-case hex
+      }
+      if (!part.empty()) retro_cheat_set(index++, true, part.c_str());
+      start = end + 1;
+    }
+  }
+  LOGI("cheats: %u code(s)", index);
 }
 
 // Runs a pending save / load request. Emulation thread only.
@@ -688,6 +725,7 @@ void emuThread(std::string romPath) {
   while (g_running) {
     serviceStateRequest();
     serviceWrites();
+    serviceCheats();
     if (g_paused) {
       if (!wasPaused && g_stream) AAudioStream_requestPause(g_stream);
       wasPaused = true;
@@ -953,6 +991,27 @@ Java_com_sebappz_dsnes_EmuNative_nativeWriteWram(JNIEnv* env, jclass, jint offse
   std::lock_guard<std::mutex> lock(g_writeMutex);
   g_writes.push_back(std::move(p));
   return JNI_TRUE;
+}
+
+// Replaces the active cheat codes; applied before the next frame, or once
+// the game has loaded.
+JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeSetCheats(JNIEnv* env, jclass, jobjectArray codes) {
+  std::vector<std::string> list;
+  jsize n = codes ? env->GetArrayLength(codes) : 0;
+  for (jsize i = 0; i < n; ++i) {
+    auto js = (jstring)env->GetObjectArrayElement(codes, i);
+    if (js == nullptr) continue;
+    const char* c = env->GetStringUTFChars(js, nullptr);
+    if (c != nullptr) {
+      list.emplace_back(c);
+      env->ReleaseStringUTFChars(js, c);
+    }
+    env->DeleteLocalRef(js);
+  }
+  std::lock_guard<std::mutex> lock(g_cheatMutex);
+  g_cheats = std::move(list);
+  g_cheatsDirty = true;
 }
 
 // Copies a rectangle of the last frame as RGBA bytes. x, y, w, h are in the

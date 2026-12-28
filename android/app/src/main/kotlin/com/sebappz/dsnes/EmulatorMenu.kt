@@ -19,8 +19,8 @@ import java.util.Date
 
 /**
  * Pause menu of the in-app emulator, opened with L2: continue, save state,
- * load state (4 slots, picked with left / right), restart the game, exit to
- * the library and quit DSnes, which asks first.
+ * load state (4 slots, picked with left / right), cheats ([EmulatorCheats]),
+ * restart the game, exit to the library and quit DSnes, which asks first.
  *
  * Gamepad only: [move] / [changeSlot] / [activate] are called by
  * [EmulatorActivity]. Texts come translated from Dart ([texts], keys
@@ -34,7 +34,7 @@ class EmulatorMenu(
     private val onAction: (Action, slot: Int) -> Unit,
 ) : FrameLayout(context) {
 
-    enum class Action { RESUME, SAVE, LOAD, RESET, EXIT, QUIT }
+    enum class Action { RESUME, SAVE, LOAD, CHEATS, RESET, EXIT, QUIT }
 
     companion object {
         const val SLOTS = 4
@@ -61,6 +61,7 @@ class EmulatorMenu(
     private var confirmIndex = CANCEL
     private val slotLabel: TextView
     private val slotInfo: TextView
+    private val cheats: EmulatorCheats
 
     private fun t(key: String, fallback: String) = texts?.getString(key)?.takeIf { it.isNotBlank() } ?: fallback
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
@@ -130,6 +131,7 @@ class EmulatorMenu(
             Action.RESUME to t("emu_menu_resume", "Continue"),
             Action.SAVE to t("emu_menu_save", "Save state"),
             Action.LOAD to t("emu_menu_load", "Load state"),
+            Action.CHEATS to t("emu_menu_cheats", "Cheats"),
             Action.RESET to t("emu_menu_reset", "Restart game"),
             Action.EXIT to t("emu_menu_exit", "Exit to library"),
             Action.QUIT to t("emu_menu_quit", "Quit DSnes"),
@@ -167,7 +169,12 @@ class EmulatorMenu(
 
         confirm = buildConfirm()
         addView(confirm, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        cheats = EmulatorCheats(context, texts)
+        addView(cheats, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
+
+    /** The cheats page's add form is open: keys go to its text fields. */
+    val isTyping get() = isOpen && cheats.isTyping
 
     private fun buildConfirm(): FrameLayout {
         val box = FrameLayout(context).apply {
@@ -223,8 +230,9 @@ class EmulatorMenu(
         confirm.visibility = VISIBLE
     }
 
-    /** Closes the quit confirmation, if open. Returns true when it was. */
+    /** Closes the quit confirmation or the cheats page (its form first), if open. Returns true when one was. */
     fun cancelConfirm(): Boolean {
+        if (cheats.back()) return true
         if (!isConfirming) return false
         confirm.visibility = GONE
         return true
@@ -242,6 +250,7 @@ class EmulatorMenu(
 
     fun open() {
         confirm.visibility = GONE
+        cheats.visibility = GONE
         index = 0
         refresh()
         visibility = VISIBLE
@@ -253,6 +262,10 @@ class EmulatorMenu(
     }
 
     fun move(delta: Int) {
+        if (cheats.isOpen) {
+            cheats.move(delta)
+            return
+        }
         if (isConfirming) {
             confirmIndex = (confirmIndex + delta + confirmButtons.size) % confirmButtons.size
             refreshConfirm()
@@ -278,12 +291,16 @@ class EmulatorMenu(
     }
 
     fun changeSlot(delta: Int) {
-        if (isConfirming) return
+        if (isConfirming || cheats.isOpen) return
         slot = (slot + delta + SLOTS) % SLOTS
         refresh()
     }
 
     fun activate() {
+        if (cheats.isOpen) {
+            cheats.activate()
+            return
+        }
         if (isConfirming) {
             if (confirmIndex == QUIT) onAction(Action.QUIT, slot) else cancelConfirm()
             return
@@ -291,6 +308,10 @@ class EmulatorMenu(
         val a = actions[index]
         if (a == Action.QUIT) {
             openConfirm()
+            return
+        }
+        if (a == Action.CHEATS) {
+            cheats.open()
             return
         }
         if (a == Action.LOAD && !stateFile(slot).exists()) return

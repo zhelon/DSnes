@@ -13,7 +13,7 @@ import '../profiles/profile_engine.dart';
 import '../settings/ra_emulator_login_controller.dart';
 import 'bottom_window_focus.dart';
 
-enum BottomTab { panel, achievements }
+enum BottomTab { panel, achievements, cheats }
 
 /// Bottom screen: RetroAchievements progress for the running game.
 ///

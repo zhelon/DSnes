@@ -1,5 +1,6 @@
 package com.sebappz.dsnes
 
+import android.content.Context
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
@@ -17,11 +18,22 @@ object EmuNative {
     @Volatile var gameName: String? = null
     @Volatile var crc32: Long? = null
 
+    /** Name of the running game's cheat list ([CheatStore]): the ROM file name without extension. */
+    @Volatile var cheatGame: String? = null
+
     /** 0 idle, 1 playing, 2 paused. */
     @JvmStatic external fun nativeState(): Int
     @JvmStatic external fun nativeReadWram(offset: Int, length: Int): ByteArray?
     @JvmStatic external fun nativeReadIram(offset: Int, length: Int): ByteArray?
     @JvmStatic external fun nativeWriteWram(offset: Int, data: ByteArray): Boolean
+
+    /** Replaces the active cheat codes (see [CheatStore]); applied between frames. */
+    @JvmStatic external fun nativeSetCheats(codes: Array<String>)
+
+    /** Applies the codes switched on in [game]'s list. */
+    fun applyCheats(context: Context, game: String) {
+        nativeSetCheats(CheatStore.enabledCodes(CheatStore.read(context, game)))
+    }
     @JvmStatic external fun nativeSetCrop(
         y: Int, h: Int, clean: Boolean, hideBg: Int, bgModes: Int, cleanLines: Int,
         objPalette: Int, objNameselect: Int, objTiles: IntArray, mathOffModes: Int,
@@ -42,8 +54,36 @@ object EmuNative {
     /** RGBA bytes of background tiles drawn from VRAM (tilemap words, [cols] wide). */
     @JvmStatic external fun nativeReadTiles(bg: Int, bpp: Int, cols: Int, entries: IntArray): ByteArray?
 
-    fun handle(call: MethodCall, result: MethodChannel.Result) {
+    fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "cheats" -> {
+                // The running game's list (JSON, empty when it has none), or null
+                // when the built-in emulator is not running.
+                val game = cheatGame
+                result.success(
+                    if (nativeState() == 0 || game == null) null
+                    else CheatStore.read(context, game) ?: "{\"cheats\":[]}"
+                )
+            }
+            "addCheat" -> {
+                // A code typed on the bottom screen, already checked in Dart.
+                val name = call.argument<String>("name") ?: return result.error("bad_args", null, null)
+                val code = call.argument<String>("code") ?: return result.error("bad_args", null, null)
+                val game = cheatGame
+                if (nativeState() == 0 || game == null || code.isBlank()) return result.success(false)
+                val ok = CheatStore.add(context, game, name, code)
+                if (ok) applyCheats(context, game)
+                result.success(ok)
+            }
+            "setCheatEnabled" -> {
+                val index = call.argument<Int>("index") ?: return result.error("bad_args", null, null)
+                val enabled = call.argument<Boolean>("enabled") ?: return result.error("bad_args", null, null)
+                val game = cheatGame
+                if (nativeState() == 0 || game == null) return result.success(false)
+                val ok = CheatStore.setEnabled(context, game, index, enabled)
+                if (ok) applyCheats(context, game)
+                result.success(ok)
+            }
             "status" -> {
                 val state = nativeState()
                 result.success(
